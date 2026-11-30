@@ -41,7 +41,7 @@ export async function signUp(formData: FormData) {
         email,
         password: await hashPassword(password),
         role: "STUDENT",
-        diningHall: { connect: { id: "hall-main" } },
+        // Students have no dining hall: a dining hall is the scope of a staff member (SAD D-12).
       },
     });
   } catch (error) {

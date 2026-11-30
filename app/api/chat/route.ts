@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { runChatWithTools, type ChatMessage } from "@/lib/ollama";
+import { OllamaUnavailableError, runChatWithTools, type ChatMessage } from "@/lib/ollama";
 import { chatTools, executeChatTool } from "@/lib/chat-tools";
 import prisma from "@/lib/prisma";
 
@@ -71,11 +71,13 @@ export async function POST(request: Request) {
   };
 
   try {
-    const reply = await runChatWithTools([system, ...messages], chatTools, (name, args) => executeChatTool(name, args, user));
+    // Times out within the AI time budget (REQ-NFR-02); cancelled if the client disconnects.
+    const reply = await runChatWithTools([system, ...messages], chatTools, (name, args) => executeChatTool(name, args, user), {
+      signal: request.signal,
+    });
     return NextResponse.json({ reply });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error";
-    const unavailable = message.includes("Cannot reach Ollama") || message.includes("Ollama returned");
-    return NextResponse.json({ error: message }, { status: unavailable ? 503 : 500 });
+    return NextResponse.json({ error: message }, { status: error instanceof OllamaUnavailableError ? 503 : 500 });
   }
 }

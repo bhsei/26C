@@ -58,6 +58,7 @@ model Listing {
   events    ListingEvent[]
   priceChanges PriceChange[]
   mediaAssets MediaAsset[]
+  rescueDispatches RescueDispatch[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -236,6 +237,10 @@ model RescueDispatch {
   diningHall       DiningHall      @relation(fields: [diningHallId], references: [id])
   destinationId    String
   destination      RescueDestination @relation(fields: [destinationId], references: [id])
+  // The listing the food came from. Null only for dispatches created by the seed.
+  // ListingEvent keeps the audit trail; this key keeps the link referentially valid.
+  listingId        String?
+  listing          Listing?        @relation(fields: [listingId], references: [id], onDelete: SetNull)
   category         FoodCategory?
   dispatchedAt     DateTime
   kgRedistributed  Float?
@@ -244,6 +249,7 @@ model RescueDispatch {
   createdAt        DateTime        @default(now())
 
   @@index([diningHallId, dispatchedAt])
+  @@index([listingId])
 }
 
 model SimulationScenario {

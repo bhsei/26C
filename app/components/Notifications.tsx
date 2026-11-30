@@ -40,7 +40,8 @@ export default function Notifications() {
   }, [isOpen]);
 
   const handleMarkAsRead = async (id: string) => {
-    await markNotificationAsRead(id);
+    const { success } = await markNotificationAsRead(id);
+    if (!success) return;
     setNotifications((prev) =>
       prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
     );

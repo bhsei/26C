@@ -47,11 +47,22 @@ This is a prototype: payments and refunds are simulated, notifications are in-ap
    docker compose up -d
    ```
 
+   The database port is published on `127.0.0.1` only (`POSTGRES_BIND_ADDRESS`), so other machines cannot reach it.
+
 4. Apply the committed database migrations and generate Prisma Client:
 
    ```bash
    pnpm db:migrate
    pnpm db:generate
+   ```
+
+   The migration `20261130120000_add_rescue_and_roadmap_tables` creates the rescue-routing and roadmap tables that earlier migrations were missing. If your local database already has those tables (for example because it was built with `prisma db push`), `pnpm db:migrate` will fail on it. Recreate the local database instead; this deletes its data:
+
+   ```bash
+   docker compose down -v
+   docker compose up -d
+   pnpm db:migrate
+   pnpm db:seed
    ```
 
    Before deploying an existing database, hash any legacy plaintext passwords once:
@@ -76,7 +87,7 @@ This is a prototype: payments and refunds are simulated, notifications are in-ap
    pnpm dev
    ```
 
-   Open [http://localhost:3000](http://localhost:3000).
+   Open [http://localhost:3000](http://localhost:3000). `pnpm dev` also starts the scheduler (`cron.js`), which every minute sends `POST /api/scheduler/tick` to `APP_BASE_URL` (default `http://localhost:3000`) with the `CRON_SECRET` header. The tick settles orders, reviews automatic discounts, sends pickup reminders, records the impact of new pickups, and deletes expired sessions and notifications older than 90 days.
 
 ## Sign-in and demo accounts
 
@@ -128,7 +139,15 @@ Staff members can upload a meal photo from **Publish Listings** and select **Pro
 
 Staff members can also select **Start voice input**, allow microphone access, and describe a meal listing for up to 60 seconds. The local speech model transcribes the recording, then the local text model extracts the catalog food, portion quantity, regular price, discount, and pickup times when they are clearly spoken. Only those fields are filled; missing or uncertain details and existing manually entered values are left alone. Review the transcript and form, correct any mistakes, and publish with the form button. Neither recording nor transcript is saved by the app. If voice processing is unavailable, the manual form and image matcher remain available.
 
-Both AI paths run locally through Ollama. The image matcher also requires Python 3.10+ on the application server. Pull the models:
+Both AI paths run locally through Ollama. The image matcher also requires Python 3.10+ with Pillow on the application server:
+
+```bash
+python3 -m pip install -r requirements.txt
+```
+
+Every AI request answers within 60 seconds: if the model is slower, the assistant shows a fallback message and the manual form stays available. The first image after the vision model loads can take longer and may time out; try again once the model is loaded.
+
+Pull the models:
 
 ```bash
 ollama pull qwen2.5vl:3b
@@ -179,7 +198,25 @@ pnpm prisma studio
 
 # Run lint checks
 pnpm lint
+
+# Check that the migrations produce prisma/schema.prisma (exit code 2 means they differ)
+pnpm db:check-drift
 ```
+
+## Tests
+
+```bash
+# Unit tests of the pure rule modules (no database needed)
+pnpm test
+
+# Integration tests against a migrated database (DATABASE_URL)
+pnpm test:integration
+
+# HTTP smoke tests against a running app on the same database
+E2E_BASE_URL=http://127.0.0.1:3000 CRON_SECRET=<the server's secret> pnpm test:e2e
+```
+
+The integration and end-to-end suites create their own uniquely named records and delete them afterwards. Run them against a disposable database anyway: the code under test (settlement, reminder sweeps, retention) acts on every row. CI runs all three suites on a clean database.
 
 ## Project structure
 
@@ -189,7 +226,7 @@ app/
   auth-actions.ts        Login, signup, and logout actions
   api/chat/route.ts      AI assistant endpoint (login required)
   api/food-image-match/route.ts  Staff meal-image matching endpoint
-  api/notifications/route.ts Notifications trigger logic
+  api/scheduler/tick/route.ts  Scheduler tick (POST, protected by CRON_SECRET)
   components/ChatWidget.tsx  Floating assistant chat bubble
   components/FoodImageMatcher.tsx  Meal photo upload and food selector
   merchant/page.tsx      Dining hall staff dashboard
@@ -200,11 +237,18 @@ app/
   scripts/classify_meal.py  Local Ollama vision-model catalog matcher
   generated/prisma/      Generated Prisma Client (do not edit by hand)
 lib/
+  access-scope.ts        Which orders and notifications each user may see or change
   auth.ts                Database-backed session helpers and route guards
   chat-tools.ts          Assistant tool definitions and database queries
-  ollama.ts              Local Ollama client with tool-calling loop
+  listings.ts            Listing publication without duplicates
+  ollama.ts              Local Ollama client with tool-calling loop and time budget
   password.ts            Password hashing and verification
   prisma.ts              Prisma client singleton
+  reminders.ts           Pickup reminders, sent exactly once
+  retention.ts           Deletion of expired sessions and old notifications
+tests/
+  integration/           Database tests: access control, concurrency, data lifecycle
+  e2e/                   HTTP smoke tests against a running app
 prisma/
   migrations/            Database migration history
   schema.prisma          DiningHall, Food, Listing, Order, User, and AuthSession models

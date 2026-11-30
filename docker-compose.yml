@@ -6,7 +6,9 @@ services:
     env_file:
       - .env
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      # Loopback only by default, so other machines cannot reach the database.
+      # Change POSTGRES_BIND_ADDRESS only behind a firewall, as SAD Section 3.5 describes.
+      - "${POSTGRES_BIND_ADDRESS:-127.0.0.1}:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./init-scripts:/docker-entrypoint-initdb.d:ro

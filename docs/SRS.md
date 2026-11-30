@@ -1,13 +1,13 @@
 # Software Requirements Specification
 ## For SecondHelping
 
-Version 1.5
+Version 1.6
 
 Prepared by Bianca Zavadisk, Geming Wu, Gabriel Silva, Marwen Jadlaoui and Zamo Rzgar
 
 Beihang University · Software Engineering · Team: The Debuggers
 
-2026/11/21
+2026/11/30
 
 ## Table of Contents
 * [1. Introduction](#1-introduction)
@@ -48,6 +48,7 @@ Beihang University · Software Engineering · Team: The Debuggers
 | Voice listing input | 2026/11/08 | Extended REQ-FUNC-020 with local voice capture, speech transcription, and selective extraction of explicitly spoken listing fields; updated setup and verification guidance | 1.3 |
 | Dynamic pricing agent | 2026/11/16 | Added optional, scheduled listing-wide discount adjustments using time remaining, inventory, paid sell-through, recent demand, a step size, and a maximum discount cap | 1.4 |
 | Rescue routing and architecture alignment | 2026/11/21 | Documented the implemented rule-based rescue router (REQ-FUNC-024: routing rules, approval, audit trail, unit-test evidence). Aligned the specification with the implementation and with the new Software Architecture Document: marked REQ-FUNC-025 as partially implemented, with unit-test evidence; added voice input, automatic discounts, rescue routing, and impact estimation to the scope, product functions, and apportioning; corrected the software interfaces (speech-recognition model, Pillow dependency), routes, security rules, data-model appendix, and setup commands; referenced the SAD for design details; recorded the known nonconformances found by the SAD conformance review | 1.5 |
+| Architecture review response | 2026/11/30 | Responded to the peer review of the SAD (issue #11) and to the fixes of deviations D-1 to D-11: added REQ-NFR-09 (voice-input time limit); stated the retention periods as requirements and marked which are enforced (§3.4); added the order-privacy, scheduler-endpoint, loopback-binding, and exactly-once notification rules (§3.3.2, §3.3.3); updated the status of REQ-FUNC-025, the verification results (§4.1, §4.2), the known limitations (§4.3), the routes, the data-model appendix, and the setup commands | 1.6 |
 
 ## 1. Introduction
 SecondHelping is a campus food-recovery and food-circulation application designed to reduce surplus food waste while helping students access low-cost meals before dining halls close. The current prototype is a reactive marketplace in which staff members post closing-bag listings and students reserve remaining meals. It includes a simulated payment and refund lifecycle, in-app notifications with timed pickup reminders, a conversational AI assistant that answers questions over live marketplace data, image- and voice-based listing assistance for staff members, optional rule-based automatic discounts, a rule-based rescue router for unsold food, and impact reporting with estimated environmental indicators. The future product direction extends the system from a simple rescue marketplace into an autonomous campus food-circulation network that predicts surplus before it happens, prevents avoidable waste, routes remaining food to its next best use, and measures environmental and social impact.
@@ -93,7 +94,7 @@ The in-scope features for the near term are: student and staff member user accou
 | PostgreSQL Documentation | PostgreSQL Global Development Group | Current | Informative | https://www.postgresql.org/docs/ |
 | Ollama Documentation | Ollama | Current | Informative | https://ollama.com |
 | Project Repository | The Debuggers | Current | Internal | https://github.com/bhsei/26C |
-| Software Architecture Document (SAD) | The Debuggers | v1.1, 2026/11/21 | Internal | `docs/SAD.md` |
+| Software Architecture Document (SAD) | The Debuggers | v1.3, 2026/11/30 | Internal | `docs/SAD.md` |
 
 ### 1.5 Document Overview
 Section 2 describes the product context and expected evolution from a reactive marketplace to a predictive and autonomous food-circulation system. Section 3 defines the requirements for current functionality and future AI-driven enhancements. Section 4 specifies verification criteria and a traceability table for implemented requirements, while Section 5 includes supporting appendices and operational notes. The Software Architecture Document (§1.4) describes the architecture that realizes these requirements, including its design rationale, runtime behavior, data model, and an architecture conformance review.
@@ -174,7 +175,7 @@ If these assumptions fail, predictive features and routing decisions may need ma
 | Payments | Simulated payment, automatic refunds | Real payment provider integration |
 | Notifications | In-app messages and timed pickup reminders | Push, email, and preference-based channels |
 | Routing | Rule-based rescue router for pantry, shelter, staff-kitchen, and compost paths, with operator approval | Forecast-driven rescue planning, learned ranking among eligible destinations, and volunteer logistics |
-| Analytics | Saved meals and order totals; estimated CO₂e, water, and land savings from the impact estimator (partial, REQ-FUNC-025) | Documented emission factors, continuous synchronization, and waste and social-impact indicators |
+| Analytics | Saved meals and order totals; estimated CO₂e, water, and land savings from the impact estimator (partial, REQ-FUNC-025) | Documented emission factors, and waste and social-impact indicators |
 | Assistant | Tool-based chat over live marketplace data (local LLM) | Multimodal listing copilot and personalized guidance |
 
 ## 3. Requirements
@@ -206,7 +207,7 @@ The application shall integrate with the following technical interfaces:
 
 ### 3.2 Functional Requirements
 
-The catalog contains **26 functional requirements**: REQ-FUNC-001 through REQ-FUNC-020, REQ-FUNC-024, and REQ-FUNC-026 describe the current prototype; REQ-FUNC-025 is partially implemented; REQ-FUNC-021 through REQ-FUNC-023 describe the planned future system. Priority ranks importance within the roadmap; status independently indicates delivery phase. Implemented requirements without recorded verification evidence are treated as **Implemented (verification pending)** until the evidence table is completed. The repository has automated unit tests only for selected rule modules (rescue routing and the impact estimator); implementation status alone is not evidence of verification.
+The catalog contains **26 functional requirements**: REQ-FUNC-001 through REQ-FUNC-020, REQ-FUNC-024, and REQ-FUNC-026 describe the current prototype; REQ-FUNC-025 is partially implemented; REQ-FUNC-021 through REQ-FUNC-023 describe the planned future system. Priority ranks importance within the roadmap; status independently indicates delivery phase. Implemented requirements without recorded verification evidence are treated as **Implemented (verification pending)** until the evidence table is completed. The repository has automated unit tests for the pure rule modules (rescue routing, the impact estimator, and access scopes), integration tests against a database, and HTTP smoke tests, all run in continuous integration (SAD §2.2.2); implementation status alone is not evidence of verification.
 
 | ID | Title | Priority | Status |
 |----|-------|----------|--------|
@@ -978,7 +979,7 @@ Rescue routing helps ensure that food remaining after, or late in, the student m
 
 #### REQ-FUNC-025 — Impact Estimator
 
-**Status:** Partially implemented (verification pending; the calculation core, persistence, and overview display are implemented, while runtime synchronization and documented emission factors are pending)
+**Status:** Partially implemented (verification pending; the calculation core, persistence, runtime synchronization, and display on the overview and the staff impact report are implemented, while documented emission factors are pending)
 **Priority:** Should have
 
 **Statement:**
@@ -1011,8 +1012,9 @@ Impact estimates can help students and campus operators understand the potential
 
 - A pure calculation module (`lib/estimator.ts`, method version `impact-v1.0`) computes, for each picked-up and non-refunded order, meals rescued (measured), diverted weight, CO₂e avoided, water saved, land saved, and student savings. Each metric carries a basis (MEASURED, ESTIMATED, or UNAVAILABLE) and a note; missing inputs are reported as unavailable rather than as zero, and each order is counted at most once (AC5–AC7).
 - Diverted weight uses the food's catalog portion weight. Environmental indicators use the emission factor of the food's category that was valid at pickup time, and each estimate records the factor and its source (AC2, AC4). Student savings use the listing's original price as the reference price and exclude fees (AC3).
-- A synchronization module (`lib/sync.ts`) stores the results as impact records, keyed by order and method version, and aggregates them by dining hall. The overview page shows the aggregates, scoped to the staff member's dining hall for staff and across all halls otherwise.
-- Pending: the synchronization currently runs only from the seed script, so pickups confirmed later are not reflected until it runs again; the emission factors in the seed are illustrative and must be replaced by documented sources before figures are reported; and the staff impact report (`/impact`) still shows a separate fixed estimate of 0.8 kg CO₂e per meal (see §4.3).
+- A synchronization module (`lib/sync.ts`) stores the results as impact records, keyed by order and method version, and aggregates them by dining hall. It runs right after each confirmed pickup, on every scheduler tick (for any pickup that still has no record), and from the seed script.
+- The overview page and the staff impact report (`/impact`) both read the same aggregate report and show the method version, so they report the same figures for the same dining hall (AC6). The overview is scoped to the staff member's dining hall for staff and covers all halls otherwise.
+- Pending: the emission factors in the seed are illustrative and must be replaced by documented sources before figures are reported outside the project (see §4.3).
 
 ### 3.3 Quality of Service
 #### 3.3.1 Performance
@@ -1024,12 +1026,13 @@ The following are target requirements, not measured results. Until measurements 
 | REQ-NFR-02 | Chat requests shall return a complete response at p95 ≤ 15 s and time out within 60 s with an unavailable message. | Timed representative chat evaluation. |
 | REQ-NFR-03 | Image matching shall return at p95 ≤ 20 s and time out within 60 s with manual catalog selection available. | Timed labeled image set. |
 | REQ-NFR-04 | Settlement and reminder processing shall complete within 2 minutes of their due time while the scheduler is running. | Timestamped idle-system scenario and scheduler logs. |
+| REQ-NFR-09 | Voice listing input shall return the transcript and extracted fields, or time out with an unavailable message while the manual form stays available, within 60 s of receiving a recording of at most 60 s. | Timed set of 10 s to 60 s recordings on the reference host. A p95 target will be added once the first measurement is recorded (§4.2). |
 
 #### 3.3.2 Security
-The application shall enforce authenticated sessions and role-based access. Passwords shall be stored only as scrypt hashes. Before deployment, operators shall run `pnpm db:migrate-passwords`; verification shall confirm zero stored passwords without the `scrypt$` prefix. New seed accounts shall also use scrypt. Login rejects any non-scrypt stored value. The reminder endpoint requires the `x-cron-secret` header to match `CRON_SECRET`. The conversational assistant shall expose only the signed-in user's order data. The image-matching endpoint shall require the Staff Member role and validate uploaded files by type, size, and signature. The voice-listing endpoint shall require the Staff Member role and accept only mono 16 kHz 16-bit WAV recordings of at most 60 seconds. Notification queries and mutations shall be scoped to the signed-in user. Login rate limiting remains an open implementation requirement and must be completed before non-local deployment.
+The application shall enforce authenticated sessions and role-based access. Passwords shall be stored only as scrypt hashes. Before deployment, operators shall run `pnpm db:migrate-passwords`; verification shall confirm zero stored passwords without the `scrypt$` prefix. New seed accounts shall also use scrypt. Login rejects any non-scrypt stored value. The scheduler endpoint (`/api/scheduler/tick`) shall accept only POST requests and shall require the `x-cron-secret` header to match `CRON_SECRET`, compared in constant time. Order details, including pickup codes, shall be visible only to the student who owns the order and to staff members of the order's dining hall; the public overview shall show aggregate figures only. The conversational assistant shall expose only the signed-in user's order data. The image-matching endpoint shall require the Staff Member role and validate uploaded files by type, size, and signature. The voice-listing endpoint shall require the Staff Member role and accept only mono 16 kHz 16-bit WAV recordings of at most 60 seconds. Notification queries and mutations shall be scoped to the signed-in user. In local deployments, PostgreSQL and Ollama shall listen only on the loopback interface unless a firewall restricts access to them (SAD §3.5). Login rate limiting remains an open implementation requirement and must be completed before non-local deployment.
 
 #### 3.3.3 Reliability
-The system shall maintain consistent inventory and order status by using conditional database updates. Payment holds last 10 minutes; expired unpaid orders release one unit of stock and a SOLD_OUT listing returns to ACTIVE. Payment succeeds only while the order remains PENDING_PAYMENT and within its hold. Pickup requires a matching code and only one RESERVED-to-PICKED_UP transition may succeed. Settlement runs from the one-minute local scheduler as well as on application requests. Paid orders that reach the end of their pickup window currently receive a full simulated refund and enter EXPIRED; listing withdrawal refunds paid orders and marks them CANCELLED. A separate NO_SHOW state and distinct no-show refund policy are deferred pending an approved product decision. The chat assistant is read-only and must fail gracefully without blocking marketplace features when Ollama is unavailable.
+The system shall maintain consistent inventory and order status by using conditional database updates. Payment holds last 10 minutes; expired unpaid orders release one unit of stock and a SOLD_OUT listing returns to ACTIVE. Payment succeeds only while the order remains PENDING_PAYMENT and within its hold. Pickup requires a matching code and only one RESERVED-to-PICKED_UP transition may succeed. Settlement runs from the one-minute local scheduler as well as on application requests. In-app notifications and reminders shall be written in the same database transaction as the state change or reminder flag that causes them, so that each is created exactly once, even when scheduler runs overlap or a process stops between the two writes. Paid orders that reach the end of their pickup window currently receive a full simulated refund and enter EXPIRED; listing withdrawal refunds paid orders and marks them CANCELLED. A separate NO_SHOW state and distinct no-show refund policy are deferred pending an approved product decision. The chat assistant is read-only and must fail gracefully without blocking marketplace features when Ollama is unavailable.
 
 Order lifecycle overview (current behavior):
 
@@ -1056,7 +1059,7 @@ stateDiagram-v2
 | REQ-NFR-08 | The service shall target 99% availability during dining-hall operating hours, excluding planned maintenance. | Measure uptime across a one-week operating-period window; evidence pending. |
 
 ### 3.4 Compliance
-The system shall handle student and staff account data in accordance with the Personal Information Protection Law of the PRC (PIPL). Stored personal data are name (display), email (login/contact), role (authorization), dining hall (staff scope), orders (reservation and settlement), notifications (service messages), and sessions (authentication). Chat messages and uploaded meal images are processed locally and are not persisted by the application; temporary image files are deleted after processing. Account deletion and retention periods are not currently implemented and are release requirements to resolve before production use; proposed targets are sessions 7 days, notifications 90 days, and orders 1 year. Dining-hall operators own food-safety and allergen rules. Listing pages must direct users with severe allergies to verify information with staff; catalog data are operator-provided and are not a safety guarantee.
+The system shall handle student and staff account data in accordance with the Personal Information Protection Law of the PRC (PIPL). Stored personal data are name (display), email (login/contact), role (authorization), dining hall (staff scope), orders (reservation and settlement), notifications (service messages), and sessions (authentication). Chat messages and uploaded meal images are processed locally and are not persisted by the application; temporary image files are deleted after processing. Personal data shall be retained as follows: sessions expire after 7 days and shall be deleted once expired; notifications shall be deleted 90 days after creation; orders shall be kept for 1 year for settlement and refund records and then anonymized. Account deletion shall delete the user's sessions and notifications and anonymize their orders. Session and notification retention are enforced by the scheduler; order anonymization and account deletion are not yet implemented and are release requirements to resolve before production use (SAD §3.3, Table 30). Dining-hall operators own food-safety and allergen rules. Listing pages must direct users with severe allergies to verify information with staff; catalog data are operator-provided and are not a safety guarantee.
 
 Use-case participants are Guest, Student, Staff Member, and the local scheduler. Guests browse the public overview; Students browse/filter, reserve, pay, view pickup codes, and receive reminders; Staff Members publish/withdraw listings, confirm pickups, and view reports; the scheduler settles due orders and sends reminders. Detailed sequence diagrams, state machines, and the data model are provided in the Software Architecture Document (`docs/SAD.md`).
 
@@ -1085,7 +1088,7 @@ Key implementation units of the current prototype:
 - Rescue routing: pure routing rules and listing helpers (`lib/rescue-routing.ts`, unit-tested in `lib/rescue-routing.test.ts`), database helpers for destination capacity and dispatch links (`lib/rescue-dispatch.ts`), server actions to plan, approve, complete, and cancel routes (`app/actions.ts`), and the rescue-routing panel on `/merchant`.
 - Image-based food selection: authenticated staff member endpoint (`app/api/food-image-match/route.ts`), client upload component (`app/components/FoodImageMatcher.tsx`), Python matcher (`app/scripts/classify_meal.py`) using `OLLAMA_VISION_MODEL` independently of the chat model.
 - Voice listing input: authenticated staff member endpoint (`app/api/voice-listing-assistant/route.ts`) that transcribes a WAV recording with `OLLAMA_ASR_MODEL` and extracts listing fields with `OLLAMA_MODEL`, and a client recorder (`app/components/VoiceListingAssistant.tsx`) that converts audio to 16 kHz mono WAV and fills only the extracted form fields.
-- Notifications: event triggers in server actions and the order-lifecycle module, a timed reminder endpoint (`app/api/notifications/route.ts`), a scheduler sidecar (`cron.js`) started together with the development server, and the notifications panel (`app/components/Notifications.tsx`).
+- Notifications: event triggers in server actions and the order-lifecycle module, timed reminders (`lib/reminders.ts`) run by the secret-protected scheduler endpoint (`app/api/scheduler/tick/route.ts`), a scheduler sidecar (`cron.js`) started together with the development server, and the notifications panel (`app/components/Notifications.tsx`).
 - Rule-based automatic discounts: the one-minute protected scheduler calls a deterministic pricing module (`lib/dynamic-pricing.ts`), which evaluates opted-in listings no more often than every 10 minutes and stores the last review reason.
 - Payment and settlement: reservation and payment server actions (`app/actions.ts`) and the settlement module (`lib/order-lifecycle.ts`).
 - Impact estimation: pure calculation module (`lib/estimator.ts`, unit-tested in `estimator.test.ts`) and a synchronization and reporting module (`lib/sync.ts`) that stores impact records and aggregates them for the overview page.
@@ -1152,24 +1155,24 @@ Verification is performed at two levels: the current prototype and the future AI
 | REQ-FUNC-002 | Sign up with valid, malformed, and duplicate inputs | Account created and redirected; clear errors for invalid or duplicate inputs | — | — | Verification pending |
 | REQ-FUNC-003 | Request `/merchant` and `/impact` as a student and while signed out | Redirects in both cases; staff member actions rejected for students | — | — | Verification pending |
 | REQ-FUNC-004 | Log in, inspect the session record, then log out | Hashed token with expiry in AuthSession; record deleted and cookie cleared on logout | — | — | Verification pending |
-| REQ-FUNC-005 | Open `/` signed out and try to reserve | Listings preview visible; reservation attempt leads to login | — | — | Verification pending; known nonconformance with AC3 (SAD D-2) |
-| REQ-FUNC-006 | Publish valid and invalid listings | Valid listing appears for students; invalid inputs rejected | — | — | Verification pending |
+| REQ-FUNC-005 | Open `/` signed out and try to reserve | Listings preview visible; reservation attempt leads to login; no other user's orders shown | `tests/integration/access-control.test.ts`, `tests/e2e/smoke.test.ts` | 2026-11-30 | AC3 (orders of others hidden from guests): integration 1/1 and HTTP 1/1 pass (SAD D-2 resolved); rest of the activity pending |
+| REQ-FUNC-006 | Publish valid and invalid listings; submit the same listing concurrently | Valid listing appears for students; invalid inputs rejected; at most one active listing of a dish per hall | `tests/integration/concurrency.test.ts` | 2026-11-30 | Duplicate prevention under concurrent submissions: 2/2 pass; rest of the activity pending |
 | REQ-FUNC-007 | Withdraw an active listing and attempt to reserve it | Listing WITHDRAWN and hidden; paid orders cancelled and refunded | — | — | Verification pending |
 | REQ-FUNC-008 | Compare listing cards with database records | Only available listings shown, with complete and accurate details | — | — | Verification pending |
 | REQ-FUNC-009 | Filter by hall and exclude allergens | Matching listings only; excluded-allergen meals hidden | — | — | Verification pending |
 | REQ-FUNC-010 | Reserve a listing, including the last unit and a sold-out listing | Inventory decrements atomically; SOLD_OUT at zero; no overbooking | — | — | Verification pending |
 | REQ-FUNC-011 | Pay for an order and confirm payment twice | Single PENDING_PAYMENT → RESERVED transition; `paidAt` recorded | — | — | Verification pending |
-| REQ-FUNC-012 | Expire and withdraw listings; settle twice | Full refunds recorded once; unpaid orders expire without refund | — | — | Verification pending |
-| REQ-FUNC-013 | Pay for two orders and inspect the codes | Unique `XXXX-XXXX-XX` codes visible only to the order owner | — | — | Verification pending; known nonconformance with AC4 (SAD D-4) |
+| REQ-FUNC-012 | Expire and withdraw listings; settle twice | Full refunds recorded once; unpaid orders expire without refund | `tests/integration/concurrency.test.ts` | 2026-11-30 | Concurrent settlement of a missed paid order (one refund, one notification): 1/1 pass; rest of the activity pending |
+| REQ-FUNC-013 | Pay for two orders and inspect the codes | Unique `XXXX-XXXX-XX` codes visible only to the order owner | `tests/integration/access-control.test.ts`, `tests/e2e/smoke.test.ts` | 2026-11-30 | AC4 (code hidden from other students and visitors): integration 1/1 and HTTP 3/3 pass (SAD D-4 resolved); code format check pending |
 | REQ-FUNC-014 | Confirm pickup as the owning hall and as another hall | PICKED_UP for the owning hall only; no double confirmation | — | — | Verification pending |
 | REQ-FUNC-015 | Compare dashboard metrics with database records | Totals reconcile; only PICKED_UP orders counted | — | — | Verification pending |
 | REQ-FUNC-016 | Open `/impact` as a staff member and as a student | Seven-day rescued-meal view for own hall; students redirected | — | — | Verification pending |
-| REQ-FUNC-017 | Trigger order events and open the notifications panel | Event notifications appear once per event; unread badge and mark-as-read work | — | — | Verification pending; known nonconformance with AC5 (SAD D-3) |
-| REQ-FUNC-018 | Run the reminder sweep twice against controlled pickup windows | Each timed reminder sent exactly once, with food name and pickup code | — | — | Verification pending; AC3 at risk when scheduler runs overlap (SAD D-9) |
+| REQ-FUNC-017 | Trigger order events and open the notifications panel | Event notifications appear once per event; unread badge and mark-as-read work | `tests/integration/access-control.test.ts` | 2026-11-30 | AC5 (only own notifications can be marked as read): 1/1 pass (SAD D-3 resolved); panel demonstration pending |
+| REQ-FUNC-018 | Run the reminder sweep twice against controlled pickup windows | Each timed reminder sent exactly once, with food name and pickup code | `tests/integration/concurrency.test.ts` | 2026-11-30 | AC3 (exactly once with overlapping ticks and after an interrupted tick): 3/3 pass (SAD D-9 resolved); timing check pending |
 | REQ-FUNC-019 | Ask listing, order, allergen, and time questions with and without a session | Live-data answers for signed-in users; HTTP 401 otherwise | — | — | Verification pending |
 | REQ-FUNC-020 | Upload a labeled meal photo and an invalid file | Correct catalog selection; invalid files rejected; manual fallback works | — | — | Verification pending |
-| REQ-FUNC-024 | Run routing rule scenarios; plan, approve, deliver, reject, and cancel routes on `/merchant` | Safety, allergen, capacity, deadline, and priority rules hold; approval enforced; no duplicate dispatch; disposition recorded | `lib/rescue-routing.test.ts` | 2026-11-21 | Unit rules: 15/15 pass; end-to-end verification pending and requires a migration for the rescue tables (SAD D-1) |
-| REQ-FUNC-025 | Run the calculation tests; compare impact records with picked-up orders; check missing-data cases | Correct metric bases; no double counting; unavailable metrics never shown as zero | `estimator.test.ts` | 2026-11-21 | Unit calculations: 9/9 pass; runtime synchronization and end-to-end verification pending |
+| REQ-FUNC-024 | Run routing rule scenarios; plan, approve, deliver, reject, and cancel routes on `/merchant` | Safety, allergen, capacity, deadline, and priority rules hold; approval enforced; no duplicate dispatch; disposition recorded | `lib/rescue-routing.test.ts`, `tests/integration/data-lifecycle.test.ts` | 2026-11-30 | Unit rules: 15/15 pass; dispatch-to-listing foreign key: 1/1 pass; the rescue tables now have a migration (SAD D-1 resolved); end-to-end verification on `/merchant` pending |
+| REQ-FUNC-025 | Run the calculation tests; compare impact records with picked-up orders; check missing-data cases | Correct metric bases; no double counting; unavailable metrics never shown as zero | `estimator.test.ts`, `tests/integration/data-lifecycle.test.ts` | 2026-11-30 | Unit calculations: 9/9 pass; runtime synchronization and report consistency: 2/2 pass (SAD D-5, D-6 resolved); end-to-end verification pending |
 | REQ-FUNC-026 | Run rule scenarios for weak/strong demand, inventory, urgency, cadence, cap, and price snapshots | Only opted-in listings receive monotone 5-point markdowns; cap 80%; existing orders unchanged | — | — | Verification pending |
 
 ### 4.2 Non-Functional Verification
@@ -1177,9 +1180,10 @@ Verification is performed at two levels: the current prototype and the future AI
 | ID | Verification activity | Expected evidence | Test ID | Run date | Result |
 |----|-----------------------|-------------------|---------|----------|--------|
 | REQ-NFR-01 | Measure core workflows under the reference workload | p95 ≤ 1.0 s at 20 concurrent users | — | — | Verification pending |
-| REQ-NFR-02 | Measure chat response and timeout behavior | p95 ≤ 15 s; timeout by 60 s | — | — | Verification pending; known nonconformance: no timeout is configured (SAD D-7) |
-| REQ-NFR-03 | Measure image matching and fallback | p95 ≤ 20 s; timeout by 60 s | — | — | Verification pending; known nonconformance: the timeout is 180 s (SAD D-8) |
+| REQ-NFR-02 | Measure chat response and timeout behavior | p95 ≤ 15 s; timeout by 60 s | — | — | Verification pending. The 55 s time budget per request is implemented (SAD D-7 resolved); latency not yet measured |
+| REQ-NFR-03 | Measure image matching and fallback | p95 ≤ 20 s; timeout by 60 s | — | — | Verification pending. The classifier is stopped after 55 s (SAD D-8 resolved); latency not yet measured |
 | REQ-NFR-04 | Observe settlement/reminder timing while idle | Due work completed within 2 minutes | — | — | Verification pending |
+| REQ-NFR-09 | Measure voice input on 10 s to 60 s recordings | Answer or fallback within 60 s; p95 recorded | — | — | Verification pending. The shared 55 s time budget is implemented; latency not yet measured |
 | REQ-NFR-05–08 | Test degraded operation, browser/accessibility support, reference setup, and availability | Recorded manual review and uptime results | — | — | Verification pending |
 
 ### 4.3 Known Limitations of the Current Prototype
@@ -1188,20 +1192,20 @@ The following limitations are known and accepted for this phase; they are docume
 
 - Payments and refunds are simulated; no real money moves and no external payment provider is integrated.
 - Notifications are in-app only; there is no push, SMS, or email channel.
-- The reminder endpoint requires `CRON_SECRET`; the scheduler and application must be configured with the same value.
+- The scheduler endpoint requires `CRON_SECRET`; the scheduler and application must be configured with the same value.
 - Staff Member accounts are provisioned through the seed script or directly in the database, not through self-service signup.
 - Students cannot cancel a reservation themselves; refunds occur only when a listing expires or is withdrawn.
-- Login rate limiting, account deletion, retention enforcement, and backup policy are not implemented and must be resolved before production deployment.
+- Login rate limiting, account deletion, order anonymization, and a backup policy are not implemented and must be resolved before production deployment. Expired sessions and notifications older than 90 days are already deleted by the scheduler.
 - Reservation is limited to one unit per order, Student accounts, and two open orders per student per listing.
 - Listing administration, dining-hall management, and staff-account management have no user interface in this phase; the development team maintains these records through seed data or database operations.
 - The system currently uses EXPIRED and a full simulated refund for paid orders that miss their pickup window. A separate NO_SHOW state and a distinct refund policy remain a product decision.
 - Chat assistant answer quality depends on the locally hosted model; small models may occasionally summarize imperfectly even though the underlying data is correct.
 - The meal image matcher only selects from existing catalog foods; it does not create new catalog entries or fill other listing fields.
-- Rescue routing: the prototype has no separate operator role, so the Staff Member who plans a route can also approve it; the approver is recorded. Rescue destinations and their daily capacities are maintained through seed data. RescueDispatch has no listing column; the dispatch–listing link and the units taken off sale are stored in the RESCUE_ROUTE_CREATED ListingEvent. The allergen rule is deliberately conservative, and safe holding time is a single 120-minute value for all food categories.
-- Impact estimation is partial: impact records are produced only when the synchronization runs (currently from the seed script), so pickups confirmed afterwards do not update the environmental figures; the emission factors in the seed are illustrative; and the staff impact report uses a separate fixed estimate of 0.8 kg CO₂e per meal instead of the impact estimator.
+- Rescue routing: the prototype has no separate operator role, so the Staff Member who plans a route can also approve it; the approver is recorded. Rescue destinations and their daily capacities are maintained through seed data on behalf of campus operations and the rescue partners (SAD §3.3.4). Each RescueDispatch references its listing through a foreign key; the RESCUE_ROUTE_CREATED ListingEvent records the decision and the units taken off sale. The allergen rule is deliberately conservative, and safe holding time is a single 120-minute value for all food categories.
+- Impact estimation is partial: the emission factors in the seed are illustrative and must be replaced by documented sources before any figure is reported outside the project.
 - Automatic pricing keeps only the most recent review reason on the listing; no history of price changes is stored yet.
 - The database schema contains tables reserved for planned features (forecasting, pricing policies and price history, listing drafts, media assets, and simulation scenarios). They are populated only by the seed script and are not used at runtime.
-- An architecture conformance review (SAD §2.2.2, 2026-11-21) recorded deviations between the prototype and this specification. The most significant is that the committed database migrations do not yet create 13 of the schema's tables, including the rescue-routing tables, so a database built only from the migrations cannot run the seed script or rescue routing until a migration is added. Other deviations affect REQ-FUNC-005, REQ-FUNC-013, REQ-FUNC-017, REQ-FUNC-018, REQ-NFR-02, and REQ-NFR-03 (see §4.1 and §4.2). The SAD lists each deviation with a suggested remedy; these are defects to fix, not accepted limitations.
+- An architecture conformance review (SAD §2.2.2, 2026-11-21) recorded deviations between the prototype and this specification. Deviations D-1 to D-11 were corrected on 2026-11-30, with test evidence in §4.1 and §4.2: the missing migration was added and CI now detects drift between the schema and the migrations, and the deviations affecting REQ-FUNC-005, REQ-FUNC-013, REQ-FUNC-017, REQ-FUNC-018, REQ-FUNC-025, REQ-NFR-02, and REQ-NFR-03 were fixed. D-12 to D-15 remain open as design debt or are accepted; SAD Table 12 gives the owner, target, and rationale of each.
 
 ## 5. Appendices
 ### Appendix A: Current Core Routes
@@ -1219,7 +1223,7 @@ The following limitations are known and accepted for this phase; they are docume
 | `/api/chat` | Authenticated conversational-assistant endpoint |
 | `/api/food-image-match` | Staff-only image-to-food catalog suggestion endpoint |
 | `/api/voice-listing-assistant` | Staff-only voice transcription and listing-field extraction endpoint |
-| `/api/notifications` | Secret-protected reminder and settlement endpoint invoked by the local scheduler |
+| `/api/scheduler/tick` | Secret-protected scheduler endpoint (POST only), invoked by the local scheduler every minute: settlement, automatic discounts, reminders, impact records, and retention |
 
 ### Appendix B: Current Data Model Summary
 
@@ -1231,7 +1235,7 @@ The following limitations are known and accepted for this phase; they are docume
 - Notification: in-app message addressed to one user, with read/unread state and timestamp.
 - AuthSession: hashed session token with expiry tracking.
 - RescueDestination: configured recovery or disposal destination (pantry, shelter, staff kitchen, compost, other) with optional daily capacity in kg and an active flag.
-- RescueDispatch: a routed batch of food from a dining hall to a destination, with weight, category, notes, and status (PLANNED, DISPATCHED, COMPLETED, CANCELLED).
+- RescueDispatch: a routed batch of food from a dining hall to a destination, with the listing it came from, weight, category, notes, and status (PLANNED, DISPATCHED, COMPLETED, CANCELLED).
 - ListingEvent: audit log of listing events, including the RESCUE_ROUTE_* recommendation and disposition records.
 - EmissionFactor: per-category conversion factors (CO₂e, water, and land per kilogram of food) with a source and a validity start date.
 - ImpactRecord: impact metrics of one picked-up order under one calculation method, each with its basis (measured, estimated, or unavailable) and the assumptions used.
@@ -1254,6 +1258,9 @@ pnpm db:seed                          # destructive: recreates the demo data
 ollama pull qwen2:7b                  # local model for the chat assistant and voice field extraction
 ollama pull qwen2.5vl:3b              # local vision model for meal photo matching
 ollama pull frozenlab/qwen3-asr:0.6b  # local voice transcription for listing input
-python3 -m pip install pillow         # image library used by the meal photo matcher
-pnpm dev                              # starts Next.js and the scheduler (settlement, discounts, reminders)
+python3 -m pip install -r requirements.txt  # Pillow, used by the meal photo matcher
+pnpm dev                              # starts Next.js and the scheduler (settlement, discounts, reminders, retention)
+pnpm test                             # unit tests
+pnpm test:integration                 # integration tests (migrated, disposable database)
+pnpm db:check-drift                   # exit code 2 if the migrations do not produce the schema
 ```

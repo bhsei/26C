@@ -101,7 +101,8 @@ export default function VoiceListingAssistant() {
       const wav = await toWav(recordingBlob);
       const body = new FormData();
       body.append("audio", wav, "listing.wav");
-      const response = await fetch("/api/voice-listing-assistant", { method: "POST", body });
+      // The server answers within 60 s; this only guards against a request that never returns.
+      const response = await fetch("/api/voice-listing-assistant", { method: "POST", body, signal: AbortSignal.timeout(65_000) });
       const result = await response.json() as VoiceResult;
       if (!response.ok) throw new Error(result.error || "Could not process the recording.");
       setTranscript(result.transcript ?? "");
@@ -127,7 +128,11 @@ export default function VoiceListingAssistant() {
         ? `Filled ${populated.join(", ")}. Review the transcript and form, then correct anything that needs changing before publishing.`
         : "No listing fields were clear enough to fill. Review the transcript and enter the missing details manually.");
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not process the recording.");
+      if (error instanceof DOMException && error.name === "TimeoutError") {
+        setMessage("Voice processing took too long. Fill in the form manually.");
+      } else {
+        setMessage(error instanceof Error ? error.message : "Could not process the recording.");
+      }
     } finally {
       setBusy(false);
     }

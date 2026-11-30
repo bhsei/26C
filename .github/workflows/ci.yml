@@ -18,7 +18,7 @@ jobs:
   lint-and-build:
     name: Lint and build
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     services:
       postgres:
@@ -62,11 +62,37 @@ jobs:
       - name: Validate Prisma schema
         run: pnpm db:validate
 
+      - name: Unit tests
+        run: pnpm test
+
+      # The service database starts empty, so these steps are the clean-install
+      # procedure of the README: migrate, check for drift, then seed.
       - name: Apply database migrations
         run: pnpm db:migrate
+
+      - name: Check that the migrations produce the schema
+        run: pnpm db:check-drift
+
+      - name: Seed the clean database
+        run: pnpm db:seed
+
+      - name: Integration tests
+        run: pnpm test:integration
 
       - name: Lint
         run: pnpm lint
 
       - name: Build
         run: pnpm build
+
+      - name: End-to-end smoke tests
+        env:
+          CRON_SECRET: ci-scheduler-secret
+          E2E_BASE_URL: http://127.0.0.1:3000
+        run: |
+          pnpm exec next start -p 3000 -H 127.0.0.1 > next-start.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            curl -fsS -o /dev/null http://127.0.0.1:3000/login && break
+            sleep 1
+          done
+          pnpm test:e2e || { cat next-start.log; exit 1; }

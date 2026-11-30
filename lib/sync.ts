@@ -3,7 +3,8 @@
  *
  *  - syncImpactRecords(): turns picked-up orders into ImpactRecord rows.
  *    Idempotent: upserts on (orderId, methodVersion), so running it twice
- *    (or concurrently with a cron job) never double counts.
+ *    (or concurrently with a cron job) never double counts. It runs from the
+ *    seed, right after each confirmed pickup, and on every scheduler tick.
  *  - getImpactReport(): aggregates stored ImpactRecord rows.
  */
 import type { Prisma, PrismaClient } from "../app/generated/prisma/client";
@@ -22,6 +23,10 @@ export interface SyncOptions {
   from?: Date;
   to?: Date;
   allowFallback?: boolean;
+  /** Only these orders (used right after a pickup is confirmed). */
+  orderIds?: string[];
+  /** Only orders that have no record for the current method version yet (used by the scheduler tick). */
+  onlyMissing?: boolean;
 }
 
 export async function syncImpactRecords(prisma: PrismaClient, opts: SyncOptions = {}) {
@@ -32,6 +37,8 @@ export async function syncImpactRecords(prisma: PrismaClient, opts: SyncOptions 
     where: {
       status: "PICKED_UP",
       refundedAt: null,
+      ...(opts.orderIds ? { id: { in: opts.orderIds } } : {}),
+      ...(opts.onlyMissing ? { impactRecords: { none: { methodVersion: METHOD_VERSION } } } : {}),
       pickedUpAt: {
         not: null,
         ...(opts.from ? { gte: opts.from } : {}),
@@ -87,14 +94,16 @@ export async function syncImpactRecords(prisma: PrismaClient, opts: SyncOptions 
 export interface ReportFilters {
   from?: Date;
   to?: Date;
+  /** Omit for all dining halls. An empty string matches no hall (a staff member without one). */
   diningHallId?: string;
 }
 
+// The one source of impact figures: the overview (/) and the staff report (/impact) both read it.
 export async function getImpactReport(prisma: PrismaClient, filters: ReportFilters = {}) {
   const rows = await prisma.impactRecord.findMany({
     where: {
       methodVersion: METHOD_VERSION,
-      ...(filters.diningHallId ? { diningHallId: filters.diningHallId } : {}),
+      ...(filters.diningHallId !== undefined ? { diningHallId: filters.diningHallId } : {}),
       ...(filters.from || filters.to
         ? {
             occurredAt: {

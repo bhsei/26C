@@ -7,9 +7,13 @@
     "build": "next build",
     "start": "concurrently \"next start\" \"node cron.js\"",
     "lint": "eslint",
+    "test": "tsx --test lib/*.test.ts estimator.test.ts",
+    "test:integration": "tsx --test --test-concurrency=1 tests/integration/*.test.ts",
+    "test:e2e": "tsx --test --test-concurrency=1 tests/e2e/*.test.ts",
     "db:validate": "prisma validate --config prisma7.config.ts",
     "db:generate": "prisma generate --config prisma7.config.ts",
     "db:migrate": "prisma migrate deploy --config prisma7.config.ts",
+    "db:check-drift": "prisma migrate diff --config prisma7.config.ts --from-config-datasource --to-schema prisma/schema.prisma --exit-code",
     "db:seed": "prisma db seed --config prisma7.config.ts",
     "db:migrate-passwords": "tsx prisma/migrate-passwords.ts"
   },

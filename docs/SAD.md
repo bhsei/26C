@@ -1,7 +1,7 @@
 # Software Architecture Document
 ## For SecondHelping
 
-Version 1.1
+Version 1.3
 
 Prepared by Bianca Zavadisk, Geming Wu, Gabriel Silva, Marwen Jadlaoui and Zamo Rzgar
 
@@ -9,11 +9,11 @@ Beihang University · Software Engineering · Team: The Debuggers
 
 | Content owner | Document number | Release/Revision | Release/Revision date |
 |---------------|-----------------|------------------|-----------------------|
-| The Debuggers | SH-SAD-001 | 1.1 | 2026/11/21 |
+| The Debuggers | SH-SAD-001 | 1.3 | 2026/11/30 |
 
 *All future revisions to this document shall be approved by the content owner prior to release.*
 
-This document follows the SEI "Views and Beyond" Architecture Documentation Template of 05 February 2006 [SEI 2006]. It describes the architecture of the SecondHelping prototype on branch `main`, and traces it to the Software Requirements Specification v1.5 [SRS].
+This document follows the SEI "Views and Beyond" Architecture Documentation Template of 05 February 2006 [SEI 2006]. It describes the architecture of the SecondHelping prototype on branch `main` at the revision baseline stated in Section 1.1, and traces it to the Software Requirements Specification v1.6 [SRS].
 
 ## Table of Contents
 * [Revision History](#revision-history)
@@ -179,7 +179,8 @@ This document follows the SEI "Views and Beyond" Architecture Documentation Temp
 |------|------|--------------------|---------|
 | Initial baseline | 2026/11/21 | First release: documentation roadmap, architecture background, five views (module decomposition, layered, data model, runtime component-and-connector, deployment), relations among views, and an architecture conformance review of the prototype at commit `9bf5f5b` | 1.0 |
 | SRS alignment | 2026/11/21 | Traced to SRS v1.5. Updated the coverage of REQ-FUNC-025 and the status of deviations D-10 and D-15, whose SRS parts were corrected by SRS v1.5; removed the corresponding known inconsistency. The architecture is unchanged | 1.1 |
-| Minor Text Changes | 2026/11/23 | We did some text changes at the first section | 1.2 |
+| Editorial changes | 2026/11/23 | Shortened the introduction of Section 1 and removed the commit reference from the front matter (Section 1.1 states the baseline). No change to the views or to the conformance review | 1.2 |
+| Peer-review response | 2026/11/30 | Responds to the 17 findings of Team E's review of version 1.2 (issue #11) and records the fixes of deviations D-1 to D-12. Added rescue partners and reference-data stewards as stakeholders; updated the standards references (ISO/IEC/IEEE 42010:2022); added status, owner, target, and closure evidence to the deviation register and applied one severity rule; documented the three test levels and the new CI steps, the new modules M3.9 to M3.12, the POST scheduler endpoint, exactly-once notifications, serialized listing creation, the rescue-dispatch foreign key, the AI time budgets, the retention schedule, and the deployment profiles. Traced to SRS v1.6. Section 2.2.4 maps each finding to its changes | 1.3 |
 
 ## 1. Documentation Roadmap
 
@@ -189,7 +190,7 @@ New readers should start with this Documentation Roadmap.
 - Section 1.2 ("Purpose and Scope of the SAD") explains what the SAD covers and what it leaves out. Use it to decide whether the information you need is likely to be here.
 - Section 1.3 ("How the SAD Is Organized") summarizes each section, pointing you to the one most likely to hold what you need.
 - Section 1.4 ("Stakeholder Representation") lists the stakeholders the SAD is written for and the concerns of each. Use it to see how the SAD can support your role.
-- Section 1.5 ("Viewpoint Definitions") defines the five viewpoints used in this SAD, as IEEE Standard 1471-2000 defines the term. Each viewpoint has a matching view in Section 3, so this section shows how the architectural information is divided up.
+- Section 1.5 ("Viewpoint Definitions") defines the five viewpoints used in this SAD, in the sense of IEEE Standard 1471-2000. Section 1.5 also relates that standard to the current one, ISO/IEC/IEEE 42010:2022. Each viewpoint has a matching view in Section 3, so this section shows how the architectural information is divided up.
 - Section 1.6 ("How a View Is Documented") gives the standard outline used for every view. Use it to find the part of a view that holds what you need.
 - Section 1.7 ("Relationship to Other SADs") and Section 1.8 ("Process for Updating this SAD") relate this document to other project documents and explain how to report a problem in it.
 
@@ -201,21 +202,22 @@ New readers should start with this Documentation Roadmap.
 | A developer adding or changing a feature | Sections 3.1 (Module Decomposition) and 3.2 (Layered) | Section 3.3 (Data Model) and the behavior of the packet you touch in Section 3.4 |
 | A tester | Section 3.4 (sequence diagrams and consistency mechanisms) | Section 3.3 (invariants and state machines) and Section 2.1.3 (quality-attribute scenarios) |
 | Deploying or operating the system | Section 3.5 (Deployment) | Appendix A (configuration and constants) and Section 3.4.4 (variability) |
-| Reviewing security or privacy | Section 2.1.3 (QAS-3 and QAS-5) and the trust boundary in Section 3.4.5.1 | The personal-data classification in Section 3.3.5.1 and the deviations in Section 2.2.2 |
+| Reviewing security or privacy | Section 2.1.3 (QAS-3 and QAS-5) and the trust boundary in Section 3.4.5.1 | The personal-data classification and retention schedule in Section 3.3.5.1, the deployment profiles in Section 3.5.4, and the deviations in Section 2.2.2 |
+| A reference-data steward or a rescue partner | Section 3.3.4 (reference data and their stewards) | Section 3.4.5.5 (rescue routing and handoff) |
 
 ### 1.1 Document Management and Configuration Control Information
 
-- **Revision number:** 1.1
-- **Revision release date:** 2026/11/21
-- **Purpose of revision:** Align the SAD with SRS v1.5, which corrected the SRS statements reported by deviations D-10 and D-15. Version 1.0 was the initial baseline: it recorded the as-built architecture of the prototype and stated the architectural rules the code is expected to follow, so that later deviations can be detected and tracked.
-- **Scope of revision:** Sections 1.1, 1.2, 1.7, 2.1.2, 2.2.2 (deviations D-10 and D-15), 2.2.3 (REQ-FUNC-025), 4.1 (known inconsistencies), and 5 (reference to the SRS). The architecture itself is unchanged.
-- **Baseline:** Source code at commit `9bf5f5b` on `main` (2026-11-21); requirements in SRS v1.5 (2026/11/21).
-- **Location and control:** This SAD is stored as `docs/SAD.md` in the project repository (`bhsei/26C`) and is version-controlled with Git together with the code. All diagrams are embedded as Mermaid source, so diagrams and text are versioned and reviewed together.
-- **Status:** Baseline for course and peer review.
+- **Revision number:** 1.3
+- **Revision release date:** 2026/11/30
+- **Purpose of revision:** Respond to Team E's peer review of version 1.2 (GitHub issue `bhsei/26C#11`, 17 findings), and record the corrections made to the code at the same time, which resolve deviations D-1 to D-12. Version 1.0 was the initial baseline: it recorded the as-built architecture of the prototype and stated the architectural rules the code is expected to follow, so that later deviations can be detected and tracked.
+- **Scope of revision:** The front matter and Sections 1.1, 1.2, 1.4, 1.5, 1.7, 1.8, 2.1, 2.2, 3.1 to 3.5, 4, 5, 6, and Appendix A. Section 2.2.4 maps each review finding to the sections it changed. The views keep their structure; modules M3.9 to M3.12 are new.
+- **Baseline:** Source code on `main` in the commit that introduces this revision (2026-11-30); requirements in SRS v1.6 (2026/11/30). The conformance review of version 1.0 was made at commit `9bf5f5b` (2026-11-21); Section 2.2.2 states the scope of both reviews.
+- **Location and control:** This SAD is stored as `docs/SAD.md` in the project repository (`bhsei/26C`) and is version-controlled with Git together with the code. All diagrams are embedded as Mermaid source, so diagrams and text are versioned and reviewed together. The file name carries no version; the version is the one stated here and on the cover.
+- **Status:** Baseline for course and peer review; responds to review issue #11.
 
 ### 1.2 Purpose and Scope of the SAD
 
-This SAD specifies the software architecture of **SecondHelping**, the campus surplus-food marketplace developed by The Debuggers. It covers the operational prototype: the web application, the scheduler, the persistent data model, and the local AI integrations. It also covers the architectural provisions already made for the planned AI roadmap (REQ-FUNC-021, REQ-FUNC-022, and REQ-FUNC-023) and for completing the partially implemented impact estimator (REQ-FUNC-025). All information about the software architecture can be found in this document, although much of it is incorporated by reference to other documents, chiefly the SRS v1.5 [SRS].
+This SAD specifies the software architecture of **SecondHelping**, the campus surplus-food marketplace developed by The Debuggers. It covers the operational prototype: the web application, the scheduler, the persistent data model, and the local AI integrations. It also covers the architectural provisions already made for the planned AI roadmap (REQ-FUNC-021, REQ-FUNC-022, and REQ-FUNC-023) and for completing the partially implemented impact estimator (REQ-FUNC-025). All information about the software architecture can be found in this document, although much of it is incorporated by reference to other documents, chiefly the SRS v1.6 [SRS].
 
 **What is software architecture?** The software architecture of a system is the structure or structures of that system, which comprise software elements, the externally visible properties of those elements, and the relationships among them [Bass 2003]. "Externally visible" properties are the assumptions other elements can make about an element, such as its provided services, performance characteristics, fault handling, and shared resource usage. This definition is the basic test for deciding what is included in this SAD and what is left to the source code and other documents.
 
@@ -246,7 +248,7 @@ This SAD is organized into the following sections:
 
 ### 1.4 Stakeholder Representation
 
-This section lists the stakeholder roles considered in developing and documenting the architecture, and the concerns of each that this SAD can address. ANSI/IEEE 1471-2000 requires at least users, acquirers, developers, and maintainers to be considered. All four are represented below: students and staff members as users, course staff and campus operations as acquirers, the development team as developers, and future contributors as maintainers.
+This section lists the stakeholder roles considered in developing and documenting the architecture, and the concerns of each that this SAD can address. ANSI/IEEE 1471-2000, whose terms the template uses (Section 1.5), requires at least users, acquirers, developers, and maintainers to be considered. All four are represented below: students and staff members as users, course staff and campus operations as acquirers, the development team as developers, and future contributors as maintainers. Two more roles are included because the system depends on them: the external rescue partners that receive routed food, and the stewards who own the reference data that drives routing and impact figures (Section 3.3.4).
 
 *Table 2: Stakeholder roles and their principal concerns.*
 
@@ -263,6 +265,8 @@ This section lists the stakeholder roles considered in developing and documentin
 | Deployers and system administrators | Install and run the system on a host | Runtime processes; ports; configuration; external services (PostgreSQL, Ollama, Python) |
 | Security and privacy reviewers | Check authentication, authorization, and data handling | Trust boundaries; authorization points; local-only AI processing; personal data stored |
 | Future AI operators and analysts | Will monitor forecasting, pricing, and routing models (SRS §2.4) | Where AI modules plug in; human-oversight points; data available for models |
+| Rescue partners (external) | Food pantries, shelters, the staff kitchen, and the compost operator that receive routed food. They have no access to the system: staff arrange each handoff and record its outcome | Dispatches that fit their capacity and receiving hours; enough handoff time; allergen-flagged food never sent to a pantry or shelter; a record of the delivered weight (Section 3.4.5.5) |
+| Reference-data stewards | The owners of the food catalog and allergen data (dining-hall operators), of dining halls and rescue destinations (campus operations, with each partner), and of emission factors (campus operations, sustainability role) | Who may change each data set, how a change reaches the system (there is no administration interface; the development team applies it through the seed), and the accuracy of the routing decisions and impact figures that depend on it (Section 3.3.4) |
 
 The matrix below rates how serious each concern is for each stakeholder role (**H** = high, **M** = medium, **L** = low). It motivates the choice of viewpoints in Section 1.5.
 
@@ -281,10 +285,18 @@ The matrix below rates how serious each concern is for each stakeholder role (**
 | Deployers | L | M | H | H | H | L | L | H | L |
 | Security and privacy reviewers | M | M | H | L | L | L | M | M | L |
 | Future AI operators | M | M | H | M | M | H | M | M | L |
+| Rescue partners | H | H | L | M | L | L | L | L | L |
+| Reference-data stewards | M | H | L | L | L | M | L | M | L |
 
 ### 1.5 Viewpoint Definitions
 
-The SAD takes a stakeholder-focused, multiple-view approach to architecture documentation, as ANSI/IEEE 1471-2000 requires [IEEE 1471], an approach carried forward by its successor ISO/IEC/IEEE 42010 [ISO 42010]. As Section 1.2 explains, an architecture comprises several structures, each giving an engineering handle on different qualities. A *view* specifies one or more of these structures. A *viewpoint* specifies the conventions for constructing and using a view: the concerns it addresses, its element and relation types, its notation, and its analysis techniques. A view, then, is a viewpoint applied to a system. Together, the chosen views show the whole architecture and its relevant properties.
+The SAD takes a stakeholder-focused, multiple-view approach to architecture documentation. Three sources should be kept apart:
+
+- **The documentation approach.** This SAD instantiates the SEI Views and Beyond template [SEI 2006] and follows its method [Clements 2010]: one view per relevant structure, documented in view packets, plus information that applies to several views.
+- **The terminology.** The template is built on ANSI/IEEE 1471-2000 [IEEE 1471], so this SAD uses that standard's terms: stakeholder, concern, viewpoint, and view.
+- **The current standard.** IEEE 1471-2000 was superseded by ISO/IEC/IEEE 42010:2011, and that edition by ISO/IEC/IEEE 42010:2022 [ISO 42010], the current standard for architecture descriptions. The 2022 edition keeps the concepts used here but adds requirements that this SAD does not address. The SAD therefore does not claim formal conformance to ISO/IEC/IEEE 42010:2022.
+
+As Section 1.2 explains, an architecture comprises several structures, each giving an engineering handle on different qualities. A *view* specifies one or more of these structures. A *viewpoint* specifies the conventions for constructing and using a view: the concerns it addresses, its element and relation types, its notation, and its analysis techniques. A view, then, is a viewpoint applied to a system. Together, the chosen views show the whole architecture and its relevant properties.
 
 The remainder of Section 1.5 defines the viewpoints used in this SAD. The following table summarizes the stakeholders and the viewpoints that address their concerns.
 
@@ -301,6 +313,8 @@ The remainder of Section 1.5 defines the viewpoints used in this SAD. The follow
 | Deployers | Deployment, Runtime C&C |
 | Security and privacy reviewers | Runtime C&C (connectors, trust boundary), Data Model (personal data), Deployment |
 | Future AI operators | Layered (extension points), Data Model (forward-provisioned entities), Runtime C&C (AI packet) |
+| Rescue partners | Runtime C&C (rescue routing workflow and handoff, packet 3.4-E), Data Model (rescue destinations and dispatches, packet 3.3-B) |
+| Reference-data stewards | Data Model (reference data and their stewards, Section 3.3.4; packets 3.3-A to 3.3-C), Deployment (how seed data reaches the database) |
 
 #### 1.5.1 Module Decomposition Viewpoint Definition
 
@@ -524,11 +538,13 @@ This SAD relates to the following project documents:
 
 | Document | Relationship to this SAD |
 |----------|--------------------------|
-| Software Requirements Specification v1.5 (`docs/SRS.md`) | The requirements baseline. This SAD traces architectural elements to its requirement IDs (Section 2.2.3) and supplies the "detailed sequence and class diagrams" that SRS §3.4 assigns to a design document |
+| Software Requirements Specification v1.6 (`docs/SRS.md`) | The requirements baseline. This SAD traces architectural elements to its requirement IDs (Section 2.2.3) and supplies the "detailed sequence and class diagrams" that SRS §3.4 assigns to a design document |
 | `README.md` | Setup and operating instructions. Section 3.5 documents the same environment architecturally and notes where the README is incomplete |
 | `docs/TEAM_LOG.md` | Record of who implemented what. Used as evidence for the architecture evolution in Section 2.2.4 |
 | `docs/database/*.png`, `*.drawio` | Entity-relationship diagrams dated 2026-10-17. Superseded by Section 3.3 and `prisma/schema.prisma` (see deviation D-15) |
 | `docs/ppts/*.pdf` | Progress-report slides presented during the course. Informative only |
+| GitHub issue `bhsei/26C#11` | Team E's peer review of SAD version 1.2 (17 findings). Version 1.3 responds to it; Section 2.2.4 maps each finding to its changes |
+| `tests/` and `lib/*.test.ts` | The automated test suites that provide the evidence of Table 10 (Section 2.2.2) |
 
 ### 1.8 Process for Updating this SAD
 
@@ -541,10 +557,12 @@ This SAD relates to the following project documents:
 3. Adds an external service, runtime dependency, or configuration parameter: update Section 3.5 and Appendix A.1.
 4. Changes a business-rule constant: update Appendix A.2.
 5. Changes a requirement in the SRS: update Section 2.2.3.
+6. Adds or changes a test suite or a CI step: update Table 10 and Section 3.5.5.2.
+7. Fixes, adds, or accepts a deviation: update its row in Table 12 (status, owner, target, and closure evidence or rationale).
 
 **Approval and versioning.** Changes are made only through pull requests. At least one team member other than the author must review and approve, acting for the content owner. Each approved change adds a row to the revision history. Corrections and additions increase the minor version (1.1, 1.2, …). Adding, removing, or restructuring a view increases the major version.
 
-**Disposition.** The submitter is notified through the issue, which is closed either with a reference to the pull request that resolved it or with an explanation of why no change was made. Open SAD issues are reviewed at the team's progress reviews.
+**Disposition.** The submitter is notified through the issue, which is closed either with a reference to the pull request that resolved it or with an explanation of why no change was made. Open SAD issues, and the open and accepted deviations of Table 12, are reviewed at the team's progress reviews. Review findings submitted as a single issue (for example, issue #11) are answered finding by finding in that issue, each answer naming its disposition (accepted, partially accepted, or not accepted) and the changed sections.
 
 ## 2. Architecture Background
 
@@ -586,7 +604,7 @@ flowchart LR
     guest -->|browse overview and listings| web
     student -->|browse, filter, reserve, pay, chat| web
     staff -->|publish, confirm pickup, route rescue, view reports| web
-    cron -->|every 60 s settle, reprice, remind| web
+    cron -->|every 60 s settle, reprice, remind, purge| web
     web -->|SQL| db
     web -->|inference requests| ollama
     web -->|spawns one process per image| clf
@@ -611,7 +629,7 @@ flowchart LR
 | G4 | Be buildable, testable, and operable by a five-person student team within one semester, on the mandated technology stack | Course context; SRS §2.3 |
 | G5 | Keep decisions that affect students or recipients (price, donation destination) deterministic, explainable, and under human oversight | SRS §2.3, §3.6 |
 
-**Role of the architecture in the life cycle.** The project followed evolutionary prototyping. The architecture grew with the code over roughly nine weeks (Section 2.2.4), while the SRS was baselined in parallel (v0.1 on 2026/10/12 to v1.5 on 2026/11/21). This SAD is therefore mainly *descriptive*: it documents the system as built. It is also *prescriptive* where it states rules the code must follow, such as the layering rules in Section 3.2 and the concurrency rules in Section 3.4. Where the code does not follow these rules, the deviation is recorded in Section 2.2.2 so that it can be resolved deliberately rather than silently.
+**Role of the architecture in the life cycle.** The project followed evolutionary prototyping. The architecture grew with the code over roughly nine weeks (Section 2.2.4), while the SRS was baselined in parallel (v0.1 on 2026/10/12 to v1.6 on 2026/11/30). This SAD is therefore mainly *descriptive*: it documents the system as built. It is also *prescriptive* where it states rules the code must follow, such as the layering rules in Section 3.2 and the concurrency rules in Section 3.4. Where the code does not follow these rules, the deviation is recorded in Section 2.2.2 so that it can be resolved deliberately rather than silently.
 
 **Technical constraints.** The following constraints were imposed rather than chosen.
 
@@ -648,7 +666,7 @@ flowchart LR
 | ID | Quality | Stimulus and environment | Response | Response measure | Traces to |
 |----|---------|--------------------------|----------|------------------|-----------|
 | QAS-1 | Integrity under concurrency | During normal operation, 20 students concurrently try to reserve the last unit of a listing through `claimListing` | Exactly one order is created; the other requests are rejected without changing inventory | `quantityRemaining` never becomes negative; the open orders of a listing never exceed `quantityTotal`; a student never has more than 2 open orders for the same listing | REQ-FUNC-010 AC2–3, AC10 |
-| QAS-2 | Idempotent state transitions | A student submits the payment twice, or a page render and a scheduler tick settle the same order at the same time | Each transition is applied once; repeating it has no effect | One PENDING_PAYMENT to RESERVED transition per order; at most one refund per order; at most one successful pickup confirmation | REQ-FUNC-011 AC3, 012 AC4, 014 AC6 |
+| QAS-2 | Idempotent state transitions | A student submits the payment twice, a page render and a scheduler tick settle the same order at the same time, or two scheduler ticks overlap | Each transition is applied once, together with its notifications; repeating it has no effect | One PENDING_PAYMENT to RESERVED transition per order; at most one refund per order; at most one successful pickup confirmation; each notification and reminder created exactly once (integration tests, Table 10) | REQ-FUNC-011 AC3, 012 AC4, 014 AC6, 018 AC3 |
 | QAS-3 | Privacy | A user chats with the assistant, or a staff member uploads a meal photo or records a voice description | All inference is performed by the configured local Ollama server. Images and catalog files are deleted after processing; audio and transcripts are not persisted | Zero requests to external AI services; temporary directories removed on every code path, including errors | SRS §2.3, §3.4; REQ-FUNC-020 AC7, AC9 |
 | QAS-4 | Availability and graceful degradation | The Ollama process is stopped or unreachable while the marketplace is in use | AI endpoints answer with an "unavailable" error (HTTP 503) and the interface shows a fallback message; all marketplace workflows continue | 100% of listing, reservation, payment, and pickup workflows succeed with Ollama stopped | REQ-NFR-05; REQ-FUNC-019 AC7, 020 AC6 and AC14 |
 | QAS-5 | Security (authorization) | An authenticated student, or an unauthenticated client, sends a crafted POST request directly to a staff server action or a staff-only API route | The request is rejected (redirect, HTTP 401, or HTTP 403) before any data is read or written | Zero unauthorized state changes; staff actions affect only the staff member's own dining hall | REQ-FUNC-003 AC1–4 |
@@ -688,7 +706,7 @@ Table 9 summarizes the approaches whose scope is the whole system. Each one is t
 
 - **Decision.** A single TypeScript code base runs in one Node.js server process, which serves pages, mutations, and HTTP APIs. A small sidecar process provides scheduling (AA-7), and one PostgreSQL database holds all persistent data.
 - **Rationale.** The stack is mandated (CON-1). One deployable unit is the smallest operational footprint a student team can manage (G4). Prisma-generated types are shared end to end by pages, actions, and domain modules, which catches schema mismatches at compile time.
-- **Consequences.** The server process is a single point of failure, and scaling means a larger host or replicating the whole application. Replication is safe for transactions (AA-5) but not yet for reminders (D-9).
+- **Consequences.** The server process is a single point of failure, and scaling means a larger host or replicating the whole application. Replication is safe for transactions and reminders, because both rely on conditional updates (AA-5).
 - **Alternatives rejected.**
   - A single-page application with a separate REST or GraphQL backend: it would duplicate validation and authorization and add a second deployable unit.
   - One microservice per capability (AI, routing, pricing): the operational overhead is not justified at campus scale.
@@ -701,14 +719,14 @@ Table 9 summarizes the approaches whose scope is the whole system. Each one is t
   - The core forms work without client-side JavaScript.
   - There is no public CRUD API to secure, version, or document.
 - **Consequences.**
-  - Server Actions are framework-managed RPC endpoints that anyone can reach with a direct POST request. **Each action must therefore check authorization itself**: the code calls `requireRole` or `getCurrentUser` at the start of every action, and the one exception is deviation D-3.
+  - Server Actions are framework-managed RPC endpoints that anyone can reach with a direct POST request. **Each action must therefore check authorization itself**: the code calls `requireRole` or `getCurrentUser` at the start of every action, without exception since D-3 was resolved in version 1.3. Actions that touch one user's orders or notifications also filter by that user (M3.9).
   - Every page view queries the database, because nothing is cached.
   - There is no middleware: protection lives at each entry point, where it is visible in code review.
 - **Alternative rejected.** A REST API consumed by client-side fetching, for the reasons given under AA-1.
 
 **AA-3 Route handlers only for machine-to-machine and binary interfaces.**
 
-- **Decision.** Exactly four HTTP route handlers exist: `/api/chat` (JSON conversation), `/api/food-image-match` (multipart image upload), `/api/voice-listing-assistant` (multipart WAV upload), and `/api/notifications` (the scheduler endpoint).
+- **Decision.** Exactly four HTTP route handlers exist: `/api/chat` (JSON conversation), `/api/food-image-match` (multipart image upload), `/api/voice-listing-assistant` (multipart WAV upload), and `/api/scheduler/tick` (the scheduler endpoint). All four accept only POST, because each one either changes state or runs a model.
 - **Rationale.** These interfaces need non-form payloads; explicit HTTP status codes that client code can act on (401, 403, 413, 415, 422, 503); or a caller that is not a browser.
 - **Consequences.** The external interface is small and easy to review (Section 3.1.5.2).
 
@@ -726,7 +744,7 @@ Table 9 summarizes the approaches whose scope is the whole system. Each one is t
 
 **AA-5 Database-enforced consistency through conditional updates and row locks.**
 
-- **Decision.** Every state transition is a compare-and-set operation: an `updateMany` call whose `where` clause restates the expected current state (status, remaining quantity, timestamp, or price). The number of rows affected decides whether the transition succeeded. Where a read-modify-write spans several statements, it runs inside an interactive transaction that first locks the listing row with `SELECT … FOR UPDATE`. This applies to reservation and to rescue-route creation.
+- **Decision.** Every state transition is a compare-and-set operation: an `updateMany` call whose `where` clause restates the expected current state (status, remaining quantity, timestamp, or price). The number of rows affected decides whether the transition succeeded. Where a read-modify-write spans several statements, it runs inside an interactive transaction that first locks a row with `SELECT … FOR UPDATE`: the listing row for reservation and rescue-route creation, and the dining hall's row for listing creation (I-4). Notifications are written in the same transaction as the change that causes them, so they are created exactly once.
 - **Rationale.** Correctness under concurrent requests, and under settlement started from many entry points, without distributed locks or a job queue (QAS-1, QAS-2, QAS-8). PostgreSQL's default READ COMMITTED isolation is enough, because every write re-checks its own precondition.
 - **Consequences.** Correctness depends on developers always writing the state predicate. This is stated as a constraint in Section 3.4.5.2, and the mechanism used for each transition is listed there.
 - **Alternatives rejected.**
@@ -744,13 +762,14 @@ Table 9 summarizes the approaches whose scope is the whole system. Each one is t
 
 **AA-7 Sidecar scheduler calling a secret-protected HTTP endpoint.**
 
-- **Decision.** `cron.js` runs as a separate Node.js process, launched together with the server by `concurrently` (`pnpm dev` and `pnpm start`). Every 60 seconds it sends `GET /api/notifications` with an `x-cron-secret` header. The endpoint runs settlement, the automatic-pricing review, and the reminder sweeps.
+- **Decision.** `cron.js` runs as a separate Node.js process, launched together with the server by `concurrently` (`pnpm dev` and `pnpm start`). Every 60 seconds it sends `POST /api/scheduler/tick` to `APP_BASE_URL` with an `x-cron-secret` header. The endpoint runs settlement, the automatic-pricing review, the reminder sweeps, the impact-record sync, and the retention sweep.
 - **Rationale.** All business logic stays in the Next.js code base and shares the same modules and database client. No operating-system cron configuration is needed, and the setup works the same way on Windows, macOS, and Linux development machines.
 - **Consequences.**
-  - The scheduler and the server must share `CRON_SECRET`.
-  - The target URL is hard-coded to `http://localhost:3000` (D-11).
-  - The endpoint is a GET request with side effects. Its secret protects it, but it should be changed to POST if the API is ever exposed beyond the local host.
-  - Ticks are not serialized: a tick that takes longer than 60 seconds overlaps the next one (D-9).
+  - The scheduler and the server must share `CRON_SECRET`. The endpoint compares it in constant time.
+  - The target URL comes from `APP_BASE_URL` (default `http://localhost:3000`), so the scheduler can run on another host (D-11 resolved).
+  - The endpoint changes state, so it accepts only POST; Next.js answers any other method with HTTP 405. Its name says what it does: reading notifications is a separate server action (M2.3). Until version 1.3 it was `GET /api/notifications` (review finding 8).
+  - A replayed request can only start another tick. Every step of a tick is idempotent (conditional updates, atomic reminder claims, upserts, and deletes by age), so a replay cannot repeat a transition, a markdown, or a reminder.
+  - `cron.js` does not start a tick while the previous request is still pending, and stops waiting for one after 5 minutes. Overlapping ticks, for example from two scheduler processes, remain safe for the same reason as replays.
 
 **AA-8 Local-first AI with bounded capabilities.**
 
@@ -767,6 +786,7 @@ Table 9 summarizes the approaches whose scope is the whole system. Each one is t
 - **Consequences.**
   - The reference host needs at least 16 GB of RAM (REQ-NFR-07).
   - Answer quality depends on small local models.
+  - Every AI request has a time budget of 55 seconds, so the answer or the fallback reaches the user within the 60 seconds of REQ-NFR-02, REQ-NFR-03, and REQ-NFR-09. A client that disconnects cancels the model call (D-7 and D-8 resolved).
   - The integration code currently contains three separate Ollama clients (D-14).
 - **Alternatives rejected.**
   - Cloud LLM APIs: personal data would leave the campus, and they bring cost and key management.
@@ -797,8 +817,8 @@ Table 9 summarizes the approaches whose scope is the whole system. Each one is t
 - **Rationale.** Future modules can be added without restructuring the core tables (QAS-9). The event log provides a complete record of each rescue decision (QAS-7).
 - **Consequences.**
   - The unused tables enlarge the schema and may drift from the eventual design.
-  - The link between a rescue dispatch and its listing lives in JSON metadata rather than a foreign key, so the database cannot enforce it and a JSON-path query is needed to resolve it.
-  - Several of these tables have no committed migration (D-1).
+  - A rescue dispatch references its listing through the nullable foreign key `listingId`, which the database enforces; the event log keeps the audit record of the decision. Before version 1.3 the link lived only in the JSON metadata of the event (review finding 16).
+  - All of these tables are created by the committed migrations (D-1 resolved).
 
 **AA-12 Money as integer cents, with price snapshots in orders.**
 
@@ -811,24 +831,37 @@ Table 9 summarizes the approaches whose scope is the whole system. Each one is t
 
 #### 2.2.2 Analysis Results
 
-**Automated tests.** Both unit-test suites were run on 2026-11-21 against commit `9bf5f5b`, using Node's built-in test runner through `tsx`.
+**Automated tests.** The automated tests are organized in three levels, and continuous integration runs all of them on every push and pull request (Section 3.5.5.2). The results below were recorded on 2026-11-30 against this revision, with Node's built-in test runner through `tsx` and PostgreSQL 16.
 
 *Table 10: Automated test evidence.*
 
-| Suite | Scope | Cases | Result | Command |
-|-------|-------|-------|--------|---------|
-| `lib/rescue-routing.test.ts` | Priority, safety, allergen, deadline, capacity, fallback, and approval rules; listing-quantity helpers; two end-to-end listing scenarios | 15 | 15 passed, 0 failed | `npx tsx --test lib/rescue-routing.test.ts` |
-| `estimator.test.ts` | Metric calculation, emission-factor versioning, UNAVAILABLE and fallback handling, non-negative savings, countable orders, deduplication, aggregation | 9 | 9 passed, 0 failed | `npx tsx --test estimator.test.ts` |
+| Level | Suite | Scope | Cases | Result | Command |
+|-------|-------|-------|-------|--------|---------|
+| Unit (no database) | `lib/rescue-routing.test.ts` | Priority, safety, allergen, deadline, capacity, fallback, and approval rules; listing-quantity helpers; two end-to-end listing scenarios | 15 | 15 passed | `pnpm test` |
+| Unit | `estimator.test.ts` | Metric calculation, emission-factor versioning, UNAVAILABLE and fallback handling, non-negative savings, countable orders, deduplication, aggregation | 9 | 9 passed | `pnpm test` |
+| Unit | `lib/access-scope.test.ts` | Order and notification scopes of guests, students, and staff members (M3.9) | 7 | 7 passed | `pnpm test` |
+| Integration (database) | `tests/integration/access-control.test.ts` | The scopes of M3.9 against real queries: overview orders by role (D-2), payment-page ownership (D-4), notification ownership (D-3) | 5 | 5 passed | `pnpm test:integration` |
+| Integration | `tests/integration/concurrency.test.ts` | Simultaneous and interleaved listing creation (I-4); overlapping reminder claims and sweeps, and rollback after a simulated crash (D-9); concurrent settlement of a missed paid order | 6 | 6 passed | `pnpm test:integration` |
+| Integration | `tests/integration/data-lifecycle.test.ts` | Impact record after a pickup and the shared report (D-5, D-6); empty report without a dining hall; retention sweep (Table 30); dispatch-to-listing foreign key | 4 | 4 passed | `pnpm test:integration` |
+| End-to-end (HTTP, built app) | `tests/e2e/smoke.test.ts` | Overview as a guest, a student, and staff of another hall (D-2); payment page as a visitor, another student, and the owner (D-4); scheduler endpoint method, secret, and tick (review finding 8) | 8 | 8 passed | `pnpm test:e2e` |
+| Database setup | CI steps `db:migrate`, `db:check-drift`, `db:seed` | The clean-install procedure on an empty database, and drift between the migrations and the schema (D-1) | — | Passed. The drift check exits with code 2 on the migrations of `9bf5f5b` and with 0 now | `pnpm db:check-drift` |
 
-Neither suite is part of continuous integration, and `package.json` defines no `test` script. Adding `"test": "tsx --test lib/*.test.ts estimator.test.ts"` and a CI step would turn this evidence into a regression gate.
+The integration and end-to-end suites create their own uniquely named records and delete them afterwards. The concurrency tests force the interleaving they check, by holding a transaction open while the competing call runs, so their result does not depend on timing. Run with the logic of version 1.2, the same interleavings produced two active listings of one dish and two reminders for one order; the tests therefore detect the defects they guard against.
+
+The tests do not cover:
+
+- the browser user interface (there are no UI end-to-end tests);
+- the session check at the start of each server action, which is verified by inspection (a server action cannot be called outside Next.js without its build-time ID);
+- the AI integrations with real models, because CI does not run Ollama;
+- performance: REQ-NFR-01 to REQ-NFR-04 and REQ-NFR-09 are still unmeasured.
 
 **Continuous integration and static analysis.**
 
-- `.github/workflows/ci.yml` runs on every push and pull request to `main`. It installs dependencies with a frozen lockfile, generates and validates the Prisma client and schema, applies the migrations to a PostgreSQL 16 service container, and then runs lint and a production build.
+- `.github/workflows/ci.yml` runs on every push and pull request to `main`. It installs dependencies with a frozen lockfile, generates and validates the Prisma client and schema, and runs the unit tests. It then builds an empty PostgreSQL 16 service database from the migrations alone, checks that they produce the schema (`pnpm db:check-drift`), seeds it, and runs the integration tests. Finally it runs lint and a production build, starts the built application, and runs the HTTP smoke tests against it.
 - `.github/workflows/codeql.yml` runs CodeQL security analysis on pushes, on pull requests, and weekly.
-- The build does not query the database, because every page is dynamic. CI therefore cannot detect drift between the schema and the migrations (D-1).
+- The build itself does not query the database, because every page is dynamic; the drift check, the seed, and the test steps are what exercise it.
 
-**Concurrency and consistency.** Every state transition was reviewed for its concurrency-control mechanism. Table 36 in Section 3.4.5.2 gives the result. All marketplace transitions are compare-and-set or lock-protected, which satisfies QAS-1, QAS-2, and QAS-8 by construction, subject to the measurement still pending in SRS §4.1. The one transition that uses check-then-act is the reminder sweep (D-9).
+**Concurrency and consistency.** Every state transition was reviewed for its concurrency-control mechanism. Table 36 in Section 3.4.5.2 gives the result. All transitions are compare-and-set or lock-protected, which satisfies QAS-1, QAS-2, and QAS-8 by construction; the integration tests of Table 10 check the critical cases, while the load measurement of SRS §4.2 is still pending. Since version 1.3 no transition uses check-then-act: reminders are claimed with a conditional update (D-9 resolved), and listing creation checks for duplicates under a lock on the dining hall (I-4). Notifications are written in the transaction of the change that causes them.
 
 **Degradation.** The table below traces each failure of a dependency to its effect on the system.
 
@@ -837,9 +870,9 @@ Neither suite is part of continuous integration, and `package.json` defines no `
 | Failure | Effect | Mechanism |
 |---------|--------|-----------|
 | Ollama unreachable | Chat, image, and voice endpoints return HTTP 503 and the interface shows a fallback message. All marketplace workflows continue | No transaction path calls Ollama (AA-8). Satisfies QAS-4 |
-| Ollama slow or hung | A chat request can wait indefinitely; image matching can wait up to 180 s; voice processing up to 210 s | No timeout on chat (D-7); long timeouts elsewhere (D-8) |
+| Ollama slow or hung | Every AI request ends within 55 s. Chat and voice input answer HTTP 503 with a fallback message; image matching answers HTTP 503 and staff select the food manually. The first image after the vision model loads can time out on a CPU-only host | One time budget per request (`AI_REQUEST_BUDGET_MS` in M4.4); the classifier process is killed when it runs out (D-7 and D-8 resolved) |
 | Python or Pillow missing | The image endpoint returns HTTP 503; staff select the food manually | `execFile` failure is caught; temporary files are still removed |
-| Scheduler stopped or `CRON_SECRET` unset | Settlement still happens lazily on page views and actions. Reminders and automatic pricing stop. Orders of listings that nobody views are settled late | AA-6; the endpoint returns HTTP 401 when the secret is unset |
+| Scheduler stopped or `CRON_SECRET` unset | Settlement still happens lazily on page views and actions, and impact records are still written after each pickup. Reminders, automatic pricing, and the retention sweep stop. Orders of listings that nobody views are settled late | AA-6; the endpoint returns HTTP 401 when the secret is unset |
 | PostgreSQL unavailable | The whole application is unavailable | Single point of failure; no cache or read replica (accepted for the prototype) |
 
 **Performance.** REQ-NFR-01 to REQ-NFR-04 have not been measured yet. An architectural review identifies the following factors:
@@ -849,35 +882,49 @@ Neither suite is part of continuous integration, and `package.json` defines no `
 - The main access paths are indexed (for example, `Listing(diningHallId, status, pickupWindowStart)`, `Order(listingId, status)`, `Order(pickupWindowEnd, status)`, and `Notification(userId, createdAt)`).
 - No AI call is on a transaction path.
 
-**Conformance review.** The architecture was compared with the implementation at commit `9bf5f5b` and with the SRS. Table 12 lists every deviation found.
+**Conformance review.** The architecture has been compared with the implementation and with the SRS twice.
+
+- **Review of version 1.0** (2026-11-21, commit `9bf5f5b`). Every source file was read against the views. The two unit-test suites were run, and the committed migrations were applied to an empty PostgreSQL 16 database before the seed was run on it. The review found D-1 to D-15.
+- **Review of version 1.3** (2026-11-30, the commit that introduces this revision). Each deviation was checked again after its fix, with the tests of Table 10 as evidence, and the full CI sequence (migrations, drift check, seed, and all three test levels) was run on an empty database.
+- **Not covered by either review:** load and performance testing, penetration testing, the browser user interface, and the AI integrations with real models.
 
 Severity levels:
 
 - **High:** breaks a documented workflow.
-- **Medium:** violates a stated requirement or constraint in a way that can be reached in practice.
-- **Low:** design debt or drift in the documentation.
+- **Medium:** violates a stated requirement, acceptance criterion, or constraint in a way that can be reached in practice. Any reachable violation of a security, privacy, or acceptance criterion is at least Medium, however hard it is to exploit: the difficulty is recorded in the finding, not used to lower the severity.
+- **Low:** design debt or documentation drift that violates no stated requirement.
+
+Version 1.3 applied this rule to every deviation, following review finding 15; D-3, D-4, D-6, D-8, D-9, and D-12 moved from Low to Medium.
+
+Each deviation has a status, a responsible role, and a target version:
+
+- **Resolved:** fixed; the last column names the closure evidence.
+- **Open:** a defect or design debt that is still to be corrected by the target.
+- **Accepted:** a prototype limitation kept on purpose; the last column gives the rationale.
+
+The roles belong to the development team: the *backend developer* (server actions, domain modules, data model), the *AI integration developer* (Ollama integrations), the *DevOps and quality owner* (CI, tests, deployment), and the *architecture owner* (this SAD and the register). The team assigns a member to each role at its progress reviews (Section 1.8).
 
 *Table 12: Deviations found by the architecture conformance review.*
 
-| ID | Severity | Type | Finding and evidence | Requirement or rule affected | Suggested remedy |
-|----|----------|------|----------------------|------------------------------|------------------|
-| D-1 | High | Deployability, data | The committed migrations create only 9 of the 22 tables in `prisma/schema.prisma` and 6 of its 10 enumerations. `ListingDraft`, `ListingEvent`, `PriceChange`, `PricingPolicy`, `ModelVersion`, `DailyProduction`, `WeatherObservation`, `CampaignEvent`, `SurplusForecast`, `RescueDestination`, `RescueDispatch`, `SimulationScenario`, and `MediaAsset` exist only in the schema. On a database built with `pnpm db:migrate`, as the README instructs, the seed fails at `listingEvent.deleteMany()` and `/merchant` and the rescue-routing actions fail with missing-table errors. CI does not detect the drift | Data-model consistency criterion (Section 1.5.3.5); README setup; REQ-FUNC-024 | Generate the missing migration from the existing history (`prisma migrate dev --name add_rescue_and_roadmap_tables`) and commit it. Add a drift check to CI (`prisma migrate diff` with `--exit-code`) and a smoke test that seeds and renders `/merchant` |
-| D-2 | Medium | Privacy | The overview page (`app/page.tsx`) lists the six most recent orders of *all* dining halls, with student names, meals, and amounts, to any visitor, including guests | REQ-FUNC-005 AC3 ("guests cannot … view other users' orders"); PIPL data minimization (SRS §3.4) | Show guests and students only aggregate figures, or only their own orders. Keep the detailed table for staff, scoped to their dining hall |
-| D-3 | Low | Security | `markNotificationAsRead(id)` updates a notification by ID without checking the session or the owner. The IDs (cuid) are hard to guess and the impact is limited to the read flag | REQ-FUNC-017 AC5; SRS §3.3.2 ("notification … mutations shall be scoped to the signed-in user") | Call `getCurrentUser()` and use `updateMany({ where: { id, userId } })` |
-| D-4 | Low | Security | `/pay/[ref]` loads an order by `paymentRef` without checking that it belongs to the current user, and shows the pickup code of RESERVED orders. Payment references are random UUIDs, so exploitation requires a leaked URL | REQ-FUNC-013 AC4 ("codes are never exposed to other students") | Add `studentId: user.id` to the lookup and return 404 otherwise |
-| D-5 | Medium | Correctness | `syncImpactRecords()` is called only by `prisma/seed.ts`. Pickups confirmed after seeding never produce `ImpactRecord` rows, so the CO₂e, water, and land figures on `/` are stale | REQ-FUNC-025 AC1–2 (Impact Estimator); QAS-11 | Call the sync, which is idempotent, from the scheduler tick or after `confirmPickup` |
-| D-6 | Low | Consistency | `/impact` estimates CO₂ as a fixed 0.8 kg per meal, while `/` uses the Impact Estimator's emission factors (method `impact-v1.0`). The two pages can report different figures for the same pickups | REQ-FUNC-025 AC4 and AC6 (identifiable factors; consistent methods) | Use `getImpactReport()` on `/impact` |
-| D-7 | Medium | Performance, availability | `lib/ollama.ts` calls Ollama without a timeout, for up to 5 rounds. A hung model server holds the request indefinitely | REQ-NFR-02 (time out within 60 s with an "unavailable" message) | Add `AbortSignal.timeout` per call and an overall time budget |
-| D-8 | Low | Performance | Image matching allows 180 s (the route's `execFile` timeout and Python's `urlopen` timeout); voice processing allows 120 s plus 90 s | REQ-NFR-03 (time out within 60 s) | Align the timeouts with the NFR targets, or revise the targets with measurements |
-| D-9 | Low | Reliability | The reminder sweep reads the orders whose reminder flag is false, creates the notification, and only then sets the flag. If two scheduler ticks overlap, or the process crashes between the two writes, a reminder can be sent twice | REQ-FUNC-018 AC3 ("sent at most once") | Claim the reminder first with `updateMany({ where: { id, reminderOpenSent: false } })` and notify only if one row changed |
-| D-10 | Low | Deployability | `app/scripts/classify_meal.py` imports Pillow (`PIL`) to resize images, but the README does not mention installing it. (SRS v1.5 now lists the dependency.) Without Pillow, image matching fails (degrading to manual selection) | README setup | Add `requirements.txt` (`pillow`) and a setup step to the README |
-| D-11 | Low | Deployability | `cron.js` calls `http://localhost:3000/api/notifications`, so the scheduler must run on the same host as the server, which must listen on port 3000 | Deployment flexibility (Section 3.5) | Read the base URL from an environment variable (for example `APP_BASE_URL`) |
-| D-12 | Low | Coupling | `signUp` connects every new student to the dining hall with the hard-coded ID `hall-main`, which only the seed creates. On a database without that record, every signup fails. Students do not need a dining hall | REQ-FUNC-002; data-model semantics (a dining hall is the scope of a staff member) | Remove the connection (`diningHallId` is nullable) |
-| D-13 | Low | Auditability | Automatic pricing keeps only the latest review reason on the listing (`lastAutoPriceReason`); the `PriceChange` table exists but is never written, so the history of markdowns is lost | REQ-FUNC-026 AC6 (every review stores a reason) | Write a `PriceChange` row for each applied markdown |
-| D-14 | Low | Modifiability | There are three separate Ollama clients: `lib/ollama.ts`, an inline `fetch` in the voice route, and `urllib` in the Python script. The 10-minute payment hold is written as a literal in both `app/actions.ts` and `lib/order-lifecycle.ts` | Layer rule LC-5 (Section 3.2); single source of truth for business rules | Route all text and audio inference through one adapter in `lib/`, and share the hold constant |
-| D-15 | Low | Documentation | The entity-relationship diagrams in `docs/database/` (2026-10-17) predate the impact, pricing, and rescue additions. (The outdated SRS status of REQ-FUNC-025, also reported here in SAD v1.0, was corrected in SRS v1.5.) | Consistency between documents (Section 4.1) | Regenerate the diagrams from the schema, or refer to Section 3.3 |
+| ID | Severity | Type | Finding and evidence (review of version 1.0, commit `9bf5f5b`) | Requirement or rule affected | Status | Owner | Target | Resolution and closure evidence, or acceptance rationale |
+|----|----------|------|----------------------------------------------------------------|------------------------------|--------|-------|--------|-----------------------------------------------------------|
+| D-1 | High | Deployability, data | The committed migrations create only 9 of the 22 tables in `prisma/schema.prisma` and 6 of its 10 enumerations. `ListingDraft`, `ListingEvent`, `PriceChange`, `PricingPolicy`, `ModelVersion`, `DailyProduction`, `WeatherObservation`, `CampaignEvent`, `SurplusForecast`, `RescueDestination`, `RescueDispatch`, `SimulationScenario`, and `MediaAsset` exist only in the schema. On a database built with `pnpm db:migrate`, as the README instructs, the seed fails at `listingEvent.deleteMany()` and `/merchant` and the rescue-routing actions fail with missing-table errors. CI does not detect the drift | Data-model consistency criterion (Section 1.5.3.5); README setup; REQ-FUNC-024 | Resolved | Backend developer | 1.3 | Migration `20261130120000_add_rescue_and_roadmap_tables` creates the 13 tables and 4 enumerations. CI builds an empty database from the migrations alone, runs `pnpm db:check-drift` (exit code 2 on the migrations of `9bf5f5b`, 0 now) and `pnpm db:seed`, and runs the integration and HTTP tests on it (Table 10) |
+| D-2 | Medium | Privacy | The overview page (`app/page.tsx`) lists the six most recent orders of *all* dining halls, with student names, meals, and amounts, to any visitor, including guests | REQ-FUNC-005 AC3 ("guests cannot … view other users' orders"); PIPL data minimization (SRS §3.4) | Resolved | Backend developer | 1.3 | The page uses `recentOrdersScope` (M3.9): guests see aggregate figures only, students their own orders, and staff the orders of their own dining hall. Tests: `access-scope` (unit), `access-control` (integration), `smoke` (HTTP) |
+| D-3 | Medium (was Low) | Security | `markNotificationAsRead(id)` updates a notification by ID without checking the session or the owner. The IDs (cuid) are hard to guess and the impact is limited to the read flag | REQ-FUNC-017 AC5; SRS §3.3.2 ("notification … mutations shall be scoped to the signed-in user") | Resolved | Backend developer | 1.3 | The action requires a session and updates with `updateMany({ where: { id, userId } })` (M3.7 with M3.9). Anonymous, non-owner, and unknown-ID requests change nothing and all receive `{ success: false }`. Test: `access-control` (integration); the session check is verified by inspection |
+| D-4 | Medium (was Low) | Security | `/pay/[ref]` loads an order by `paymentRef` without checking that it belongs to the current user, and shows the pickup code of RESERVED orders. Payment references are random UUIDs, so exploitation requires a leaked URL | REQ-FUNC-013 AC4 ("codes are never exposed to other students") | Resolved | Backend developer | 1.3 | The page looks the order up with `ownOrderByPaymentRef` (M3.9) and answers 404 for any other order, exactly as for an unknown one. Tests: `access-control` (integration); `smoke` (HTTP: the owner gets 200, another student 404 without the code, a visitor is redirected to the login page) |
+| D-5 | Medium | Correctness | `syncImpactRecords()` is called only by `prisma/seed.ts`. Pickups confirmed after seeding never produce `ImpactRecord` rows, so the CO₂e, water, and land figures on `/` are stale | REQ-FUNC-025 AC1–2 (Impact Estimator); QAS-11 | Resolved | Backend developer | 1.3 | `confirmPickup` records the order's impact right after the pickup, and every scheduler tick adds any record that is still missing. Test: `data-lifecycle` (integration) |
+| D-6 | Medium (was Low) | Consistency | `/impact` estimates CO₂ as a fixed 0.8 kg per meal, while `/` uses the Impact Estimator's emission factors (method `impact-v1.0`). The two pages can report different figures for the same pickups | REQ-FUNC-025 AC4 and AC6 (identifiable factors; consistent methods) | Resolved | Backend developer | 1.3 | `/impact` reads `getImpactReport()`, like `/`. Both pages show the method version, and the 0.8 kg heuristic is removed. Test: `data-lifecycle` (integration) |
+| D-7 | Medium | Performance, availability | `lib/ollama.ts` calls Ollama without a timeout, for up to 5 rounds. A hung model server holds the request indefinitely | REQ-NFR-02 (time out within 60 s with an "unavailable" message) | Resolved | AI integration developer | 1.3 | Each chat request has a 55 s budget shared by all rounds, enforced with an abort signal on every call; a client disconnect cancels it, and the error maps to HTTP 503. Verified by inspection; the latency measurement of REQ-NFR-02 is still pending |
+| D-8 | Medium (was Low) | Performance | Image matching allows 180 s (the route's `execFile` timeout and Python's `urlopen` timeout); voice processing allows 120 s plus 90 s | REQ-NFR-03 (time out within 60 s); REQ-NFR-09 (added in SRS v1.6) | Resolved | AI integration developer | 1.3 | Image: the model call is limited to 45 s, and the classifier process is killed at 55 s. Voice: transcription and extraction share one 55 s budget. The SRS had no response-time target for voice; SRS v1.6 adds REQ-NFR-09. Verified by inspection; measurements pending |
+| D-9 | Medium (was Low) | Reliability | The reminder sweep reads the orders whose reminder flag is false, creates the notification, and only then sets the flag. If two scheduler ticks overlap, or the process crashes between the two writes, a reminder can be sent twice. Version 1.3 extended this deviation to the state-change notifications, which were created after their transition committed, so that a crash between the two lost them (review finding 7) | REQ-FUNC-018 AC3 ("sent at most once"); REQ-FUNC-017 AC2 | Resolved | Backend developer | 1.3 | M3.11 claims each reminder with a conditional update and writes its notification in the same transaction. Every state-change notification is written in the transaction of its transition (Section 3.4.5.2). Tests: `concurrency` (integration): overlapping claims and sweeps, rollback after a simulated crash, concurrent settlement |
+| D-10 | Low | Deployability | `app/scripts/classify_meal.py` imports Pillow (`PIL`) to resize images, but the README does not mention installing it. (SRS v1.5 lists the dependency.) Without Pillow, image matching fails (degrading to manual selection) | README setup | Resolved | DevOps and quality owner | 1.3 | `requirements.txt` (`pillow>=9.1`), with a setup step in the README and in SRS Appendix D |
+| D-11 | Low | Deployability | `cron.js` calls `http://localhost:3000/api/notifications`, so the scheduler must run on the same host as the server, which must listen on port 3000 | Deployment flexibility (Section 3.5) | Resolved | DevOps and quality owner | 1.3 | `cron.js` reads `APP_BASE_URL` (default `http://localhost:3000`) and calls the renamed endpoint. Verified by running a tick against the built application |
+| D-12 | Medium (was Low) | Coupling | `signUp` connects every new student to the dining hall with the hard-coded ID `hall-main`, which only the seed creates. On a database without that record, every signup fails. Students do not need a dining hall | REQ-FUNC-002; data-model semantics (a dining hall is the scope of a staff member) | Resolved | Backend developer | 1.3 | The connection is removed, so students have no dining hall. Verified by inspection: no student page reads a student's dining hall |
+| D-13 | Low | Auditability | Automatic pricing keeps only the latest review reason on the listing (`lastAutoPriceReason`); the `PriceChange` table exists but is never written, so the history of markdowns is lost | REQ-FUNC-026 AC6 is met (the latest reason is stored and shown); the history is design debt | Open | Backend developer | When REQ-FUNC-023 is designed | Write a `PriceChange` row for each applied markdown. No stated requirement is violated, so the work waits for the pricing agent that will own `PriceChange` |
+| D-14 | Low | Modifiability | There are three separate Ollama clients: `lib/ollama.ts`, an inline `fetch` in the voice route, and `urllib` in the Python script. The 10-minute payment hold is written as a literal in both `app/actions.ts` and `lib/order-lifecycle.ts` | Layer rule LC-5 (Section 3.2); single source of truth for business rules | Open | AI integration developer | SAD 1.4 | Partly reduced: the voice route now takes its time budget and abort handling from M4.4, but still sends its own requests. Remaining: route all text and audio inference through M4.4, and share the hold constant |
+| D-15 | Low | Documentation | The entity-relationship diagrams in `docs/database/` (2026-10-17) predate the impact, pricing, and rescue additions. (The outdated SRS status of REQ-FUNC-025, also reported here in SAD v1.0, was corrected in SRS v1.5.) | Consistency between documents (Section 4.1) | Accepted | Architecture owner | — | The diagrams are kept as a historical record. Section 3.3 and `prisma/schema.prisma` are the reference, and Table 5 marks the diagrams as superseded |
 
-**Open items carried over from the SRS.** Login rate limiting, account deletion, enforcement of retention periods, a backup policy, and a separate approver role for rescue routing are still open (SRS §4.3). They must be resolved before any deployment beyond a local machine (Section 3.5.5.1).
+**Open items carried over from the SRS.** Login rate limiting, account deletion, order anonymization, a backup policy, and a separate approver role for rescue routing are still open (SRS §3.4 and §4.3). Expired sessions and old notifications are already deleted by the scheduler (Table 30). The open items must be resolved before any deployment beyond the course-demonstration profile (Section 3.5.4).
 
 #### 2.2.3 Requirements Coverage
 
@@ -888,47 +935,67 @@ The table maps each requirement to the architectural elements that address it. E
 | Requirement | Addressed by (elements) | Views | Notes |
 |-------------|-------------------------|-------|-------|
 | REQ-FUNC-001 User login | M2.2 `login`, M4.1 `createSession`, M4.2 `verifyPassword`, M1.2 | 3.1, 3.4 | Redirects only to safe internal paths; students cannot be redirected to `/merchant` or `/impact` |
-| REQ-FUNC-002 Student registration | M2.2 `signUp`, M4.2 `hashPassword` | 3.1 | See D-12 |
-| REQ-FUNC-003 Role-based access control | M4.1 `requireRole` and `getCurrentUser`, called at every page, action, and route; dining-hall predicates in queries | 3.1, 3.2, 3.4 | AA-2. See D-3 and D-4 |
+| REQ-FUNC-002 Student registration | M2.2 `signUp`, M4.2 `hashPassword` | 3.1 | Students have no dining hall (D-12 resolved) |
+| REQ-FUNC-003 Role-based access control | M4.1 `requireRole` and `getCurrentUser`, called at every page, action, and route; dining-hall predicates in queries; owner scopes of M3.9 | 3.1, 3.2, 3.4 | AA-2 (D-3 and D-4 resolved) |
 | REQ-FUNC-004 Session management | M4.1; entity `AuthSession` | 3.3, 3.4 | AA-10 |
-| REQ-FUNC-005 Guest browsing | M1.1, M1.3 (both render for anonymous users); M1.7 guest mode | 3.1 | See D-2 |
-| REQ-FUNC-006 Listing publication | M2.1 `createListing`, M1.5; entities `Listing` and `Food` | 3.1, 3.3 | Invariants I-1 to I-4 |
+| REQ-FUNC-005 Guest browsing | M1.1 (aggregate figures only for guests, through M3.9), M1.3; M1.7 guest mode | 3.1 | D-2 resolved |
+| REQ-FUNC-006 Listing publication | M2.1 `createListing`, M3.10, M1.5; entities `Listing` and `Food` | 3.1, 3.3 | Invariants I-1 to I-4; I-4 under a lock on the dining hall |
 | REQ-FUNC-007 Withdrawal and lifecycle | M2.1 `withdrawListing`, M3.1 | 3.3, 3.4 | Listing state machine (Figure 6) |
 | REQ-FUNC-008 Listing browsing | M1.3 (filters on status, quantity, and pickup window) | 3.1 | Shared food catalog (Section 3.3.3) |
 | REQ-FUNC-009 Listing filtering | M1.3 (URL query parameters translated into Prisma filters) | 3.1 | Listings with no allergen data are hidden when any exclusion is active |
 | REQ-FUNC-010 Reservation | M2.1 `claimListing` | 3.4 | AA-5; QAS-1 |
-| REQ-FUNC-011 Simulated payment | M1.4, M2.1 `confirmPayment`, M1.8 `FakeQR` | 3.4 | QAS-2. See D-4 |
+| REQ-FUNC-011 Simulated payment | M1.4, M2.1 `confirmPayment`, M1.8 `FakeQR` | 3.4 | QAS-2 (D-4 resolved) |
 | REQ-FUNC-012 Settlement and refunds | M3.1, triggered by M1, M2.1, M2.7, and M3.8 | 3.4 | AA-6; Order state machine (Figure 7) |
-| REQ-FUNC-013 Pickup code | M2.1 `generatePickupCode` (cryptographic random bytes, 30-character alphabet) | 3.4 | Invariant I-6 |
-| REQ-FUNC-014 Pickup confirmation | M2.1 `confirmPickup` | 3.4 | Compare-and-set from RESERVED |
+| REQ-FUNC-013 Pickup code | M2.1 `generatePickupCode` (cryptographic random bytes, 30-character alphabet); shown only to the owner (M1.4 with M3.9) | 3.4 | Invariant I-6 (D-4 resolved) |
+| REQ-FUNC-014 Pickup confirmation | M2.1 `confirmPickup`; M3.6 records the impact | 3.4 | Compare-and-set from RESERVED, with the notification in the same transaction |
 | REQ-FUNC-015 Operational summary | M1.5 (term metrics), M1.1 | 3.1 | Metrics computed in pages; see the background of Section 3.2 |
-| REQ-FUNC-016 Impact reporting | M1.6 | 3.1 | See D-6 |
-| REQ-FUNC-017 In-app notifications | M3.7, M2.1, M3.1, M2.3, M1.8 `Notifications` | 3.1, 3.4 | Notifications are rows written by the code that causes the event. See D-3 |
-| REQ-FUNC-018 Timed reminders | M2.7, M5 | 3.4 | See D-9 |
-| REQ-FUNC-019 Conversational assistant | M2.4, M4.4, M3.8, M1.8 `ChatWidget` | 3.4 | AA-8. See D-7 |
-| REQ-FUNC-020 Multimodal listing assistant | M2.5, M4.5, M2.6, M1.8 `FoodImageMatcher` and `VoiceListingAssistant` | 3.4 | AA-8. See D-8 and D-10 |
-| REQ-FUNC-024 Rescue routing | M3.3, M3.4, M2.1 rescue actions, M1.5 rescue panel; entities `RescueDestination`, `RescueDispatch`, `ListingEvent` | 3.3, 3.4 | AA-4, AA-9, AA-11. See D-1 |
+| REQ-FUNC-016 Impact reporting | M1.6, M3.6 | 3.1, 3.3 | Same report as M1.1 (D-6 resolved) |
+| REQ-FUNC-017 In-app notifications | M3.7, M3.11, M2.1, M3.1, M2.3, M1.8 `Notifications` | 3.1, 3.4 | Notifications are rows written in the same transaction as the event that causes them (D-3 and D-9 resolved) |
+| REQ-FUNC-018 Timed reminders | M3.11, through M2.7 and M5 | 3.4 | Each reminder exactly once (D-9 resolved) |
+| REQ-FUNC-019 Conversational assistant | M2.4, M4.4, M3.8, M1.8 `ChatWidget` | 3.4 | AA-8 (D-7 resolved) |
+| REQ-FUNC-020 Multimodal listing assistant | M2.5, M4.5, M2.6, M1.8 `FoodImageMatcher` and `VoiceListingAssistant` | 3.4 | AA-8 (D-8 and D-10 resolved) |
+| REQ-FUNC-024 Rescue routing | M3.3, M3.4, M2.1 rescue actions, M1.5 rescue panel; entities `RescueDestination`, `RescueDispatch`, `ListingEvent` | 3.3, 3.4 | AA-4, AA-9, AA-11 (D-1 resolved) |
 | REQ-FUNC-026 Automatic discounts | M3.2 (through M2.7 and M5); opt-in in M2.1 `createListing` | 3.4 | QAS-8. See D-13 |
 | REQ-FUNC-021 Predictive surplus engine (planned) | Forward-provisioned entities `DailyProduction`, `WeatherObservation`, `CampaignEvent`, `SurplusForecast`, `ModelVersion` | 3.3 | Future domain module in L3 (QAS-9) |
 | REQ-FUNC-022 Prep copilot (planned) | Forward-provisioned entity `SimulationScenario` | 3.3 | Future domain module in L3 |
 | REQ-FUNC-023 Dynamic pricing agent (planned) | Forward-provisioned entities `PricingPolicy`, `PriceChange`; would sit behind the interface of M3.2 | 3.3 | Must keep the fairness constraints of AA-9 |
-| REQ-FUNC-025 Impact estimator (partially implemented) | M3.5, M3.6; entities `EmissionFactor` and `ImpactRecord`; display in M1.1 | 3.3 | See D-5 and D-6 |
+| REQ-FUNC-025 Impact estimator (partially implemented) | M3.5, M3.6; entities `EmissionFactor` and `ImpactRecord`; display in M1.1 and M1.6 | 3.3 | D-5 and D-6 resolved; the emission factors are still illustrative |
 | REQ-NFR-01 Performance | AA-2; database indexes; no AI on transaction paths | 3.4 | Not yet measured |
-| REQ-NFR-02 Chat latency | M4.4 | 3.4 | See D-7 |
-| REQ-NFR-03 Image matching latency | M2.5, M4.5 | 3.4 | See D-8 |
+| REQ-NFR-02 Chat latency | M4.4 | 3.4 | 55 s time budget (D-7 resolved); latency not yet measured |
+| REQ-NFR-03 Image matching latency | M2.5, M4.5 | 3.4 | 55 s time budget (D-8 resolved); latency not yet measured |
 | REQ-NFR-04 Settlement timeliness | M5 (60 s tick) and lazy settlement | 3.4 | AA-6, AA-7 |
 | REQ-NFR-05 Degraded operation | AI isolated in M2.4–M2.6 | 3.4 | Degradation analysis above |
 | REQ-NFR-06 Browsers and accessibility | M1 (labels, `aria-live` regions, screen-reader-only labels) | 3.1 | Not an architectural driver beyond CON-4 |
 | REQ-NFR-07 Reference environment | Deployment node N2 | 3.5 | At least 16 GB RAM; Ollama as a separate service |
 | REQ-NFR-08 Availability target | Single-host deployment | 3.5 | PostgreSQL and the server are single points of failure |
-| SRS §3.3.2 Security | M4.1, M4.2; secret-protected M2.7; file validation in M2.5 and M2.6 | 3.4 | See D-3 and D-4; rate limiting still open |
-| SRS §3.4 Compliance (PIPL) | AA-8; personal-data classification in Section 3.3.5.1 | 3.3, 3.4 | See D-2; retention still open |
+| REQ-NFR-09 Voice input time limit | M2.6, M4.4 | 3.4 | 55 s time budget shared by transcription and extraction; latency not yet measured |
+| SRS §3.3.2 Security | M4.1, M4.2, M3.9; secret-protected POST endpoint M2.7; file validation in M2.5 and M2.6; loopback binding of C4 and C5 | 3.4, 3.5 | D-3 and D-4 resolved; rate limiting still open |
+| SRS §3.4 Compliance (PIPL) | AA-8; personal-data classification and retention schedule (Table 30); M3.12 | 3.3, 3.4 | D-2 resolved; session and notification retention enforced; account deletion and order anonymization still open |
 
 #### 2.2.4 Summary of Background Changes Reflected in Current Version
 
-Not applicable: version 1.0 is the first release of this SAD. Later versions will summarize here the decisions, drivers, and requirement changes that made the architecture change.
+**Version 1.1** traced the SAD to SRS v1.5, and **version 1.2** made editorial changes to Section 1. Neither changed the architecture.
 
-To give context to readers, the table below records how the architecture evolved before this baseline. It is reconstructed from the Git history, the migration history, and `docs/TEAM_LOG.md`.
+**Version 1.3** responds to Team E's review of version 1.2 (GitHub issue #11) and records the corrections made to the code at the same time. The driver of every change is a review finding or a deviation of Table 12:
+
+1. **Version information** (finding 1): the cover, the document-control table, Section 1.1, and the revision history now give one current version and date.
+2. **Schema and migrations** (finding 2, D-1): the missing migration, with a drift check and a seeded clean database in CI (Sections 3.3 and 3.5.5.2).
+3. **Guest privacy** (finding 3, D-2): access scopes in the new module M3.9; guests see aggregate figures only (Sections 3.1.5.2 and 3.2).
+4. **Ownership checks** (findings 4 and 5, D-3 and D-4): owner-scoped notification updates and payment-page lookups (Tables 19 and 20).
+5. **Duplicate listings** (finding 6, I-4): listing creation serialized under a lock on the dining hall, in the new module M3.10 (Tables 29 and 36).
+6. **Reminders and notifications** (finding 7, D-9): exactly-once delivery, in the new module M3.11 (Section 3.4.5.2).
+7. **Scheduler endpoint** (finding 8, D-11): `POST /api/scheduler/tick`, with a configurable target (AA-3, AA-7, Tables 21 and 35, Figure 15).
+8. **Impact figures** (finding 9, D-5 and D-6): runtime synchronization and one report for both pages (Section 3.3.5.3).
+9. **AI time limits** (finding 10, D-7 and D-8): a 55 s budget per request, and REQ-NFR-09 for voice in SRS v1.6 (Section 3.4.5.4).
+10. **Tests and CI** (finding 11): three test levels, all run in CI (Table 10, Section 3.5.5.2).
+11. **Retention** (finding 12): a retention schedule, and the new module M3.12 (Table 30).
+12. **Standards** (finding 13): ISO/IEC/IEEE 42010:2022 (Sections 1.5 and 5).
+13. **Stakeholders and data stewards** (finding 14): rescue partners and reference-data stewards (Sections 1.4, 3.3.4, and 3.4.5.5).
+14. **Deviation register** (finding 15): status, owner, target, closure evidence, and one severity rule (Section 2.2.2). D-10 and D-12 were fixed in the same pass.
+15. **Dispatch–listing link** (finding 16): the foreign key `RescueDispatch.listingId` (Section 3.3.5.2).
+16. **Deployment** (finding 17): deployment profiles, loopback binding, and the rules for a remote Ollama host (Section 3.5).
+
+To give context to readers, the table below records how the architecture evolved before baseline 1.0. It is reconstructed from the Git history, the migration history, and `docs/TEAM_LOG.md`.
 
 *Table 14: Architecture evolution before baseline 1.0.*
 
@@ -1014,7 +1081,7 @@ The Prisma client is generated into `app/generated/prisma/` by `pnpm db:generate
 - **Environment variables.** These select the database, the Ollama server and its models, the Python executable, and the scheduler secret (Appendix A.1).
 - **Named constants.** Business-rule parameters (fees, payment hold, pricing thresholds, routing thresholds, size limits, and timeouts) are named constants in their modules (Appendix A.2). Changing one requires a code change and a new build.
 - **Per-listing opt-in.** The `autoPricingEnabled` flag, chosen by staff when publishing a listing, decides whether M3.2 reviews that listing.
-- **Data-driven configuration.** Rescue destinations (type, capacity, active flag) and emission factors (per category, versioned by `validFrom`) are database records. Changing them requires no code change. Seed data is currently the only way to maintain them.
+- **Data-driven configuration.** Rescue destinations (type, capacity, active flag) and emission factors (per category, versioned by `validFrom`) are database records. Changing them requires no code change. Seed data is currently the only way to maintain them, which the development team does on behalf of their stewards (Section 3.3.4).
 - **Estimator options.** `ImpactEstimator` accepts `allowFallback` and `fallbackCategory`. Fallback is off by default, which yields the honest UNAVAILABLE basis (QAS-11).
 
 #### 3.1.5 View Packets
@@ -1044,7 +1111,7 @@ SecondHelping
 │   ├── M2.4  Assistant API ....................... app/api/chat/route.ts
 │   ├── M2.5  Image-matching API .................. app/api/food-image-match/route.ts
 │   ├── M2.6  Voice-listing API ................... app/api/voice-listing-assistant/route.ts
-│   └── M2.7  Scheduler API ....................... app/api/notifications/route.ts
+│   └── M2.7  Scheduler API ....................... app/api/scheduler/tick/route.ts
 ├── M3  Domain logic .............................. lib/
 │   ├── M3.1  Order lifecycle and settlement ...... lib/order-lifecycle.ts
 │   ├── M3.2  Automatic pricing policy ............ lib/dynamic-pricing.ts
@@ -1053,7 +1120,11 @@ SecondHelping
 │   ├── M3.5  Impact estimator (pure) ............. lib/estimator.ts
 │   ├── M3.6  Impact sync and reporting ........... lib/sync.ts
 │   ├── M3.7  Order notifications ................. lib/notifications.ts
-│   └── M3.8  Assistant tools ..................... lib/chat-tools.ts
+│   ├── M3.8  Assistant tools ..................... lib/chat-tools.ts
+│   ├── M3.9  Access scopes (pure) ................ lib/access-scope.ts
+│   ├── M3.10 Listing publication ................. lib/listings.ts
+│   ├── M3.11 Pickup reminders .................... lib/reminders.ts
+│   └── M3.12 Data retention ...................... lib/retention.ts
 ├── M4  Infrastructure
 │   ├── M4.1  Session and access control .......... lib/auth.ts
 │   ├── M4.2  Password hashing .................... lib/password.ts
@@ -1067,8 +1138,9 @@ SecondHelping
 └── M7  Build, verification and operations ........ package.json, pnpm-lock.yaml, pnpm-workspace.yaml,
                                                     tsconfig.json, eslint.config.mjs, next.config.ts,
                                                     postcss.config.mjs, docker-compose.yml, .env.example,
-                                                    .github/workflows/, lib/rescue-routing.test.ts,
-                                                    estimator.test.ts
+                                                    requirements.txt, .github/workflows/,
+                                                    lib/rescue-routing.test.ts, lib/access-scope.test.ts,
+                                                    estimator.test.ts, tests/
 ```
 
 *Figure 2: Module decomposition of SecondHelping (outline notation; each leaf shows its source location).*
@@ -1083,11 +1155,11 @@ SecondHelping
 |--------|----------------|------------------------|
 | M1 Presentation | Renders every page on the server from live data and provides the few interactive widgets that need browser APIs. Contains no authorization logic of its own beyond calling M4.1 guards before rendering | REQ-FUNC-005, 008, 009, 015, 016; REQ-NFR-06 |
 | M2 Application entry points | The only places where requests from outside can change state. Each entry point authenticates and authorizes the caller, validates input, invokes domain logic or data access, and revalidates the affected pages | REQ-FUNC-001 to 014, 017 to 020, 024, 026 |
-| M3 Domain logic | Business rules and the services that apply them: settlement, pricing, rescue routing, impact estimation, notification composition, and assistant tools | REQ-FUNC-007, 012, 017, 019, 024, 025, 026 |
+| M3 Domain logic | Business rules and the services that apply them: settlement, pricing, rescue routing, impact estimation, notification composition, assistant tools, access scopes, listing publication, reminders, and data retention | REQ-FUNC-003, 005 to 007, 012, 013, 017 to 019, 024 to 026; SRS §3.4 |
 | M4 Infrastructure | Technical services used by the layers above: sessions, password hashing, the database client, and the Ollama adapters | REQ-FUNC-001, 004, 019, 020; CON-2, CON-3, CON-5 |
 | M5 Scheduler | A separate process that triggers time-based processing every 60 seconds | REQ-FUNC-012, 018, 026; REQ-NFR-04 |
 | M6 Persistence definition and data tooling | The authoritative data model, its migration history, the demonstration seed (which is destructive), and the one-off password-migration script | All data-bearing requirements; SRS §3.3.2 |
-| M7 Build, verification and operations | Package and dependency management, TypeScript and lint configuration, the local database container, CI workflows, and the unit tests for M3.3 and M3.5 | SRS §4 (verification) |
+| M7 Build, verification and operations | Package and dependency management (including the Python requirements), TypeScript and lint configuration, the local database container, CI workflows, and the unit, integration, and end-to-end tests | SRS §4 (verification) |
 
 **Relations.** The only relation is *is-part-of*, shown by indentation in Figure 2. No module has more than one parent.
 
@@ -1095,8 +1167,8 @@ SecondHelping
 
 - Interfaces of M1 and M2: packet 3.1-B. Interfaces of M3 and M4: packet 3.1-C.
 - M5 has no provided interface; it is a client of M2.7.
-- M6 provides the Prisma schema, from which the typed client of M4.3 is generated, and the commands `pnpm db:migrate`, `pnpm db:generate`, `pnpm db:seed`, `pnpm db:validate`, and `pnpm db:migrate-passwords`.
-- M7 provides the commands `pnpm dev`, `pnpm build`, `pnpm start`, and `pnpm lint`.
+- M6 provides the Prisma schema, from which the typed client of M4.3 is generated, and the commands `pnpm db:migrate`, `pnpm db:check-drift`, `pnpm db:generate`, `pnpm db:seed`, `pnpm db:validate`, and `pnpm db:migrate-passwords`.
+- M7 provides the commands `pnpm dev`, `pnpm build`, `pnpm start`, `pnpm lint`, `pnpm test`, `pnpm test:integration`, and `pnpm test:e2e`.
 
 **Behavior.** Not applicable at this level. Runtime behavior is documented in Section 3.4.
 
@@ -1104,7 +1176,7 @@ SecondHelping
 
 - The generated client in `app/generated/prisma/` is regenerated, never edited by hand.
 - `prisma/seed.ts` deletes all application data before recreating the demonstration records, so it must never be run against data that must be kept.
-- Pure modules (M3.3 and M3.5) must not import the database client or perform I/O.
+- Pure modules (M3.3, M3.5, and M3.9) must not import the database client or perform I/O.
 
 ###### 3.1.5.1.3 Context Diagram
 
@@ -1120,7 +1192,7 @@ Figure 1 (Section 2.1.1) shows the system in its environment. At the module leve
 | PostgreSQL | 16 (Docker image `postgres:16-alpine`) | Through M4.3 |
 | Tailwind CSS | 4 | M1 |
 | Ollama HTTP API (`/api/chat`) | Local service; models `qwen2:7b`, `qwen2.5vl:3b`, `frozenlab/qwen3-asr:0.6b` | M4.4, M2.6, M4.5 |
-| Python with Pillow | Python 3.10 or later | M4.5 |
+| Python with Pillow | Python 3.10 or later; Pillow 9.1 or later (`requirements.txt`) | M4.5 |
 | Node.js and pnpm | Node.js 20 or later (CI uses 22); pnpm 12.5.1 | All TypeScript modules, M5, M7 |
 | `concurrently`, `dotenv`, `tsx` | 10, 18, 4 | M7 (process launch), M5 (environment), M6 and the tests |
 
@@ -1147,21 +1219,21 @@ The leaf modules of M1 and M2 are shown in Figure 2. Table 19 lists them with th
 
 | Module | Route or trigger | Access rule enforced | Responsibility | Requirements |
 |--------|------------------|----------------------|----------------|--------------|
-| M1.1 Overview page | `GET /` | Public. Hall-scoped for staff; everything else for others (see D-2) | Marketplace statistics, sales chart, community-impact panel (from M3.6), recent orders | REQ-FUNC-005, 015, 025 |
+| M1.1 Overview page | `GET /` | Public. Recent orders: none for guests (aggregate figures only), own orders for students, own dining hall for staff (M3.9) | Marketplace statistics, sales chart, community-impact panel (from M3.6, with the method version), recent orders within the caller's scope | REQ-FUNC-005, 015, 025 |
 | M1.2 Authentication pages | `GET /login`, `GET /signup` | Public; signed-in users are redirected to their workspace | Login and signup forms; error messages from `?error=` | REQ-FUNC-001, 002 |
 | M1.3 Student marketplace | `GET /orders` (`/student` redirects here) | Public browsing; reserving requires a signed-in user | Available listings with the dining-hall filter (`?hall=`) and allergen exclusions (`?avoid=`); the signed-in user's five most recent orders and pickup codes | REQ-FUNC-005, 008, 009, 013 |
-| M1.4 Simulated payment page | `GET /pay/[ref]` | Signed-in user (no ownership check; D-4) | Order summary, total with fees, simulated QR code, pay button; result pages for paid, picked-up, expired, and cancelled orders | REQ-FUNC-011 |
+| M1.4 Simulated payment page | `GET /pay/[ref]` | Signed-in student who owns the order (M3.9); any other order gets 404, like an unknown one | Order summary, total with fees, simulated QR code, pay button; result pages for paid, picked-up, expired, and cancelled orders | REQ-FUNC-011, 013 |
 | M1.5 Staff dashboard | `GET /merchant` | `SUPERVISOR` with an assigned dining hall | Term metrics, listing form, image and voice assistants, listings with their orders, pickup confirmation, rescue-routing panel, recent dispatches | REQ-FUNC-006, 007, 014, 015, 020, 024, 026 |
-| M1.6 Impact report page | `GET /impact` | `SUPERVISOR` | Seven-day rescued-meal chart; meals, savings, recovered value, and estimated CO₂ for the staff member's dining hall | REQ-FUNC-016 |
+| M1.6 Impact report page | `GET /impact` | `SUPERVISOR` | Seven-day rescued-meal chart; meals, savings, and estimated CO₂e from the impact report of M3.6 (the same report as M1.1), and recovered value, for the staff member's dining hall | REQ-FUNC-016, 025 |
 | M1.7 Layout and dashboard shell | Wraps every workspace page | Shows navigation by role and a guest mode | Sidebar navigation, top bar, notifications bell, chat bubble for signed-in users, logout | REQ-FUNC-003, 017, 019 |
 | M1.8 Client components | Run in the browser | n/a (they call M2) | `ChatWidget` (calls M2.4), `Notifications` (calls M2.3), `FoodImageMatcher` (calls M2.5), `VoiceListingAssistant` (calls M2.6 and converts audio to 16 kHz mono WAV in the browser), `ClearFiltersLink`, `FakeQR` (deterministic placeholder QR code). `LocalClock` is not used by any page | REQ-FUNC-011, 017, 019, 020 |
 | M2.1 Marketplace server actions | Form submissions from M1.3, M1.4, M1.5 | Per action (Table 20) | Listing, reservation, payment, pickup, withdrawal, and rescue-routing mutations | REQ-FUNC-006, 007, 010, 011, 013, 014, 024, 026 |
 | M2.2 Authentication server actions | Form submissions from M1.2 and M1.7 | Public (`login`, `signUp`); any user (`logout`) | Credential verification, account creation, session start and end | REQ-FUNC-001, 002, 004 |
-| M2.3 Notification server actions | Called by M1.8 `Notifications` | Signed-in user (see D-3) | List own notifications; mark one as read | REQ-FUNC-017 |
+| M2.3 Notification server actions | Called by M1.8 `Notifications` | Signed-in user; changes only the caller's own notifications (M3.7 with M3.9) | List own notifications; mark one of them as read | REQ-FUNC-017 |
 | M2.4 Assistant API | `POST /api/chat` | Signed-in user | Validates the conversation, builds the system prompt, runs the tool loop | REQ-FUNC-019 |
 | M2.5 Image-matching API | `POST /api/food-image-match` | `SUPERVISOR` | Validates the upload, stages files in a temporary directory, runs M4.5, checks the result against the catalog | REQ-FUNC-020 |
 | M2.6 Voice-listing API | `POST /api/voice-listing-assistant` | `SUPERVISOR` | Validates the WAV recording, transcribes it, extracts listing fields with a constrained schema, validates them | REQ-FUNC-020 |
-| M2.7 Scheduler API | `GET /api/notifications` | Shared secret in the `x-cron-secret` header | One scheduler tick: settlement, automatic-pricing review, three reminder sweeps | REQ-FUNC-012, 018, 026 |
+| M2.7 Scheduler API | `POST /api/scheduler/tick` | Shared secret in the `x-cron-secret` header, compared in constant time | One scheduler tick: settlement, automatic-pricing review, three reminder sweeps (M3.11), missing impact records (M3.6), retention sweep (M3.12) | REQ-FUNC-012, 018, 025, 026; SRS §3.4 |
 
 ###### 3.1.5.2.2 Element Catalog
 
@@ -1180,10 +1252,10 @@ The leaf modules of M1 and M2 are shown in Figure 2. Table 19 lists them with th
 
 | Action | Required caller | Inputs (form fields) | Effect when the preconditions hold | Result, and behavior on rejection |
 |--------|-----------------|----------------------|------------------------------------|-----------------------------------|
-| `createListing` | `SUPERVISOR` with a dining hall | `foodId`, `originalPriceCents`, `discountRate`, `autoPricingEnabled`, `quantityTotal`, `pickupWindowStart`, `pickupWindowEnd` | Validates the input: integers; price and quantity greater than 0; discount between 0 and 100, and at most 80 when automatic pricing is on; window starts in the future and ends after it starts; the food exists; no active listing of the same food in the same hall. Then creates an ACTIVE listing | Revalidates `/merchant`, `/orders`, `/`. Invalid input is silently ignored (no error message) |
+| `createListing` | `SUPERVISOR` with a dining hall | `foodId`, `originalPriceCents`, `discountRate`, `autoPricingEnabled`, `quantityTotal`, `pickupWindowStart`, `pickupWindowEnd` | Validates the input: integers; price and quantity greater than 0; discount between 0 and 100, and at most 80 when automatic pricing is on; window starts in the future and ends after it starts; the food exists. Then, under a lock on the dining hall's row, checks that the hall has no active listing of the same food and creates an ACTIVE listing (M3.10, I-4) | Revalidates `/merchant`, `/orders`, `/`. Invalid input is silently ignored (no error message) |
 | `claimListing` | `STUDENT` | `listingId` | Atomic reservation of one unit (Figure 13) | Redirects to `/pay/[ref]`. If no unit is available, the limit of 2 open orders is reached, or the listing is unavailable, nothing changes and no redirect happens |
-| `confirmPayment` | Signed-in owner of the order | `ref` | Compare-and-set from PENDING_PAYMENT to RESERVED within the hold; issues a pickup code; sends notifications; sends the "open now" reminder if the window is open | Revalidates the pay page. Repeated calls have no effect (idempotent) |
-| `confirmPickup` | `SUPERVISOR` of the order's dining hall | `orderId`, `pickupCode` | Compare-and-set from RESERVED to PICKED_UP if the code matches and the window is open; notifies the student | Revalidates. A wrong code or an ineligible order is silently ignored |
+| `confirmPayment` | Signed-in owner of the order | `ref` | In one transaction: compare-and-set from PENDING_PAYMENT to RESERVED for the caller's own order within the hold; issues a pickup code; writes the notifications; claims and sends the "open now" reminder if the window is open | Revalidates the pay page. Repeated calls have no effect (idempotent) |
+| `confirmPickup` | `SUPERVISOR` of the order's dining hall | `orderId`, `pickupCode` | In one transaction: compare-and-set from RESERVED to PICKED_UP if the code matches and the window is open, and the student's notification. Then records the order's impact (M3.6) | Revalidates. A wrong code or an ineligible order is silently ignored |
 | `withdrawListing` | `SUPERVISOR` of the listing's dining hall | `listingId` | ACTIVE or SOLD_OUT changes to WITHDRAWN before the window ends; then settlement cancels the listing's open orders and refunds the paid ones | Revalidates |
 | `recommendRescueRoute` | `SUPERVISOR` of the listing's dining hall | `listingId` | Under a lock on the listing: evaluates the route, creates a `RescueDispatch` (PLANNED if approval is required, otherwise DISPATCHED), takes unclaimed units off sale, and records `RESCUE_ROUTE_CREATED`. If no target exists, records `RESCUE_ROUTE_NO_DESTINATION` | Revalidates |
 | `approveRescueRoute` | `SUPERVISOR` of the dispatch's dining hall | `dispatchId` | PLANNED changes to DISPATCHED; the approver is recorded | Revalidates |
@@ -1194,16 +1266,16 @@ The leaf modules of M1 and M2 are shown in Figure 2. Table 19 lists them with th
 | `signUp` | Anyone | `name`, `email`, `password`, `confirmPassword` | Creates a `STUDENT` account with a hashed password and starts a session | Redirects to `/orders`. Errors redirect to `/signup?error=details`, `password`, `match`, or `exists` |
 | `logout` | Any user | none | Deletes the session record and clears the cookie | Redirects to `/` |
 | `getUserNotifications` | Signed-in user | none | Returns the caller's notifications, newest first | Returns an empty list when not signed in |
-| `markNotificationAsRead` | (Not checked; D-3) | `id` | Sets `isRead` | `{ success }` |
+| `markNotificationAsRead` | Signed-in owner of the notification | `id` | Sets `isRead` on the caller's own notification only | `{ success: true }`. Not signed in, another user's notification, or an unknown ID: `{ success: false }` and no change |
 
 *Table 21: HTTP API interface (M2.4 to M2.7).*
 
 | Endpoint | Authentication | Request | Success response | Error responses | Upstream timeout |
 |----------|----------------|---------|------------------|-----------------|------------------|
-| `POST /api/chat` | Session cookie (otherwise 401) | JSON `{ messages: [{ role: "user" or "assistant", content }] }`. Only the last 12 messages are kept; each content is 1 to 2000 characters; the last message must come from the user | `200 { reply }` | 400 (invalid body), 401, 503 (Ollama unreachable or returned an error), 500 | None (D-7) |
-| `POST /api/food-image-match` | Session and `SUPERVISOR` (401 or 403) | `multipart/form-data` with field `image`: JPEG, PNG, WebP, or GIF; at most 10 MiB; file signature checked | `200 { foodId, foodName }` | 400, 401, 403, 413 (too large), 415 (bad type or signature), 422 (empty catalog or no confident match), 502 (ID outside the catalog), 503 (Python or model unavailable) | 180 s |
-| `POST /api/voice-listing-assistant` | Session and `SUPERVISOR` | `multipart/form-data` with field `audio`: WAV, mono, 16 kHz, 16-bit, at most 60 s (16 MiB) | `200 { transcript, fields: { foodId, quantityTotal, originalPriceCents, discountRate, pickupWindowStart, pickupWindowEnd }, foodName }`; each field may be `null` | 400, 401, 403, 413, 415, 422 (no speech or empty catalog), 503 | 120 s (transcription) plus 90 s (extraction) |
-| `GET /api/notifications` | Header `x-cron-secret` equal to `CRON_SECRET` (otherwise 401) | none | `200 { success, automaticPricesReviewed, automaticPricesAdjusted, openingRemindersSent, alreadyOpenRemindersSent, closingRemindersSent }` | 401 | Not applicable |
+| `POST /api/chat` | Session cookie (otherwise 401) | JSON `{ messages: [{ role: "user" or "assistant", content }] }`. Only the last 12 messages are kept; each content is 1 to 2000 characters; the last message must come from the user | `200 { reply }` | 400 (invalid body), 401, 503 (Ollama unreachable, returned an error, or exceeded the time budget), 500 | 55 s budget for all rounds; cancelled when the client disconnects |
+| `POST /api/food-image-match` | Session and `SUPERVISOR` (401 or 403) | `multipart/form-data` with field `image`: JPEG, PNG, WebP, or GIF; at most 10 MiB; file signature checked | `200 { foodId, foodName }` | 400, 401, 403, 413 (too large), 415 (bad type or signature), 422 (empty catalog or no confident match), 502 (ID outside the catalog), 503 (Python or model unavailable, or time budget exceeded) | Model call 45 s; the classifier process is killed at 55 s |
+| `POST /api/voice-listing-assistant` | Session and `SUPERVISOR` | `multipart/form-data` with field `audio`: WAV, mono, 16 kHz, 16-bit, at most 60 s (16 MiB) | `200 { transcript, fields: { foodId, quantityTotal, originalPriceCents, discountRate, pickupWindowStart, pickupWindowEnd }, foodName }`; each field may be `null` | 400, 401, 403, 413, 415, 422 (no speech or empty catalog), 503 (also when the time budget is exceeded) | 55 s, shared by transcription and extraction |
+| `POST /api/scheduler/tick` | Header `x-cron-secret` equal to `CRON_SECRET`, compared in constant time (otherwise 401) | none | `200 { success, automaticPricesReviewed, automaticPricesAdjusted, openingRemindersSent, alreadyOpenRemindersSent, closingRemindersSent, impactRecordsAdded, expiredSessionsDeleted, oldNotificationsDeleted }` | 401; 405 for any other method | Not applicable |
 
 **Behavior.** The behavior of these entry points is documented with sequence diagrams in Section 3.4: reservation and payment (Figure 13), pickup (Figure 14), the scheduler tick (Figure 15), the assistant (Figure 16), image matching (Figure 17), voice input (Figure 18), and rescue routing (Figure 19).
 
@@ -1211,6 +1283,7 @@ The leaf modules of M1 and M2 are shown in Figure 2. Table 19 lists them with th
 
 - **Authorization at every entry point.** Every server action and route handler must authorize its caller at entry. There is no middleware.
 - **Settle before reading.** Pages and actions that read order or listing state call `settleUnavailableOrders()` first (AA-6).
+- **Owner scoping.** Queries that read or change one user's orders or notifications use the scopes of M3.9.
 - **Form-field contract.** The listing form in M1.5 and the components `FoodImageMatcher` and `VoiceListingAssistant` share an implicit contract: the element IDs `foodId`, `quantityTotal`, `originalPriceCents`, `discountRate`, `pickupWindowStart`, and `pickupWindowEnd`. Renaming a field breaks the assistants without a compile-time error.
 
 ###### 3.1.5.2.3 Context Diagram
@@ -1227,7 +1300,7 @@ flowchart LR
     M4["M4 Infrastructure"]
     user -->|pages, forms, fetch| M1
     M1 -->|form actions, fetch| M2
-    sched -->|HTTP GET with secret| M2
+    sched -->|HTTP POST with secret| M2
     M2 --> M3
     M2 --> M4
     M1 -.->|documented bridges, Section 3.2| M3
@@ -1262,19 +1335,23 @@ The leaf modules of M3 and M4 are shown in Figure 2. Table 22 gives their respon
 
 | Module | Responsibility | I/O performed | Automated tests | Requirements |
 |--------|----------------|---------------|-----------------|--------------|
-| M3.1 Order lifecycle and settlement | Expires listings whose window has ended; settles orders whose hold has expired or whose listing has expired or been withdrawn; computes refunds; releases stock; notifies students and staff of paid orders | Database (Prisma singleton) | None | REQ-FUNC-007, 010 AC9, 012, 017 |
+| M3.1 Order lifecycle and settlement | Expires listings whose window has ended; settles orders whose hold has expired or whose listing has expired or been withdrawn; computes refunds; releases stock; notifies students and staff of paid orders in the same transaction as the settlement | Database (Prisma singleton) | Integration: concurrent settlement | REQ-FUNC-007, 010 AC9, 012, 017 |
 | M3.2 Automatic pricing policy | Reviews opted-in listings at most every 10 minutes and applies a 5-point markdown when the rules fire, up to 80% (Appendix A.2); stores a plain-language reason | Database (Prisma singleton) | None | REQ-FUNC-026 |
-| M3.3 Rescue routing rules | Pure functions: candidate filtering by safety, allergens, capacity, and handoff time; priority ordering; fallback selection; approval rule; helpers that turn a listing into routing input | None (type-only imports) | 15 cases, all passing | REQ-FUNC-024 |
-| M3.4 Rescue dispatch store | Loads active destinations with capacity reduced by the kilograms committed in the last 24 h; resolves dispatch–listing links through `ListingEvent`; event-type names | Database (client passed as a parameter) | None | REQ-FUNC-024 |
-| M3.5 Impact estimator | Pure calculation of per-order impact metrics, each with a basis (MEASURED, ESTIMATED, UNAVAILABLE) and notes; emission-factor lookup by category and date; aggregation by dining hall with deduplication and coverage | None | 9 cases, all passing | REQ-FUNC-025 |
-| M3.6 Impact sync and reporting | Turns countable orders into `ImpactRecord` rows (upsert keyed by order and method version; removes rows whose order no longer counts); builds aggregate reports | Database (client passed as a parameter) | None | REQ-FUNC-025 |
-| M3.7 Order notifications | Composes and stores the notifications sent when a reservation is paid, to the student and to the listing's creator | Database | None | REQ-FUNC-017 |
+| M3.3 Rescue routing rules | Pure functions: candidate filtering by safety, allergens, capacity, and handoff time; priority ordering; fallback selection; approval rule; helpers that turn a listing into routing input | None (type-only imports) | 15 unit cases, all passing | REQ-FUNC-024 |
+| M3.4 Rescue dispatch store | Loads active destinations with capacity reduced by the kilograms committed in the last 24 h; finds the dispatches of a listing through the `listingId` foreign key, with their creation metadata from `ListingEvent`; event-type names | Database (client passed as a parameter) | Integration: foreign-key link | REQ-FUNC-024 |
+| M3.5 Impact estimator | Pure calculation of per-order impact metrics, each with a basis (MEASURED, ESTIMATED, UNAVAILABLE) and notes; emission-factor lookup by category and date; aggregation by dining hall with deduplication and coverage | None | 9 unit cases, all passing | REQ-FUNC-025 |
+| M3.6 Impact sync and reporting | Turns countable orders into `ImpactRecord` rows (upsert keyed by order and method version; removes rows whose order no longer counts), after each pickup and on every scheduler tick; builds the aggregate report that M1.1 and M1.6 both show | Database (client passed as a parameter) | Integration: sync after a pickup, report scope | REQ-FUNC-016, 025 |
+| M3.7 Order notifications | Composes and stores the notifications sent when a reservation is paid, to the student and to the listing's creator, inside the payment's transaction; marks a user's own notification as read | Database (singleton, or the client passed in) | Integration: notification ownership | REQ-FUNC-017 |
 | M3.8 Assistant tools | Definitions of the four assistant tools, and their execution with the caller's identity | Database (reads; runs settlement first) | None | REQ-FUNC-019 |
+| M3.9 Access scopes | Pure functions that return the order and notification filters a caller may use: the overview's recent orders by role, the payment page's owner lookup, and notification ownership | None (type-only imports) | 7 unit cases; integration and HTTP tests | REQ-FUNC-003, 005, 013, 017 |
+| M3.10 Listing publication | Creates a listing unless the hall has an active listing of the same food, checking under a lock on the dining hall's row | Database (client passed as a parameter) | Integration: simultaneous and interleaved creation | REQ-FUNC-006 |
+| M3.11 Pickup reminders | The three reminder sweeps; claims each reminder flag and writes its notification in one transaction | Database (client passed as a parameter) | Integration: overlapping claims and sweeps, rollback after a crash | REQ-FUNC-018 |
+| M3.12 Data retention | Deletes expired sessions and notifications older than 90 days | Database (client passed as a parameter) | Integration: retention sweep | SRS §3.4 |
 | M4.1 Session and access control | Creates, resolves, and deletes database-backed sessions; route guards | Database, cookies | None | REQ-FUNC-001, 003, 004 |
 | M4.2 Password hashing | scrypt hashing and timing-safe verification | CPU only | None | CON-3 |
 | M4.3 Data access | Single Prisma client per process, using the PostgreSQL driver adapter; generated, typed model API | Database | n/a | All |
-| M4.4 Ollama chat client | Non-streaming calls to the chat API; tool-calling loop of at most 5 rounds; maps errors to "unavailable" messages | HTTP to Ollama | None | REQ-FUNC-019 |
-| M4.5 Meal image classifier | Command-line script: validates the catalog and image, resizes the image to at most 1024 × 1024 JPEG, asks the vision model for a catalog ID under a JSON schema, and checks the ID against the catalog | Files, HTTP to Ollama | None | REQ-FUNC-020 |
+| M4.4 Ollama chat client | Non-streaming calls to the chat API; tool-calling loop of at most 5 rounds; 55 s time budget per request, with the deadline helpers that M2.5 and M2.6 also use; maps errors to "unavailable" messages | HTTP to Ollama | None | REQ-FUNC-019; REQ-NFR-02 |
+| M4.5 Meal image classifier | Command-line script: validates the catalog and image, resizes the image to at most 1024 × 1024 JPEG, asks the vision model for a catalog ID under a JSON schema (waiting at most `--timeout` seconds), and checks the ID against the catalog | Files, HTTP to Ollama | None | REQ-FUNC-020; REQ-NFR-03 |
 
 ###### 3.1.5.3.2 Element Catalog
 
@@ -1282,7 +1359,7 @@ The leaf modules of M3 and M4 are shown in Figure 2. Table 22 gives their respon
 
 **Relations.**
 
-- M3.6 uses M3.5; M3.8 uses M3.1; M3.4 uses the types of M3.3.
+- M3.6 uses M3.5; M3.8 uses M3.1; M3.7 uses M3.9; M3.4 uses the types of M3.3.
 - Every database-bound module uses M4.3.
 - M4.1 uses M4.3.
 - The uses relation among library modules has no cycles.
@@ -1293,27 +1370,31 @@ The leaf modules of M3 and M4 are shown in Figure 2. Table 22 gives their respon
 
 | Module | Exported element | Contract |
 |--------|------------------|----------|
-| M3.1 | `settleUnavailableOrders(now = new Date()): Promise<void>` | Idempotent and safe to run concurrently. (1) Listings that are ACTIVE or SOLD_OUT and whose window has ended become EXPIRED. (2) A PENDING_PAYMENT order older than 10 minutes becomes EXPIRED, and its unit returns to stock (a SOLD_OUT listing becomes ACTIVE). (3) An open order on an expired listing becomes EXPIRED, and on a withdrawn listing becomes CANCELLED. A paid order also gets `refundAmountCents` (meal price plus both fees) and `refundedAt`. (4) For paid orders only, the student and the hall's staff are notified after the transition succeeds |
+| M3.1 | `settleUnavailableOrders(now = new Date()): Promise<void>` | Idempotent and safe to run concurrently. (1) Listings that are ACTIVE or SOLD_OUT and whose window has ended become EXPIRED. (2) A PENDING_PAYMENT order older than 10 minutes becomes EXPIRED, and its unit returns to stock (a SOLD_OUT listing becomes ACTIVE). (3) An open order on an expired listing becomes EXPIRED, and on a withdrawn listing becomes CANCELLED. A paid order also gets `refundAmountCents` (meal price plus both fees) and `refundedAt`. (4) For paid orders only, the student and the hall's staff are notified in the same transaction as the transition |
 | M3.2 | `adjustAutomaticListingPrices(now = new Date()): Promise<{ reviewed, adjusted }>`; `AUTO_PRICING_MAX_DISCOUNT_RATE = 80` | Reviews ACTIVE, opted-in listings that have stock, whose window has not ended, and whose last review is at least 10 minutes old. Writes with compare-and-set on `discountRate`, `priceCents`, and `lastAutoPriceReviewAt`. Never raises a price |
 | M3.3 | `evaluateRescueRoute(input): RescueRouteRecommendation` | Pure and deterministic. Returns `RECOMMENDED` (the highest-priority eligible destination, plus the other candidates and the fallback) or `NO_FEASIBLE_DESTINATION` (fallback only), together with `requiresApproval`, `estimatedKg`, `minutesUntilDeadline`, `reason`, and `explanation` |
 | M3.3 | `buildRescueRouteInput(listing, destinations, now)`, `rescuableUnits(listing, now)`, `isRescueCandidate(listing, now)`, `isListingOpen(listing, now)`; constants `DEFAULT_UNIT_WEIGHT_KG`, `SAFE_HOLDING_MINUTES`, `RESCUE_LOOKBACK_HOURS`, `APPROVAL_KG_THRESHOLD` | Turn a listing (with food and orders) into routing input. Open listings route only unclaimed units; closed listings route every unit not picked up, for up to 6 hours after the window ends. Handoff deadline = window end + 120 minutes. Allergen-flagged food is not safe for external donation |
-| M3.4 | `loadRescueDestinations(db, now)`, `getDispatchesForListings(db, listingIds)`, `hasOpenRescueDispatch(db, listingId)`, `getDispatchLink(db, dispatchId)`; `RESCUE_EVENT`; type `RescueCreatedMetadata` | `db` is either the client or a transaction client, so the functions can run inside the caller's transaction. Remaining capacity = configured capacity − kilograms of PLANNED and DISPATCHED dispatches in the last 24 h |
+| M3.4 | `loadRescueDestinations(db, now)`, `getDispatchesForListings(db, listingIds)`, `hasOpenRescueDispatch(db, listingId)`, `getDispatchLink(db, dispatchId)`; `RESCUE_EVENT`; type `RescueCreatedMetadata` | `db` is either the client or a transaction client, so the functions can run inside the caller's transaction. Remaining capacity = configured capacity − kilograms of PLANNED and DISPATCHED dispatches in the last 24 h. A dispatch's listing is its `listingId` foreign key; the units it took off sale come from its `RESCUE_ROUTE_CREATED` event. Seeded dispatches have no listing |
 | M3.5 | `class ImpactEstimator(factors, { allowFallback?, fallbackCategory? })` with `estimateOrder(input)`, `estimateOrders(inputs)` (returns `{ impacts, duplicates }`), and `lookupFactor(category, at)`; `aggregateImpacts(items, groupBy)`; `isCountableOrder(order)`; `METHOD_VERSION = "impact-v1.0"` | Only PICKED_UP, non-refunded orders count. Meals are MEASURED; weight and environmental metrics are ESTIMATED or UNAVAILABLE, never silently 0. Savings = (original − paid) × quantity, never negative, excluding fees. Each order is counted at most once |
-| M3.6 | `syncImpactRecords(prisma, { from?, to?, allowFallback? })` (returns `{ upserted, removed }`); `getImpactReport(prisma, { from?, to?, diningHallId? })` (returns `{ methodVersion, aggregates }`) | Idempotent upsert in chunks of 50; deletes records whose order stopped counting. The report always contains an `ALL` group |
-| M3.7 | `sendOrderPlacedNotifications(orderId)` | Creates the student confirmation notification, and a staff notification containing the pickup code if the listing has a creator |
+| M3.6 | `syncImpactRecords(prisma, { from?, to?, allowFallback?, orderIds?, onlyMissing? })` (returns `{ upserted, removed }`); `getImpactReport(prisma, { from?, to?, diningHallId? })` (returns `{ methodVersion, aggregates }`) | Idempotent upsert in chunks of 50; deletes records whose order stopped counting. `orderIds` limits the sync to the given orders (after a pickup); `onlyMissing` to orders that have no record yet (scheduler tick). The report always contains an `ALL` group; `diningHallId: ""` matches no hall |
+| M3.7 | `sendOrderPlacedNotifications(orderId, db?)`; `markNotificationAsReadFor(db, userId, notificationId): Promise<boolean>` | Creates the student confirmation notification, and a staff notification containing the pickup code if the listing has a creator; pass the payment's transaction client so they commit with it. `markNotificationAsReadFor` changes only the user's own notification and returns false otherwise |
 | M3.8 | `chatTools: ToolDefinition[]` (`get_current_time`, `list_dining_halls`, `get_available_listings { dining_hall?, exclude_allergens? }`, `get_my_orders`); `executeChatTool(name, args, user): Promise<string>` | Results are compact JSON strings (at most 12 listings and 8 orders). Unknown allergen names return an error rather than being ignored. Pickup codes are returned only for the caller's RESERVED orders |
+| M3.9 | `recentOrdersScope(caller)`, `ownOrderByPaymentRef(userId, ref)`, `ownNotification(userId, id)`; type `Caller` | Pure; return Prisma filters. Guests, and staff members without a dining hall, get `null`, which means no orders |
+| M3.10 | `createListingUnlessDuplicate(db, input, now?)` | Returns the new ACTIVE listing, or `null` if the hall has an ACTIVE listing of the same food whose window has not ended. Runs its own transaction, starting with `SELECT … FOR UPDATE` on the dining hall's row |
+| M3.11 | `sendDueReminders(db, now?)` (returns `{ opening, alreadyOpen, closing }`); `claimReminder(tx, order, flag, message): Promise<boolean>`; `reminderMessages`; `OPENING_REMINDER_LEAD_MINUTES = 10`, `CLOSING_REMINDER_LEAD_MINUTES = 30` | `claimReminder` runs inside the caller's transaction: it sets the flag with a conditional update and writes the notification only if that update changed one row. The counts are reminders actually sent |
+| M3.12 | `purgeExpiredPersonalData(db, now?)` (returns `{ expiredSessionsDeleted, oldNotificationsDeleted }`); `NOTIFICATION_RETENTION_DAYS = 90` | Idempotent deletes |
 | M4.1 | `createSession(userId)`, `getCurrentUser(): User or null`, `requireRole("STUDENT" or "SUPERVISOR"): User`, `signOutCurrentUser()` | `requireRole` redirects unauthenticated callers to `/login` and callers with the wrong role to their own workspace, so it returns only an authorized user. Expired sessions are deleted when they are encountered |
 | M4.2 | `hashPassword(pw)` (returns `"scrypt$salt$key"`); `verifyPassword(pw, stored): boolean` | Values that are not scrypt hashes are rejected |
 | M4.3 | Default export `prisma` (a `PrismaClient`) | One instance per process. In development it is cached on `globalThis` to survive hot reloads. Connects with `DATABASE_URL` |
-| M4.4 | `runChatWithTools(messages, tools, executeTool): Promise<string>`; types `ChatMessage`, `ToolCall`, `ToolDefinition` | At most 5 tool rounds. Tool errors are returned to the model as text. Raises "Cannot reach Ollama" or "Ollama returned …" errors, which the caller maps to HTTP 503 |
-| M4.5 | `python3 classify_meal.py IMAGE --catalog CATALOG.json [--max-bytes N] [--id-only]` | With `--id-only`, prints the matching catalog ID, or nothing when uncertain, and exits with 0. Exits with 1 on failure and 2 on invalid arguments |
+| M4.4 | `runChatWithTools(messages, tools, executeTool, { signal?, budgetMs? }): Promise<string>`; `AI_REQUEST_BUDGET_MS = 55000`; `OllamaUnavailableError`; `deadlineSignal(deadline, outer?)`; `isAbortError(error)`; types `ChatMessage`, `ToolCall`, `ToolDefinition` | At most 5 tool rounds, which share one time budget. Tool errors are returned to the model as text. Raises `OllamaUnavailableError` when Ollama is unreachable, returns an error, or exceeds the budget; the caller maps it to HTTP 503. `signal` (the client's request) cancels the model call |
+| M4.5 | `python3 classify_meal.py IMAGE --catalog CATALOG.json [--max-bytes N] [--id-only] [--timeout SECONDS]` | With `--id-only`, prints the matching catalog ID, or nothing when uncertain, and exits with 0. Waits at most SECONDS (default 45) for the model. Exits with 1 on failure or timeout and 2 on invalid arguments |
 
 **Behavior.** See Section 3.4 for runtime behavior and Appendix A.2 for rule parameters.
 
 **Constraints.**
 
-- M3.3 and M3.5 must remain pure, so that their rules can be unit-tested and reused by previews.
-- Every write in M3.1, M3.2, and M3.4 must be a conditional update or run under a row lock (Section 3.4.5.2).
+- M3.3, M3.5, and M3.9 must remain pure, so that their rules can be unit-tested and reused by previews and pages.
+- Every write in M3.1, M3.2, M3.4, M3.10, and M3.11 must be a conditional update or run under a row lock (Section 3.4.5.2).
 - M3.8 tools must expose only data the caller may see. Their only write is the idempotent settlement call, which is system maintenance rather than a change requested by the user.
 
 ###### 3.1.5.3.3 Context Diagram
@@ -1329,7 +1410,7 @@ M3 and M4 are used by M1 (through bridges) and M2. M4 is the only part of the sy
 
 ###### 3.1.5.3.5 Architecture Background
 
-The database-bound modules handle the client in two ways. M3.4 and M3.6 receive it as a parameter (dependency injection), so they can join the caller's transaction and be tested with a substitute client. M3.1, M3.2, M3.7, and M3.8 import the shared singleton instead. Adopting the parameter style everywhere would let settlement and pricing run inside a caller's transaction and be tested without a live database.
+The database-bound modules handle the client in two ways. M3.4, M3.6, and M3.10 to M3.12 receive it as a parameter (dependency injection), so they can join the caller's transaction and be tested against a test database; M3.7 accepts it optionally. M3.1, M3.2, and M3.8 import the shared singleton instead. Adopting the parameter style everywhere would let settlement and pricing run inside a caller's transaction and be tested without a live database.
 
 ###### 3.1.5.3.6 Related View Packets
 
@@ -1376,8 +1457,8 @@ flowchart TB
     end
     subgraph L3["L3 Domain logic - M3"]
         direction LR
-        svc["Domain services<br/>M3.1, M3.2, M3.4, M3.6, M3.7, M3.8"]
-        pure["Pure rule modules<br/>M3.3, M3.5"]
+        svc["Domain services<br/>M3.1, M3.2, M3.4, M3.6 to M3.8, M3.10 to M3.12"]
+        pure["Pure rule modules<br/>M3.3, M3.5, M3.9"]
     end
     subgraph L4["L4 Infrastructure - M4"]
         direction LR
@@ -1406,7 +1487,7 @@ flowchart TB
     dal --> pg
     ai --> ol
     pages -.->|B-1 read queries| dal
-    pages -.->|B-2 lazy settlement and previews| svc
+    pages -.->|B-2 lazy settlement, previews, scopes, reports| svc
     pages -.->|B-3 route guards| acc
     rh -.->|D-14 voice route calls Ollama directly| ol
 ```
@@ -1423,32 +1504,35 @@ flowchart TB
 |-------|---------|----------------|----------------|
 | L1 Presentation | M1.1 to M1.8 | Render data and collect user input | L1 and L2 only; any other use must be a documented bridge |
 | L2 Application entry points | M2.1 to M2.7 | Authenticate and authorize; validate input; orchestrate domain logic; revalidate pages | L3, L4 |
-| L3 Domain logic | M3.1 to M3.8 | Business rules and the services that apply them | L3 (no cycles), L4 |
+| L3 Domain logic | M3.1 to M3.12 | Business rules and the services that apply them | L3 (no cycles), L4 |
 | L4 Infrastructure | M4.1 to M4.5 | Sessions, passwords, database client, AI adapters | External libraries and services only |
 | Outside the layers | M5 (scheduler process); M6 and M7 (build-time) | M5 triggers L2 over HTTP; M6 defines the data model consumed by L4; M7 builds and checks | M5 may use L2 only, through its HTTP interface |
 
-**Relations.** The table below lists, for each module, the modules it actually uses, based on the import statements and HTTP calls at commit `9bf5f5b`.
+**Relations.** The table below lists, for each module, the modules it actually uses, based on the import statements and HTTP calls of this revision.
 
 *Table 25: Observed uses, by module.*
 
 | Using module | Uses (allowed) | Uses (bridge or deviation) |
 |--------------|----------------|----------------------------|
-| M1.1 Overview | M1.7 | M4.3 (B-1), M4.1 (B-3), M3.1 and M3.6 (B-2) |
+| M1.1 Overview | M1.7 | M4.3 (B-1), M4.1 (B-3), M3.1, M3.6, and M3.9 (B-2) |
 | M1.2 Authentication pages | M2.2 | M4.1 (B-3) |
 | M1.3 Student marketplace | M2.1, M1.7, M1.8 | M4.3 (B-1), M4.1 (B-3), M3.1 (B-2) |
-| M1.4 Payment page | M2.1, M1.7, M1.8 | M4.3 (B-1), M4.1 (B-3), M3.1 (B-2) |
+| M1.4 Payment page | M2.1, M1.7, M1.8 | M4.3 (B-1), M4.1 (B-3), M3.1 and M3.9 (B-2) |
 | M1.5 Staff dashboard | M2.1, M1.7, M1.8 | M4.3 (B-1), M4.1 (B-3), M3.1, M3.2 (constant only), M3.3, M3.4 (B-2) |
-| M1.6 Impact report | M1.7 | M4.3 (B-1), M4.1 (B-3), M3.1 (B-2) |
+| M1.6 Impact report | M1.7 | M4.3 (B-1), M4.1 (B-3), M3.1 and M3.6 (B-2) |
 | M1.7 Dashboard shell | M2.2 (`logout`), M1.8 | M4.3 (B-1, dining-hall name) |
 | M1.8 Client components | M2.3 (RPC), M2.4, M2.5, M2.6 (HTTP) | None |
-| M2.1 Marketplace actions | M3.1, M3.3, M3.4, M3.7, M4.1, M4.3 | None |
+| M2.1 Marketplace actions | M3.1, M3.3, M3.4, M3.6, M3.7, M3.9, M3.10, M3.11, M4.1, M4.3 | None |
 | M2.2 Authentication actions | M4.1, M4.2, M4.3 | None |
-| M2.3 Notification actions | M4.1, M4.3 | None |
+| M2.3 Notification actions | M3.7, M4.1, M4.3 | None |
 | M2.4 Assistant API | M3.8, M4.1, M4.3, M4.4 | None |
-| M2.5 Image-matching API | M4.1, M4.3, M4.5 (child process) | None |
-| M2.6 Voice-listing API | M4.1, M4.3 | Ollama directly, bypassing L4 (D-14) |
-| M2.7 Scheduler API | M3.1, M3.2, M4.3 | None |
-| M3.1, M3.2, M3.7 | M4.3 | None |
+| M2.5 Image-matching API | M4.1, M4.3, M4.4 (time budget), M4.5 (child process) | None |
+| M2.6 Voice-listing API | M4.1, M4.3, M4.4 (time budget and deadline helpers) | Sends its requests to Ollama itself, outside L4 (D-14) |
+| M2.7 Scheduler API | M3.1, M3.2, M3.6, M3.11, M3.12, M4.3 | None |
+| M3.1, M3.2 | M4.3 | None |
+| M3.7 | M3.9, M4.3 | None |
+| M3.9 | Generated types only | None |
+| M3.10, M3.11, M3.12 | M4.3 (types; client passed in) | None |
 | M3.3 | Generated types only | None |
 | M3.4 | M3.3 (types), M4.3 (types; client passed in) | None |
 | M3.5 | Nothing | None |
@@ -1463,7 +1547,7 @@ flowchart TB
 | Bridge | From and to | Where | Justification |
 |--------|-------------|-------|---------------|
 | B-1 | L1 to L4 (data access) | Read queries in every page and in the dashboard shell | React Server Components are designed to fetch their own data. A pass-through query layer would add code without adding rules, and reads have no side effects (except B-2) |
-| B-2 | L1 to L3 (domain services and pure rules) | Pages call `settleUnavailableOrders()` (lazy settlement, AA-6) and `getImpactReport()`. The staff dashboard calls the same pure routing functions as the action, so the preview equals the result, and reads the pricing cap constant | Correctness (no stale states) and a single source of truth for rules. **Consequence:** page renders perform writes |
+| B-2 | L1 to L3 (domain services and pure rules) | Pages call `settleUnavailableOrders()` (lazy settlement, AA-6) and `getImpactReport()` (M1.1 and M1.6). The overview and the payment page use the access scopes of M3.9. The staff dashboard calls the same pure routing functions as the action, so the preview equals the result, and reads the pricing cap constant | Correctness (no stale states) and a single source of truth for rules. **Consequence:** page renders perform writes |
 | B-3 | L1 to L4 (sessions) | Pages call `requireRole()` or `getCurrentUser()` before rendering | Defense in depth: pages enforce the same rule as the actions they host |
 
 **Interfaces.**
@@ -1476,10 +1560,10 @@ flowchart TB
 **Constraints.**
 
 - **LC-1.** No upward use: no module in L2 to L4 imports from L1, and no module in L3 or L4 imports from L2. The generated Prisma client is physically located under `app/` but logically belongs to L4 (M4.3), so `lib/` may import it.
-- **LC-2.** The pure modules M3.3 and M3.5 import nothing but type definitions.
+- **LC-2.** The pure modules M3.3, M3.5, and M3.9 import nothing but type definitions.
 - **LC-3.** State changes requested by users enter only through L2. The only other writes are the idempotent settlement calls of bridge B-2.
 - **LC-4.** Client components (M1.8) reach the server only through L2, by server-action RPC or `fetch`. They never import L3 or L4, because that would ship server code to the browser.
-- **LC-5.** All access to Ollama goes through an L4 adapter. Module M2.6 currently violates this rule (D-14).
+- **LC-5.** All access to Ollama goes through an L4 adapter. Module M2.6 still violates this rule: it takes its time budget from M4.4 but sends its two requests itself (D-14, open).
 
 These rules can be checked mechanically. An ESLint `no-restricted-imports` rule (for example, forbidding `@/lib/prisma` in `lib/rescue-routing.ts` and `lib/estimator.ts`, and `@/app/*` in `lib/`) would enforce LC-1 and LC-2 in CI.
 
@@ -1493,7 +1577,7 @@ None.
 
 ###### 3.2.5.1.5 Architecture Background
 
-The main risk of relaxed layering is that business logic creeps into pages. It has started to happen in reporting: the term metrics are computed in M1.5, the seven-day impact figures and the 0.8 kg CO₂ heuristic in M1.6, and the sales statistics in M1.1. As a result, two pages compute CO₂ differently (D-6). Moving these calculations into an L3 reporting module, next to M3.6, would give one definition per metric and make the metrics testable.
+The main risk of relaxed layering is that business logic creeps into pages. It has started to happen in reporting: the term metrics are computed in M1.5, the seven-day chart in M1.6, and the sales statistics in M1.1. Until version 1.3, M1.6 also computed CO₂ with its own heuristic, so two pages reported different figures (D-6); both now read the impact report of M3.6. Moving the remaining calculations into an L3 reporting module, next to M3.6, would give one definition per metric and make the metrics testable.
 
 ###### 3.2.5.1.6 Related View Packets
 
@@ -1516,9 +1600,9 @@ This view has been divided into the following view packets for convenience of pr
 | Packet | Entities | Runtime status |
 |--------|----------|----------------|
 | 3.3-A Core marketplace | `DiningHall`, `User`, `AuthSession`, `Food`, `Listing`, `Order`, `Notification` (7) | In use |
-| 3.3-B Rescue routing and audit | `RescueDestination`, `RescueDispatch`, `ListingEvent` (3) | In use (no migration; D-1) |
-| 3.3-C Impact measurement | `EmissionFactor`, `ImpactRecord` (2) | In use (written only by the seed; D-5) |
-| 3.3-D Forward-provisioned entities | `ListingDraft`, `MediaAsset`, `PricingPolicy`, `PriceChange`, `ModelVersion`, `DailyProduction`, `WeatherObservation`, `CampaignEvent`, `SurplusForecast`, `SimulationScenario` (10) | Seeded only; no runtime reader or writer (no migration; D-1) |
+| 3.3-B Rescue routing and audit | `RescueDestination`, `RescueDispatch`, `ListingEvent` (3) | In use |
+| 3.3-C Impact measurement | `EmissionFactor`, `ImpactRecord` (2) | In use |
+| 3.3-D Forward-provisioned entities | `ListingDraft`, `MediaAsset`, `PricingPolicy`, `PriceChange`, `ModelVersion`, `DailyProduction`, `WeatherObservation`, `CampaignEvent`, `SurplusForecast`, `SimulationScenario` (10) | Seeded only; no runtime reader or writer |
 
 The set is complete: 7 + 3 + 2 + 10 = 22 entities, the whole schema. It is non-duplicative: each entity's attributes are detailed in exactly one packet, and the other packets show it only as context.
 
@@ -1540,6 +1624,14 @@ Some behavior is configured through data rather than code:
 - `Food.category` and `Food.unitWeightKg` decide whether weight and environmental metrics can be estimated for a food.
 
 Separately, `ImpactRecord.methodVersion` lets a new calculation method be introduced without overwriting the records produced by an earlier one, because each record is unique for its pair of order and method version.
+
+**Reference data and their stewards.** The reference data above decide which routes are safe and which figures are reported, so each data set has a steward: the business owner who is accountable for its accuracy and approves every change. There is no administration interface in this phase (SRS §4.3). A steward sends each change to the development team, which applies it through the seed and records it in the Git history.
+
+- **Dining halls (`DiningHall`):** campus operations (dining services).
+- **Food catalog (`Food`: name, description, category, portion weight):** the dining-hall operators. Category and portion weight decide whether impact can be estimated (Section 3.3.5.3).
+- **Allergen data (`Food.allergens`):** the dining-hall operators, who own the food-safety and allergen rules (SRS §3.4). The routing rule that keeps allergen-flagged food away from pantries and shelters depends on this data.
+- **Rescue destinations (`RescueDestination`: type, daily capacity, active flag):** campus operations, in agreement with each rescue partner. A partner reports changes in its capacity or receiving hours to campus operations, which updates the record (Section 3.4.5.5).
+- **Emission factors (`EmissionFactor`):** campus operations, sustainability role. Every factor must cite a documented source (for example WRAP, FAO, or EPA) before any figure is reported outside the project; the seeded factors are illustrative (Section 3.3.5.3).
 
 #### 3.3.5 View Packets
 
@@ -1645,13 +1737,13 @@ erDiagram
 
 | Entity | Purpose | Written by | Read by |
 |--------|---------|------------|---------|
-| `DiningHall` | A campus food-service location; the scope of its staff members, listings, and reports | M6 seed only (there is no administration interface) | M1, M2.1, M2.4, M3.1, M3.8 |
+| `DiningHall` | A campus food-service location; the scope of its staff members, listings, and reports | M6 seed only, on behalf of campus operations (there is no administration interface; Section 3.3.4) | M1, M2.1, M2.4, M3.1, M3.8, M3.10 (row lock) |
 | `User` | An account with a role (`STUDENT` or `SUPERVISOR`) and, for staff, an assigned dining hall | M2.2 (signup), M6 (seed, password migration) | M4.1, M1, M2, M3.1 |
-| `AuthSession` | A server-side login session: the hash of the token and its expiry | M4.1 | M4.1 |
-| `Food` | A catalog entry: name, description, allergens, category, and portion weight | M6 seed only | M1, M2.1, M2.5, M2.6, M3.1, M3.6, M3.8 |
-| `Listing` | A closing-bag offer: food, prices, discount, quantity, pickup window, status, automatic-pricing state | M2.1, M3.1, M3.2 | M1, M2, M3 |
-| `Order` | The reservation of one unit, with a price snapshot, payment, refund, pickup, and reminder state | M2.1, M3.1, M2.7 | M1, M2, M3.1, M3.2, M3.6, M3.7, M3.8 |
-| `Notification` | An in-app message to one user, with a read flag | M2.1, M3.1, M3.7, M2.7 | M2.3 |
+| `AuthSession` | A server-side login session: the hash of the token and its expiry | M4.1; expired sessions are deleted by M4.1 and M3.12 | M4.1 |
+| `Food` | A catalog entry: name, description, allergens, category, and portion weight | M6 seed only, on behalf of the dining-hall operators (Section 3.3.4) | M1, M2.1, M2.5, M2.6, M3.1, M3.6, M3.8, M3.11 |
+| `Listing` | A closing-bag offer: food, prices, discount, quantity, pickup window, status, automatic-pricing state | M2.1, M3.1, M3.2, M3.10 | M1, M2, M3 |
+| `Order` | The reservation of one unit, with a price snapshot, payment, refund, pickup, and reminder state | M2.1, M3.1, M3.11 (reminder flags) | M1, M2, M3.1, M3.2, M3.6, M3.7, M3.8, M3.11 |
+| `Notification` | An in-app message to one user, with a read flag | M2.1, M3.1, M3.7, M3.11; deleted by M3.12 after 90 days | M2.3 |
 
 Enumerations used by this packet:
 
@@ -1674,7 +1766,7 @@ Indexes support the main access paths:
 - `Notification(userId, createdAt)`;
 - `AuthSession(userId)` and `AuthSession(expiresAt)`.
 
-**Interfaces.** Modules access the data only through the typed client that Prisma generates from the schema (M4.3). The only hand-written SQL is the row lock `SELECT "id" FROM "Listing" WHERE "id" = … FOR UPDATE`, issued by `claimListing` and `recommendRescueRoute`.
+**Interfaces.** Modules access the data only through the typed client that Prisma generates from the schema (M4.3). The only hand-written SQL is two row locks: `SELECT "id" FROM "Listing" WHERE "id" = … FOR UPDATE`, issued by `claimListing` and `recommendRescueRoute`, and `SELECT "id" FROM "DiningHall" WHERE "id" = … FOR UPDATE`, issued by M3.10 when a listing is created.
 
 **Behavior.** Listings and orders follow the state machines below.
 
@@ -1718,7 +1810,7 @@ stateDiagram-v2
 | I-1 | 0 ≤ `quantityRemaining` ≤ `quantityTotal` | Application: conditional decrement (`quantityRemaining ≥ 1`); increments happen only when a hold expires or a rescue route is cancelled |
 | I-2 | `priceCents` = round(`originalPriceCents` × (100 − `discountRate`) / 100) | Application: M2.1 `createListing` and M3.2 |
 | I-3 | `pickupWindowStart` < `pickupWindowEnd`, and the start is in the future when the listing is created | Application: M2.1 |
-| I-4 | No two ACTIVE listings of the same food in the same dining hall with windows that have not ended | Application, checked at creation without a lock or database constraint. Two simultaneous submissions could both pass; the risk is accepted as low |
+| I-4 | No two ACTIVE listings of the same food in the same dining hall with windows that have not ended | Application (M3.10): the check and the insert run in one transaction after a lock on the dining hall's row, so simultaneous submissions are serialized (integration-tested). It is not a database constraint, because the condition depends on the current time |
 | I-5 | Every order is for exactly one unit, and a student has at most two open orders (PENDING_PAYMENT or RESERVED) per listing | Application, under the listing's row lock in `claimListing` |
 | I-6 | `pickupCode` is unique and is assigned exactly when payment is confirmed; an order that was never paid has none | Database (unique) and application (`confirmPayment`) |
 | I-7 | `paymentRef` is unique, in the format `wx_<UUID>` | Database (unique) and application |
@@ -1728,16 +1820,18 @@ stateDiagram-v2
 | I-11 | A staff member acts only within their `diningHallId`; a staff member with no dining hall cannot act | Application: every staff action filters by dining hall and returns early when it is null |
 | I-12 | `AuthSession.tokenHash` is unique; raw tokens are never stored | Database (unique) and application (M4.1) |
 
-**Personal data.** The table below classifies the personal data stored, for PIPL review (SRS §3.4).
+**Personal data.** The table below classifies the personal data stored and gives its retention schedule, for PIPL review (SRS §3.4). The retention periods are requirements in SRS v1.6 §3.4. The *Status* column separates the rules that are implemented from those that are only planned.
 
 *Table 30: Personal data stored.*
 
-| Entity | Personal data | Purpose | Retention at this baseline |
-|--------|---------------|---------|----------------------------|
-| `User` | Name, e-mail, password hash, role, assigned dining hall | Display, login and contact, authorization, staff scope | Indefinite; account deletion not implemented |
-| `AuthSession` | Token hash, expiry | Authentication | Deleted at logout or when found expired (7-day lifetime) |
-| `Order` | A student's reservations, prices paid, pickup codes, timestamps | Reservation and settlement | Indefinite (proposed: 1 year) |
-| `Notification` | Messages that may contain food names and pickup codes | Service messages | Indefinite (proposed: 90 days) |
+| Entity | Personal data | Purpose | Retention rule | Status | On account deletion |
+|--------|---------------|---------|----------------|--------|---------------------|
+| `User` | Name, e-mail, password hash, role, assigned dining hall | Display, login and contact, authorization, staff scope | Kept while the account exists | Implemented (there is no automatic expiry) | Deleted (planned) |
+| `AuthSession` | Token hash, expiry | Authentication | 7-day lifetime; deleted at logout, when found expired, and by every scheduler tick once expired | Implemented (M4.1, M3.12) | Deleted (cascade) |
+| `Order` | A student's reservations, prices paid, pickup codes, timestamps | Reservation, settlement, and refund records; impact records | 1 year, then anonymized: the link to the student is removed, while prices, statuses, and impact records are kept | Planned (release requirement) | Anonymized, not deleted, because settlement and impact records depend on it (planned) |
+| `Notification` | Messages that may contain food names and pickup codes | Service messages | Deleted 90 days after creation | Implemented (M3.12, every scheduler tick) | Deleted (cascade) |
+
+Order anonymization needs a data-model change, either a nullable `Order.studentId` with `SetNull` or a placeholder account. The choice is left open until the account-deletion feature is designed. The implemented rules are tested: expired sessions and notifications older than 90 days are deleted, and newer ones are kept (Table 10, `data-lifecycle`). The planned rules will need two more tests: an order older than one year loses its student link but keeps its prices and impact record; and deleting an account removes its sessions and notifications and anonymizes its orders.
 
 Chat messages, meal images, voice recordings, and transcripts are not persisted. Images and catalog files exist only in a temporary directory for the duration of one request.
 
@@ -1769,8 +1863,9 @@ A low-cost safety net would be database `CHECK` constraints for the purely struc
 erDiagram
     DiningHall ||--o{ RescueDispatch : sends
     RescueDestination ||--o{ RescueDispatch : receives
+    Listing |o--o{ RescueDispatch : "is routed by"
     Listing |o--o{ ListingEvent : "is audited by"
-    RescueDispatch ||..o{ ListingEvent : "linked through metadata dispatchId"
+    RescueDispatch ||..o{ ListingEvent : "audited through metadata dispatchId"
 
     RescueDestination {
         string id PK
@@ -1784,6 +1879,7 @@ erDiagram
         string id PK
         string diningHallId FK
         string destinationId FK
+        string listingId FK "null only for seeded dispatches"
         FoodCategory category
         datetime dispatchedAt
         float kgRedistributed "planned, then delivered"
@@ -1821,8 +1917,8 @@ erDiagram
 
 **Relations.**
 
-- A `RescueDispatch` has no listing column. Its link to the listing, and the number of units it took off sale, are recorded in the `RESCUE_ROUTE_CREATED` event and resolved through a JSON-path query (M3.4 `getDispatchLink`).
-- Dispatches created by the seed have no such event, and therefore no listing link.
+- A `RescueDispatch` references the listing it came from through the nullable foreign key `listingId`, which is set to null if the listing is deleted. The number of units it took off sale is recorded in its `RESCUE_ROUTE_CREATED` event, which M3.4 finds among the listing's events. Before version 1.3, the link existed only in that event's JSON metadata.
+- Dispatches created by the seed have neither a listing nor such an event.
 
 **Interfaces.** These entities are accessed through M3.4 (reads) and M2.1 (writes) only.
 
@@ -1844,9 +1940,9 @@ stateDiagram-v2
 
 **Constraints.**
 
-- At most one *live* (non-cancelled) dispatch exists per listing. This is enforced by the application, under the listing's row lock, and is not a database constraint.
+- At most one *live* (non-cancelled) dispatch exists per listing. This is enforced by the application, under the listing's row lock, by counting the dispatches with that `listingId`; it is not a database constraint.
 - A destination's capacity is accounted over a rolling 24-hour window, counting dispatches that are PLANNED or DISPATCHED.
-- None of these three tables is created by the committed migrations (D-1).
+- The three tables are created by migration `20261130120000_add_rescue_and_roadmap_tables` (D-1 resolved).
 
 ###### 3.3.5.2.3 Context Diagram
 
@@ -1854,13 +1950,13 @@ stateDiagram-v2
 
 ###### 3.3.5.2.4 Variability Mechanisms
 
-Destinations, their capacities, and their active flags are data. At this baseline they are maintained through the seed.
+Destinations, their capacities, and their active flags are data. Campus operations is their steward, in agreement with each partner, and the development team applies changes through the seed (Section 3.3.4).
 
 ###### 3.3.5.2.5 Architecture Background
 
 The event log was chosen over extra columns so that the full decision is preserved: the recommendation, the candidates, whether a fallback was used, the approval, and the delivery. Each step is a separate, immutable record, which is the auditability that REQ-FUNC-024 requires.
 
-Using the log as the only link between a dispatch and its listing is a trade-off. If the link is ever queried frequently, adding a nullable `listingId` foreign key to `RescueDispatch` would remove the JSON-path lookup without losing the audit trail.
+Until version 1.3, the log was the only link between a dispatch and its listing, so the database could not guarantee that the listing existed. Following review finding 16, version 1.3 added the nullable foreign key `listingId`: the database now enforces the link, the JSON-path lookup is gone, and the log remains the audit trail. The foreign key is nullable only because seeded dispatches have no listing.
 
 ###### 3.3.5.2.6 Related View Packets
 
@@ -1924,9 +2020,9 @@ erDiagram
 - Deleting an order deletes its impact records (cascade).
 - Deleting an emission factor sets the reference to null.
 
-**Interfaces.** These entities are accessed through M3.6 only. `syncImpactRecords` writes them and `getImpactReport` reads them.
+**Interfaces.** These entities are accessed through M3.6 only. `syncImpactRecords` writes them and `getImpactReport` reads them. The overview (M1.1) and the staff impact report (M1.6) both read `getImpactReport`, so they show the same figures and the same method version for the same dining hall.
 
-**Behavior.** Impact records are *derived data*: they can always be recomputed from `Order`, `Listing`, `Food`, and `EmissionFactor`. The sync upserts a record for each countable order and deletes the records of orders that no longer count, for example after a refund. At this baseline it runs only from the seed (D-5).
+**Behavior.** Impact records are *derived data*: they can always be recomputed from `Order`, `Listing`, `Food`, and `EmissionFactor`. The sync upserts a record for each countable order and deletes the records of orders that no longer count, for example after a refund. It runs right after each confirmed pickup (for that order), on every scheduler tick (for pickups that still have no record), and from the seed (D-5 resolved).
 
 **Constraints.**
 
@@ -1946,7 +2042,7 @@ erDiagram
 
 ###### 3.3.5.3.5 Architecture Background
 
-Derived records are persisted, rather than computed for each request, for two reasons. First, every figure keeps the assumptions and factor that produced it, so it can be audited. Second, introducing a new method does not silently rewrite historical figures. The cost of this choice is that records must be kept synchronized (D-5).
+Derived records are persisted, rather than computed for each request, for two reasons. First, every figure keeps the assumptions and factor that produced it, so it can be audited. Second, introducing a new method does not silently rewrite historical figures. The cost of this choice is that records must be kept synchronized, which the pickup action and the scheduler tick now do (D-5 resolved).
 
 ###### 3.3.5.3.6 Related View Packets
 
@@ -2009,7 +2105,7 @@ None of these entities has a runtime reader or writer at this baseline; only the
 **Constraints.**
 
 - No runtime feature may read or write these entities until a domain module owns them, and that ownership is documented in a revision of this SAD.
-- None of these tables is created by the committed migrations (D-1).
+- They are created by migration `20261130120000_add_rescue_and_roadmap_tables` (D-1 resolved).
 
 ###### 3.3.5.4.3 Context Diagram
 
@@ -2067,8 +2163,9 @@ There is no message broker and no push channel. Notifications are rows that the 
 - **Ollama location and models.** `OLLAMA_BASE_URL` can point C5 at another host, for example a GPU server. `OLLAMA_MODEL`, `OLLAMA_VISION_MODEL`, and `OLLAMA_ASR_MODEL` select the models. Changing a model requires the AI acceptance evaluation to be re-run (SRS §3.6).
 - **Python executable.** `PYTHON_PATH` selects the Python used for C6.
 - **Scheduler authentication.** `CRON_SECRET` must have the same value for C2 and C3.
+- **Scheduler target.** `APP_BASE_URL` tells C3 where C2 listens (default `http://localhost:3000`).
 - **Production mode.** `NODE_ENV=production` makes the session cookie `Secure` and disables the development-time caching of the Prisma client.
-- **Replication.** Running several instances of C2 is safe for every transaction (AA-5), but not yet for reminders (D-9). Running C3 on another host requires removing the hard-coded URL (D-11).
+- **Replication.** Running several instances of C2 is safe for every transaction and reminder (AA-5). C3 can run on another host by setting `APP_BASE_URL`.
 
 #### 3.4.5 View Packets
 
@@ -2124,7 +2221,7 @@ flowchart LR
 | C2.1 | Page renderer | React Server Components | Renders pages from live data; runs lazy settlement | One execution per request |
 | C2.2 | Server action handlers | Next.js Server Actions | Execute mutations; revalidate or redirect | One execution per request |
 | C2.3 | Route handlers | Next.js Route Handlers | The assistant, image-matching, voice-listing, and scheduler endpoints | One execution per request |
-| C3 | Scheduler | Node.js process (`node cron.js`), launched with C2 by `concurrently` | Sends the periodic trigger | Long-running; stateless |
+| C3 | Scheduler | Node.js process (`node cron.js`), launched with C2 by `concurrently` | Sends the periodic trigger; never starts a tick while the previous one is pending | Long-running; remembers only whether a tick is pending |
 | C4 | PostgreSQL | PostgreSQL 16 in a Docker container | Stores all persistent data; the shared integration point for all components | Long-running; all persistent state (Docker volume `postgres_data`) |
 | C5 | Ollama | Local model server; HTTP port 11434 | Hosts the chat model (default `qwen2:7b`), the vision model (`qwen2.5vl:3b`), and the speech-recognition model (`frozenlab/qwen3-asr:0.6b`) | Long-running. Keeps models loaded in memory; the vision model is kept alive for 10 minutes after use |
 | C6 | Meal classifier | Short-lived `python3` process, one per image request | Resizes the image, queries the vision model, prints the catalog ID | Lives for one request; stateless |
@@ -2136,18 +2233,18 @@ flowchart LR
 | K1 | Page request | HTTP GET; returns HTML and the React Server Components payload | C1 to C2.1 | Synchronous | Session cookie; optional on public pages | Browser default | Next.js error page |
 | K2 | Server action call | HTTP POST with form data, identified by a framework action ID; the response revalidates pages or redirects | C1 to C2.2 | Synchronous | Session cookie, checked by each action | Browser default | The action returns without effect, or redirects (for example to `/login`) |
 | K3 | API call | HTTP POST: JSON for chat, multipart for image and WAV uploads | C1 to C2.3 | Synchronous | Session cookie and role | None on the client side | A JSON `error` with an HTTP status; the interface shows the message |
-| K4 | Database connection | PostgreSQL protocol over TCP 5432, through Prisma Client and a `node-postgres` pool; supports transactions and row locks | C2 to C4 | Synchronous | Credentials in `DATABASE_URL` | Driver defaults | The error propagates and the request fails |
-| K5 | Inference call | HTTP POST to `/api/chat`, non-streaming JSON with tools, a format schema, or base64 images and audio | C2.3 and C6 to C5 | Synchronous | None (local service) | Chat: none (D-7). Voice: 120 s and 90 s. Image: 180 s | Mapped to HTTP 503 for the client |
-| K6 | Process invocation | `execFile(python, [script, image, "--catalog", file, "--id-only"])`; standard output carries the ID; exit code; the child inherits the environment | C2.3 to C6 | Synchronous | Operating-system process | 180 s | Mapped to HTTP 503; the temporary directory is always removed |
-| K7 | Periodic trigger | HTTP GET `/api/notifications` with the `x-cron-secret` header, every 60 s (`setInterval`) | C3 to C2.3 | Asynchronous with respect to users | Shared secret | None | Logs a warning and tries again on the next tick |
+| K4 | Database connection | PostgreSQL protocol over TCP 5432, unencrypted, through Prisma Client and a `node-postgres` pool; supports transactions and row locks | C2 to C4 | Synchronous | Credentials in `DATABASE_URL`; the port is published on the loopback interface only by default (`POSTGRES_BIND_ADDRESS`) | Driver defaults | The error propagates and the request fails |
+| K5 | Inference call | HTTP POST to `/api/chat`, non-streaming JSON with tools, a format schema, or base64 images and audio. The prompts contain personal data | C2.3 and C6 to C5 | Synchronous | None: Ollama has no authentication, so C5 stays on the loopback interface, or a remote host is reached as Section 3.5.4 requires | 55 s per request (chat rounds share it, and so do the two voice calls); image model call 45 s | Mapped to HTTP 503 with a fallback message |
+| K6 | Process invocation | `execFile(python, [script, image, "--catalog", file, "--id-only", "--timeout", "45"])`; standard output carries the ID; exit code; the child inherits the environment | C2.3 to C6 | Synchronous | Operating-system process | 55 s (the process is killed); a client disconnect also kills it | Mapped to HTTP 503; the temporary directory is always removed |
+| K7 | Periodic trigger | HTTP POST `/api/scheduler/tick` to `APP_BASE_URL` with the `x-cron-secret` header, every 60 s (`setInterval`) | C3 to C2.3 | Asynchronous with respect to users | Shared secret, compared in constant time | 5 minutes (C3 stops waiting) | Logs the HTTP status or a warning and tries again on the next tick; a tick is skipped while the previous one is pending |
 
 **Relations.** Connector roles are attached to component ports as listed in the "Initiator and target" column. Only C2 holds connections to C4. The Prisma command-line tools (M6) also connect to C4, but only during setup.
 
 **Interfaces.** The externally visible ports are:
 
 - C2: HTTP on port 3000 (pages, server actions, and `/api/*`; see Tables 20 and 21).
-- C4: TCP on port 5432.
-- C5: HTTP on port 11434, endpoint `/api/chat`.
+- C4: TCP on port 5432, published on 127.0.0.1 by default.
+- C5: HTTP on port 11434, endpoint `/api/chat`, on 127.0.0.1 by default (Ollama's `OLLAMA_HOST`).
 - C6: its command-line arguments, standard output, exit code, and two temporary files.
 
 **Behavior.**
@@ -2161,6 +2258,7 @@ flowchart LR
 - Output from C5 and C6 is also treated as untrusted and validated before use. Catalog IDs must belong to the catalog that was sent; numbers must be within range; dates must be in the future. Chat answers are only displayed and never acted upon.
 - C3 authenticates to C2 with the shared secret.
 - No component other than C2 accesses C4 at runtime.
+- C4 and C5 accept connections without TLS, and C5 without authentication. Both must therefore stay on the loopback interface, or be reached only as Section 3.5.4 requires.
 
 ###### 3.4.5.1.3 Context Diagram
 
@@ -2210,19 +2308,20 @@ sequenceDiagram
     A-->>B: redirect to /pay/[ref]
     B->>P: GET /pay/[ref]
     P->>L: settleUnavailableOrders
-    P->>DB: load the order by paymentRef
+    P->>DB: load the caller's own order by paymentRef, otherwise 404
     P-->>B: order summary, total with fees, simulated QR code
     S->>B: Click Scan and Pay
     B->>A: confirmPayment with ref
-    A->>DB: conditional update to RESERVED with paidAt and pickupCode
+    A->>DB: BEGIN, then conditional update to RESERVED with paidAt and pickupCode
     Note over A,DB: matches only a PENDING_PAYMENT order of the caller, created less than 10 min ago, on a listing that is still open
     alt one row updated
         A->>DB: notifications to the student and to the listing creator
         opt pickup window already open
-            A->>DB: open-now reminder and set reminderOpenSent
+            A->>DB: claim reminderOpenSent, then the open-now reminder
         end
+        A->>DB: COMMIT
     else no row updated
-        A->>A: no effect, so a repeated payment is idempotent
+        A->>DB: COMMIT with no effect, so a repeated payment is idempotent
     end
     A-->>B: revalidate, and the page shows the pickup code
 ```
@@ -2245,10 +2344,12 @@ sequenceDiagram
     A->>L: settleUnavailableOrders
     A->>DB: find the order with this id and code, RESERVED, in the staff dining hall, window open
     alt order found
-        A->>DB: conditional update from RESERVED to PICKED_UP with pickedUpAt
+        A->>DB: BEGIN, then conditional update from RESERVED to PICKED_UP with pickedUpAt
         opt exactly one row updated
             A->>DB: pickup confirmation notification to the student
         end
+        A->>DB: COMMIT
+        A->>DB: impact record of the order (M3.6)
     else not found
         A->>A: no effect and no message
     end
@@ -2259,7 +2360,7 @@ sequenceDiagram
 
 ###### 3.4.5.2.2 Element Catalog
 
-**Elements.** C1, C2.1, C2.2, and C4. The modules involved are M2.1, M3.1, M3.7, and M4.1.
+**Elements.** C1, C2.1, C2.2, and C4. The modules involved are M2.1, M3.1, M3.6, M3.7, M3.9, M3.10, M3.11, and M4.1.
 
 **Relations.** As shown in Figures 13 and 14.
 
@@ -2271,9 +2372,9 @@ sequenceDiagram
 
 - `withdrawListing` marks an ACTIVE or SOLD_OUT listing of the staff member's dining hall as WITHDRAWN, if its window has not ended, and then runs settlement.
 - Settlement cancels the listing's open orders. Paid orders are refunded in full: meal price plus the platform fee and the service fee, ¥0.25 each.
-- For each paid order, settlement notifies the student and every staff member of the dining hall. It sends these notifications only *after* the order's conditional transition has succeeded, so no notification is ever sent for a transition that did not happen.
+- For each paid order, settlement notifies the student and every staff member of the dining hall. It writes these notifications in the same transaction as the order's conditional transition, so a notification exists exactly when its transition happened.
 
-*Notification delivery.* Except for the sold-out notice, which is written inside the reservation transaction, notifications are created after the transition has been committed. A crash between the two steps loses the notification but never duplicates the transition; delivery is therefore at-most-once.
+*Notification delivery.* Every notification is written in the same database transaction as the state change that causes it: the reservation's sold-out notice, the payment confirmations and the open-now reminder, the pickup confirmation, the settlement notices, and the timed reminders, which first claim their flag with a conditional update (M3.11). A crash rolls back both writes, and a repeated or overlapping request cannot repeat them. Because notifications are rows in the same database, this gives exactly-once delivery without a separate outbox. Before version 1.3, delivery was at-most-once, and timed reminders could be duplicated (D-9).
 
 *Consistency mechanisms.* The table below gives the concurrency-control mechanism of every state transition in the system, including the transitions of packets 3.4-C and 3.4-E.
 
@@ -2282,17 +2383,19 @@ sequenceDiagram
 | Transition | Entry point | Mechanism | Guarantee |
 |------------|-------------|-----------|-----------|
 | Reserve one unit | M2.1 `claimListing` | Interactive transaction; `SELECT … FOR UPDATE` on the listing; conditional decrement (`quantityRemaining ≥ 1`, status ACTIVE) | No overbooking; the open-order limit is counted under the lock (QAS-1) |
-| Confirm payment | M2.1 `confirmPayment` | A single conditional update: owner, PENDING_PAYMENT, created less than 10 minutes ago, listing still open | Exactly one transition; late payment rejected (QAS-2) |
-| Confirm pickup | M2.1 `confirmPickup` | Conditional update: RESERVED, matching code, window open | At most one pickup and one notification |
+| Confirm payment | M2.1 `confirmPayment` | Transaction: conditional update (owner, PENDING_PAYMENT, created less than 10 minutes ago, listing still open), then the notifications and the claimed open-now reminder | Exactly one transition, with its notifications; late payment rejected (QAS-2) |
+| Confirm pickup | M2.1 `confirmPickup` | Transaction: conditional update (RESERVED, matching code, window open) and the student's notification | At most one pickup, with exactly one notification |
 | Withdraw listing | M2.1 `withdrawListing` | Conditional update: own dining hall, ACTIVE or SOLD_OUT, window open; then settlement | Listings that are expired or already withdrawn cannot be withdrawn |
 | Expire listings | M3.1 | Conditional bulk update: ACTIVE or SOLD_OUT, window ended | Idempotent |
-| Settle an order | M3.1 | One transaction per order; conditional update on the order's previous status (and on its creation time, for holds); stock released in the same transaction | Each order settled at most once; stock released exactly once (QAS-2) |
+| Settle an order | M3.1 | One transaction per order; conditional update on the order's previous status (and on its creation time, for holds); stock released and the notifications of paid orders written in the same transaction | Each order settled at most once; stock released exactly once; one set of notifications per settled order (QAS-2) |
 | Automatic markdown | M3.2 | Conditional update on `discountRate`, `priceCents`, and `lastAutoPriceReviewAt`, as well as status, stock, and window | No double markdown; a newer state is never overwritten (QAS-8) |
 | Create rescue route | M2.1 `recommendRescueRoute` | Interactive transaction; `SELECT … FOR UPDATE` on the listing; open-dispatch check under the lock | At most one live dispatch per listing; no race with reservations |
 | Approve, complete, or cancel a route | M2.1 | Transaction; conditional update on the dispatch's current status | Each transition applied once; units restored once |
 | Write impact records | M3.6 | Upsert on the unique pair (`orderId`, `methodVersion`) | Running it again never double-counts |
-| Send reminders | M2.7 | Check-then-act: read the flag, create the notification, set the flag | Not guaranteed when ticks overlap (D-9) |
-| Create listing | M2.1 `createListing` | Check-then-insert: duplicate check without a lock | A duplicate active listing is possible if two forms are submitted simultaneously (I-4) |
+| Send reminders | M3.11, called by M2.7 (and by M2.1 for the open-now reminder) | Transaction: conditional update of the flag from `false` to `true`, then the notification only if one row changed | Each reminder exactly once, also with overlapping ticks or a crash (D-9 resolved) |
+| Create listing | M2.1 `createListing`, through M3.10 | Transaction: `SELECT … FOR UPDATE` on the dining hall's row, duplicate check, insert | At most one active listing of a food per hall, also for simultaneous submissions (I-4) |
+| Mark a notification as read | M2.3, through M3.7 | Conditional update on `id` and the caller's `userId` | Changes only the caller's own notification (D-3 resolved) |
+| Delete expired personal data | M3.12, called by M2.7 | Bulk deletes by expiry and age | Idempotent: running it again deletes nothing more |
 
 **Constraints.**
 
@@ -2330,20 +2433,26 @@ sequenceDiagram
     participant R as Scheduler API M2.7
     participant L as Order lifecycle M3.1
     participant P as Pricing policy M3.2
+    participant M as Reminders M3.11
+    participant I as Impact sync M3.6
+    participant T as Retention M3.12
     participant DB as PostgreSQL
-    loop every 60 s
-        C->>R: GET /api/notifications with x-cron-secret
+    loop every 60 s, skipped while the previous tick is pending
+        C->>R: POST /api/scheduler/tick with x-cron-secret
         alt secret missing or wrong
             R-->>C: 401 Unauthorized, logged by the scheduler
         else secret valid
             R->>L: settleUnavailableOrders
-            L->>DB: expire listings, settle holds, refund, release stock, notify
+            L->>DB: expire listings, settle holds, refund, release stock, notify in the same transactions
             R->>P: adjustAutomaticListingPrices
             P->>DB: review due opted-in listings and apply conditional markdowns
-            R->>DB: opening-soon reminders for windows opening within 10 min
-            R->>DB: already-open reminders
-            R->>DB: closing-soon reminders for windows closing within 30 min
-            R-->>C: 200 with counts of reviews, markdowns and reminders
+            R->>M: sendDueReminders
+            M->>DB: opening-soon, already-open and closing-soon reminders, each claimed and written in one transaction
+            R->>I: syncImpactRecords for pickups that have no record
+            I->>DB: upsert impact records
+            R->>T: purgeExpiredPersonalData
+            T->>DB: delete expired sessions and notifications older than 90 days
+            R-->>C: 200 with counts of reviews, markdowns, reminders, records and deletions
         end
     end
 ```
@@ -2352,11 +2461,11 @@ sequenceDiagram
 
 ###### 3.4.5.3.2 Element Catalog
 
-**Elements.** C3, C2.3 (M2.7), M3.1, M3.2, and C4.
+**Elements.** C3, C2.3 (M2.7), M3.1, M3.2, M3.6, M3.11, M3.12, and C4.
 
 **Relations.** C3 is attached to C2.3 by connector K7.
 
-**Interfaces.** `GET /api/notifications` (Table 21).
+**Interfaces.** `POST /api/scheduler/tick` (Table 21).
 
 **Behavior.** The order of the steps in a tick matters.
 
@@ -2372,18 +2481,20 @@ sequenceDiagram
    - **Late rule:** at most 15 minutes remain, at least 20% of the stock remains, sell-through is below 80%, and demand is weak.
 
    Every review stores a reason, whether or not the price changed.
-3. **Reminders.** Three sweeps select RESERVED orders whose relevant flag is still false:
+3. **Reminders.** Three sweeps of M3.11 select RESERVED orders whose relevant flag is still false:
    - windows opening within the next 10 minutes;
    - windows that are already open, which receive the "open now" reminder;
    - windows closing within the next 30 minutes.
 
-   Each sweep creates the notification and then sets the flag.
+   For each order, the sweep sets the flag with a conditional update and writes the notification in the same transaction, only if the update changed one row. A reminder is therefore sent exactly once, even when ticks overlap or a tick stops halfway.
+4. **Impact records** are added for picked-up orders that have none yet. Normally there are none, because `confirmPickup` records each pickup at once; this step covers a pickup whose own sync failed.
+5. **Retention** deletes expired sessions and notifications older than 90 days (Table 30).
 
 **Constraints.**
 
-- The interval is a fixed 60 seconds (`setInterval`), and ticks are not serialized.
+- The interval is a fixed 60 seconds (`setInterval`). C3 skips a tick while the previous request is pending, and stops waiting for a request after 5 minutes. Ticks that overlap anyway, for example from two scheduler processes, are safe, because every step is idempotent.
 - The first tick fires 60 seconds after the scheduler starts.
-- The server must be reachable at `http://localhost:3000` (D-11).
+- The server must be reachable at `APP_BASE_URL` (default `http://localhost:3000`).
 - While the development server is compiling, ticks fail and are logged as warnings. This is harmless, because the next tick repeats the work.
 
 ###### 3.4.5.3.3 Context Diagram
@@ -2392,7 +2503,7 @@ See Figure 12. This packet uses connectors K7 and K4.
 
 ###### 3.4.5.3.4 Variability Mechanisms
 
-- `CRON_SECRET`.
+- `CRON_SECRET` and `APP_BASE_URL`.
 - The interval, which is a constant in `cron.js`.
 - The pricing and reminder thresholds (Appendix A.2).
 
@@ -2424,7 +2535,7 @@ sequenceDiagram
     R->>R: getCurrentUser, otherwise 401
     R->>R: keep the last 12 messages, validate roles and lengths
     R->>DB: dining-hall name for staff users
-    R->>O: runChatWithTools with system prompt, messages and 4 tools
+    R->>O: runChatWithTools with system prompt, messages, 4 tools and a 55 s budget
     loop at most 5 rounds, ends when the model answers
         O->>M: POST /api/chat, non-streaming, with tools
         alt model requests tool calls
@@ -2437,7 +2548,7 @@ sequenceDiagram
         end
     end
     O-->>R: reply text
-    R-->>W: 200 with the reply, or 503 when Ollama is unreachable
+    R-->>W: 200 with the reply, or 503 when Ollama is unreachable or the budget runs out
     W-->>U: Shows the answer or the fallback message
 ```
 
@@ -2459,7 +2570,7 @@ sequenceDiagram
     R->>R: session and SUPERVISOR role, size, MIME type, file signature
     R->>DB: load the Food catalog with id, name and description
     R->>FS: create a directory, write the image and catalog.json
-    R->>Py: execFile classify_meal.py with the id-only flag and a 180 s timeout
+    R->>Py: execFile classify_meal.py with --id-only and --timeout 45, killed after 55 s
     Py->>Py: validate catalog and image, resize to at most 1024 px JPEG
     Py->>M: POST /api/chat with JSON schema, temperature 0 and the image
     M-->>Py: food_id or null
@@ -2487,10 +2598,10 @@ sequenceDiagram
     V->>V: capture with MediaRecorder, decode and resample to 16 kHz mono 16-bit WAV
     V->>R: POST multipart audio
     R->>R: session and SUPERVISOR role, size, MIME type, WAV header, 60 s maximum
-    R->>ASR: POST /api/chat with base64 audio and a 120 s timeout
+    R->>ASR: POST /api/chat with base64 audio, within the 55 s budget shared with extraction
     ASR-->>R: transcript
     R->>DB: load Food catalog ids and names
-    R->>LLM: POST /api/chat with JSON schema, temperature 0, catalog, server time and the transcript marked as untrusted, 90 s timeout
+    R->>LLM: POST /api/chat with JSON schema, temperature 0, catalog, server time and the transcript marked as untrusted, within the remaining budget
     LLM-->>R: candidate fields, each a value or null
     R->>R: keep only catalog ids, positive whole quantities, valid prices, discounts 0 to 100, future ISO times
     R-->>V: 200 with transcript, fields and foodName
@@ -2518,15 +2629,17 @@ sequenceDiagram
 | Input limits | Last 12 messages, each at most 2000 characters | At most 10 MiB; JPEG, PNG, WebP, or GIF; file signature checked | WAV, mono, 16 kHz, 16-bit; at most 60 s and 16 MiB |
 | Model | `OLLAMA_MODEL` | `OLLAMA_VISION_MODEL` | `OLLAMA_ASR_MODEL`, then `OLLAMA_MODEL` |
 | Output constraint | Only 4 read-only tools; at most 5 rounds | JSON schema with a single field, `food_id` (a string or null); temperature 0; at most 16 tokens | JSON schema of 6 nullable fields; temperature 0 |
+| Time limit | 55 s for all rounds; cancelled when the client disconnects | Model call 45 s; the process is killed at 55 s or when the client disconnects | 55 s shared by transcription and extraction; cancelled when the client disconnects |
 | Server-side validation | Allergen names in tool arguments are validated; tool results are scoped to the caller; pickup codes are returned only for RESERVED orders | The ID must belong to the catalog that was sent, checked both in Python and in the route | Catalog ID membership; integer ranges; times must be in the future |
 | Prompt-injection posture | System-prompt rules; tools cannot write; data is scoped to the caller | The prompt says to ignore any text in the image | The prompt says the transcript is untrusted data, not instructions |
 | Persistence | None (the conversation is kept in the browser) | Temporary files deleted on every path | None (audio and transcript are kept only in memory) |
-| On failure | HTTP 503 or 500; the interface says Ollama must be running | HTTP 503, 422, or 502; manual selection remains available | HTTP 503 or 422; the manual form remains available |
+| On failure | HTTP 503 (also when the time limit is reached) or 500; the interface says Ollama must be running | HTTP 503, 422, or 502; manual selection remains available | HTTP 503 or 422; the manual form remains available |
 
 **Constraints.**
 
 - AI output never writes to the database.
 - Publication is always a separate, explicit action by staff.
+- Every AI request ends within 60 s, with an answer or a fallback (REQ-NFR-02, REQ-NFR-03, REQ-NFR-09). The client components also stop waiting after 65 s, which guards against a request that never returns.
 - The models require a host with at least 16 GB of RAM (REQ-NFR-07).
 
 ###### 3.4.5.4.3 Context Diagram
@@ -2540,6 +2653,8 @@ The model and base-URL variables (Appendix A.1). Changing any model requires the
 ###### 3.4.5.4.5 Architecture Background
 
 See AA-8. Constraining output with a schema and validating it against the catalog turns probabilistic model output into an input that can be checked deterministically. A model that hallucinates can at worst produce "no match" or a wrong suggestion, which the staff member sees and corrects.
+
+The 55 s budget is shorter than the time that a CPU-only host may need to load the vision model. The first image after the model is loaded can therefore time out; staff then select the food manually or try again, because the model stays loaded for 10 minutes. The requirements accept this: they bound the waiting time, not the success rate of the first request.
 
 ###### 3.4.5.4.6 Related View Packets
 
@@ -2569,7 +2684,7 @@ sequenceDiagram
     A->>RD: loadRescueDestinations
     A->>RR: buildRescueRouteInput and evaluateRescueRoute
     alt recommendation or fallback exists
-        A->>DB: create RescueDispatch, PLANNED if approval is required, otherwise DISPATCHED
+        A->>DB: create RescueDispatch with listingId, PLANNED if approval is required, otherwise DISPATCHED
         opt listing still on sale
             A->>DB: take the unclaimed units off sale and set the listing SOLD_OUT
         end
@@ -2608,11 +2723,13 @@ sequenceDiagram
 
 The dashboard preview and the action evaluate the same pure function. The action re-evaluates it under the lock, so a route is never created from a stale preview.
 
+*Handoff to rescue partners.* Rescue partners (Section 1.4) have no access to the system. When a dispatch becomes DISPATCHED, a staff member arranges the handoff with the partner outside the system: by phone or message, within the partner's receiving hours, and leaving at least the minimum handoff time above (45 minutes for a pantry or shelter, 20 for the staff kitchen). Allergen-flagged food is never routed to a pantry or shelter. When the partner confirms receipt, the staff member records the delivered weight with `completeRescueRoute`; if the partner cannot take the food, the staff member cancels the dispatch, and the units return to sale while the window is open. Each partner's capacity and active flag are agreed with campus operations, which is their steward (Section 3.3.4).
+
 **Constraints.**
 
 - There is at most one live dispatch per listing.
 - There is no separate approver role at this baseline: the staff member who plans a route may also approve it, and the approver is recorded (SRS §4.3).
-- The three rescue tables require a migration (D-1).
+- The three rescue tables are created by the committed migrations (D-1 resolved).
 
 ###### 3.4.5.5.3 Context Diagram
 
@@ -2654,15 +2771,37 @@ Together, the two packets cover every environment in which SecondHelping softwar
 
 #### 3.5.3 Architecture Background
 
-A local deployment on a single host is the only supported environment in this phase (SRS §2.5 and §3.1.2). The host runs the web application and the scheduler natively, PostgreSQL in Docker, and Ollama as a native service. A production deployment is outside the scope of this phase. The prerequisites for one are listed in Section 3.5.5.1.5.
+A local deployment on a single host is the only supported environment in this phase (SRS §2.5 and §3.1.2). The host runs the web application and the scheduler natively, PostgreSQL in Docker, and Ollama as a native service. The same host layout is used in two deployment profiles, which differ in who can reach the host and what data it holds: developer-local and course demonstration (Section 3.5.4). A shared production deployment is outside the scope of this phase; its prerequisites are listed in Section 3.5.5.1.5.
 
 #### 3.5.4 Variability Mechanisms
 
-- **Host ports.** `POSTGRES_PORT` changes the host port of the database. `DATABASE_URL` must match it.
-- **Ollama location.** `OLLAMA_BASE_URL` moves the Ollama service to another host, for example one with a GPU.
+- **Host ports.** `POSTGRES_PORT` changes the host port of the database, and `DATABASE_URL` must match it. `POSTGRES_BIND_ADDRESS` (default `127.0.0.1`) chooses the interface on which that port is published.
+- **Ollama location.** `OLLAMA_BASE_URL` moves the Ollama service to another host, for example one with a GPU, under the rules for a remote Ollama host below.
+- **Scheduler target.** `APP_BASE_URL` tells the scheduler where the application listens.
 - **Execution mode.** `pnpm dev` runs development mode, with hot reload. `pnpm build` followed by `pnpm start` runs production mode.
 
 All parameters are listed in Appendix A.1.
+
+**Deployment profiles.** Each deployment follows one of three profiles. The deployment diagram (Figure 20) is the same for all of them; the profiles add the network and operating rules.
+
+- **P1 Developer-local.** One developer's machine, with demonstration data only.
+  - *Network.* Everything listens on the loopback interface: PostgreSQL (`POSTGRES_BIND_ADDRESS=127.0.0.1`, the default), Ollama (its default `OLLAMA_HOST=127.0.0.1`), and the application, which is opened at `http://localhost:3000`. `next dev` and `next start` listen on all interfaces by default, so on an untrusted network the host firewall must block port 3000, or the server must be started with `-H 127.0.0.1`.
+  - *Data and secrets.* The seed may be run. `.env` holds the secrets and is never committed.
+- **P2 Course demonstration.** One host on a controlled network, such as a classroom or lab LAN, reached by the presenters' and reviewers' devices.
+  - *Network.* Only port 3000 is reachable from the network. The host firewall allows inbound TCP 3000 from the local subnet and blocks every other inbound port, while PostgreSQL (5432) and Ollama (11434) stay on loopback.
+  - *TLS.* Plain HTTP is accepted, because the profile holds no real personal data or credentials; the session cookie is then not `Secure`.
+  - *Data.* Seeded demonstration records and the demonstration accounts only, with no real student data.
+  - *Secrets.* `.env` is readable only by the account that runs the application (mode 600), with a random `CRON_SECRET` of at least 32 bytes and a non-default `POSTGRES_PASSWORD`.
+  - *Backups.* None, because the seed recreates the data.
+  - *Supervision.* An operator watches the terminal that runs `pnpm start`.
+- **P3 Shared campus deployment.** A server used with real accounts. It is outside the scope of this phase (SRS §1.2 and §2.5). Section 3.5.5.1.5 lists the prerequisites it must meet.
+
+**Remote Ollama host.** In any profile, `OLLAMA_BASE_URL` may place C5 on another host, for example a GPU server. Ollama has no authentication, and the prompts contain personal data: users' questions and order details in chat, and staff voice recordings. The connection must therefore stay inside the campus and be protected in one of two ways:
+
+- both hosts are on a private network or VPN that only they can reach; or
+- C5 sits behind a reverse proxy that terminates TLS (`OLLAMA_BASE_URL` then starts with `https://`) and accepts connections only from C2's address.
+
+C2 cannot send credentials to Ollama yet, so a proxy that requires a token would first need an authentication header in M4.4, M2.6, and M4.5. Port 11434 must never be reachable from outside these paths. CON-5 still applies: the remote host must be a campus machine, never an external AI service.
 
 #### 3.5.5 View Packets
 
@@ -2683,14 +2822,14 @@ flowchart TB
         py["C6 Python 3.10 or later with Pillow<br/>app/scripts/classify_meal.py"]
         tmp[("Operating-system temporary directory")]
         subgraph N3["N3 Docker Engine"]
-            pg[("C4 container local_postgres<br/>postgres:16-alpine, port 5432<br/>volume postgres_data")]
+            pg[("C4 container local_postgres<br/>postgres:16-alpine, published on 127.0.0.1:5432<br/>volume postgres_data")]
         end
-        subgraph N4["N4 Ollama service, port 11434"]
+        subgraph N4["N4 Ollama service, 127.0.0.1:11434"]
             ol["C5 models qwen2:7b, qwen2.5vl:3b<br/>and frozenlab/qwen3-asr:0.6b"]
         end
     end
-    br -->|HTTP port 3000| next
-    cron -->|HTTP localhost port 3000| next
+    br -->|HTTP port 3000, the only port open to the network in P2| next
+    cron -->|HTTP POST to APP_BASE_URL| next
     next -->|TCP port 5432| pg
     next -->|HTTP port 11434| ol
     next -->|spawns per image| py
@@ -2710,9 +2849,9 @@ flowchart TB
 | Node | Platform and resources | Software that must be installed | Components hosted | Ports |
 |------|------------------------|--------------------------------|-------------------|-------|
 | N1 Client device | Any operating system with a current Chrome, Edge, Firefox, or Safari (REQ-NFR-06) | None | C1 | None |
-| N2 Application host | macOS, Linux, or Windows. Reference: at least 16 GB of RAM (REQ-NFR-07). Inference on CPU only is supported, without latency guarantees | Node.js 20 or later (CI uses 22), pnpm 12.5.1, Python 3.10 or later with Pillow, Docker Engine, Ollama | C2, C3, C6 | 3000 (HTTP) |
-| N3 Database container `local_postgres` | Image `postgres:16-alpine`; restart policy `unless-stopped`; health check `pg_isready` every 10 s; environment from `.env`; `init-scripts/` mounted read-only (currently empty); bridge network `local_net` | Docker Engine on N2 | C4 | 5432, mapped from `POSTGRES_PORT` |
-| N4 Ollama service | Native service on N2 by default, or a remote host | The three models, pulled with `ollama pull` | C5 | 11434 |
+| N2 Application host | macOS, Linux, or Windows. Reference: at least 16 GB of RAM (REQ-NFR-07). Inference on CPU only is supported, without latency guarantees | Node.js 20 or later (CI uses 22), pnpm 12.5.1, Python 3.10 or later with the packages of `requirements.txt` (Pillow), Docker Engine, Ollama | C2, C3, C6 | 3000 (HTTP); in profile P2, the only port reachable from the network |
+| N3 Database container `local_postgres` | Image `postgres:16-alpine`; restart policy `unless-stopped`; health check `pg_isready` every 10 s; environment from `.env`; `init-scripts/` mounted read-only (currently empty); bridge network `local_net` | Docker Engine on N2 | C4 | 5432, published on `POSTGRES_BIND_ADDRESS`:`POSTGRES_PORT` (default `127.0.0.1:5432`) |
+| N4 Ollama service | Native service on N2 by default, or a remote host under the rules of Section 3.5.4 | The three models, pulled with `ollama pull` | C5 | 11434 on 127.0.0.1 (Ollama's default) |
 
 **Relations.**
 
@@ -2722,12 +2861,12 @@ flowchart TB
 |------------------|--------------|-------|
 | C1 Web client and the client components (M1.8) | N1 | Server-rendered by C2, then hydrated in the browser |
 | C2 Next.js server: M1 server parts, M2, M3, M4.1 to M4.4 | N2 | One process |
-| C3 Scheduler (M5) | N2 | Must be co-located with C2 (D-11) |
+| C3 Scheduler (M5) | N2 | Usually co-located with C2; `APP_BASE_URL` allows another host |
 | C6 Meal classifier (M4.5) | N2 | Needs Python and Pillow on the same host as C2 |
 | C4 PostgreSQL | N3 (on N2) | Data persists in the named volume `postgres_data` |
 | C5 Ollama | N4 (on N2 by default) | Located by `OLLAMA_BASE_URL` |
 | Build artifacts: `.next/` (`pnpm build`) and `app/generated/prisma/` (`pnpm db:generate`) | File system of N2 | Not version-controlled |
-| `.env` (secrets and configuration) | File system of N2 | Ignored by Git; created from `.env.example` |
+| `.env` (secrets and configuration) | File system of N2 | Ignored by Git; created from `.env.example`; readable only by the account that runs the application |
 
 **Interfaces.** The configuration parameters are listed in Appendix A.1. The network paths are those of Figure 20.
 
@@ -2736,19 +2875,20 @@ flowchart TB
 1. `pnpm install`.
 2. Create `.env` from `.env.example`, and set `DATABASE_URL` and a random `CRON_SECRET`.
 3. `docker compose up -d` starts N3.
-4. `pnpm db:migrate`, then `pnpm db:generate`, apply the committed migrations and generate the client. **At this baseline, the migrations do not create 13 of the tables (D-1).**
+4. `pnpm db:migrate`, then `pnpm db:generate`, apply the committed migrations, which create every table of the schema, and generate the client. A local database that already has the rescue tables, for example one built with `prisma db push`, must first be recreated (README).
 5. `pnpm db:seed` loads the demonstration data. This step is destructive.
 6. `ollama pull` each of the three models, and make sure `ollama serve` is running.
-7. Install Python 3.10 or later and Pillow. The README does not mention this step (D-10).
+7. Install Python 3.10 or later and the packages of `requirements.txt` (Pillow).
 8. `pnpm dev`, or `pnpm build` followed by `pnpm start`, starts C2 and C3 together.
 
 `docker compose down` stops the database but keeps its volume.
 
 **Constraints.**
 
-- C3 calls `http://localhost:3000`, so C2 must listen on port 3000 of the same host (D-11).
-- The Docker Compose file publishes port 5432 on all of the host's network interfaces. On any machine reachable from a network, it should be bound to `127.0.0.1`.
+- C3 calls `APP_BASE_URL`, which must match where C2 listens.
+- The Docker Compose file publishes port 5432 on `127.0.0.1` only, unless `POSTGRES_BIND_ADDRESS` says otherwise. It may be changed only behind a firewall that admits C2 alone.
 - The session cookie is marked `Secure` only when `NODE_ENV=production`. A production deployment therefore needs HTTPS.
+- The network rules of each profile, and those for a remote Ollama host, are given in Section 3.5.4.
 
 ###### 3.5.5.1.3 Context Diagram
 
@@ -2762,16 +2902,16 @@ See Section 3.5.4 and Appendix A.1.
 
 Only PostgreSQL is containerized. The application runs natively, which gives fast hot reload during development, and Ollama runs natively so that it can use the host's GPU or Apple Metal acceleration. This keeps the development setup simple, at the cost of more manual installation steps.
 
-Before any deployment beyond a developer's machine, the following must be in place:
+Profiles P1 and P2 need only the rules of Section 3.5.4. Before a shared deployment (profile P3), the following must be in place:
 
-1. Resolve D-1 by committing the missing migration.
-2. Terminate HTTPS in front of C2 and set `NODE_ENV=production`.
-3. Supervise C2 and C3 with a process manager (for example systemd) instead of `concurrently` in a terminal.
-4. Use strong values for `CRON_SECRET` and `POSTGRES_PASSWORD`, and remove the demonstration accounts. Never run the seed.
-5. Bind PostgreSQL and Ollama to private interfaces.
-6. Back up the `postgres_data` volume.
-7. Implement login rate limiting, retention enforcement, and account deletion (SRS §3.4 and §4.3).
-8. Make the scheduler's target URL configurable (D-11).
+1. **TLS.** Terminate HTTPS in front of C2 at a reverse proxy, and set `NODE_ENV=production`, so the session cookie is `Secure`.
+2. **Firewall.** Allow inbound HTTPS to the proxy only. Keep PostgreSQL and Ollama on loopback, or on a private network reachable only from C2; never publish 5432 or 11434.
+3. **Supervision.** Run C2 and C3 under a process manager that restarts them (for example systemd), instead of `concurrently` in a terminal.
+4. **Secrets.** Keep `.env` outside the repository with mode 600, use strong random values for `CRON_SECRET` and `POSTGRES_PASSWORD`, and rotate them if they leak. Remove the demonstration accounts, and never run the seed.
+5. **Backups.** Back up the database daily (for example with `pg_dump` from the `postgres_data` volume) and test a restore.
+6. **Data.** Apply the schema only with `pnpm db:migrate`, never with `prisma db push`.
+7. **Open requirements.** Implement login rate limiting, account deletion, and order anonymization (SRS §3.4 and §4.3).
+8. **Remote Ollama.** If C5 runs on another host, follow the rules of Section 3.5.4.
 
 ###### 3.5.5.1.6 Related View Packets
 
@@ -2787,14 +2927,14 @@ flowchart LR
     dev(["Team member"])
     repo["N6 GitHub repository<br/>bhsei/26C"]
     subgraph N5["N5 GitHub-hosted runner, ubuntu-latest"]
-        ci["CI workflow, Lint and build<br/>Node.js 22, pnpm 12.5.1"]
+        ci["CI workflow, Lint and build<br/>Node.js 22, pnpm 12.5.1<br/>unit, integration and HTTP tests"]
         pgs[("Service container postgres:16")]
         cq["CodeQL workflow<br/>javascript-typescript analysis"]
     end
     dev -->|push or pull request to main| repo
     repo -->|on push, pull request or manual run| ci
     repo -->|on push, pull request or weekly| cq
-    ci -->|prisma migrate deploy| pgs
+    ci -->|migrate, drift check, seed, integration and HTTP tests| pgs
 ```
 
 *Figure 21: Continuous-integration environment.*
@@ -2805,16 +2945,16 @@ flowchart LR
 
 - **N6 GitHub repository.** The source of truth for code, documentation, and this SAD.
 - **N5 GitHub-hosted runner.** Runs two workflows:
-  - **`ci.yml`, job "Lint and build"** (15-minute timeout; read-only permissions; concurrent runs of the same branch cancel each other). Steps: check out; set up pnpm 12.5.1 and Node.js 22; `pnpm install --frozen-lockfile`; `pnpm db:generate`; `pnpm db:validate`; `pnpm db:migrate` against a `postgres:16` service container; `pnpm lint`; `pnpm build`.
+  - **`ci.yml`, job "Lint and build"** (20-minute timeout; read-only permissions; concurrent runs of the same branch cancel each other). Steps: check out; set up pnpm 12.5.1 and Node.js 22; `pnpm install --frozen-lockfile`; `pnpm db:generate`; `pnpm db:validate`; `pnpm test` (unit); `pnpm db:migrate` against an empty `postgres:16` service container; `pnpm db:check-drift`; `pnpm db:seed`; `pnpm test:integration`; `pnpm lint`; `pnpm build`; then `next start` on the built application and `pnpm test:e2e` against it.
   - **`codeql.yml`.** CodeQL analysis of JavaScript and TypeScript, with permission to write security events. It runs on pushes and pull requests to `main`, and weekly on Mondays at 06:23 UTC.
 
-**Relations.** Pushes and pull requests to `main` trigger both workflows. The CI job applies the migrations to its own service database.
+**Relations.** Pushes and pull requests to `main` trigger both workflows. The CI job builds its service database from the migrations alone, so every run repeats the clean-install procedure of the README.
 
 **Interfaces.** Results appear as GitHub check runs on commits and pull requests. CodeQL findings appear in the repository's code-scanning alerts.
 
 **Behavior.** A pull request is considered healthy when both workflows pass.
 
-**Constraints.** CI does not run the unit tests, and it does not compare the migration history with the schema. Both gaps let regressions such as D-1 pass unnoticed (Section 2.2.2).
+**Constraints.** CI does not run the AI integrations, because it has no Ollama, and it runs no performance tests. A regression such as D-1 now fails the drift check (exit code 2).
 
 ###### 3.5.5.2.3 Context Diagram
 
@@ -2826,7 +2966,7 @@ None.
 
 ###### 3.5.5.2.5 Architecture Background
 
-The CI job builds the production bundle against a real PostgreSQL service, so that a broken migration or a type error tied to the schema fails the build. Adding `pnpm test` and a migration-drift check to the same job would cover the remaining gaps.
+The CI job builds the production bundle against a real PostgreSQL service, so that a broken migration or a type error tied to the schema fails the build. Since version 1.3 the same job also runs the three test levels and the drift check on a database built only from the migrations (review finding 11).
 
 ###### 3.5.5.2.6 Related View Packets
 
@@ -2846,12 +2986,13 @@ Each view in Section 3 gives a different perspective on the system, and each is 
 
 **Known inconsistencies.** The following inconsistencies are known, both among the views and between the views and other artifacts:
 
-1. **Schema and migrations.** The data model view describes the schema in `prisma/schema.prisma`. A database built from the committed migrations lacks 13 of the 22 tables (D-1), so the runtime view's rescue-routing packet (3.4-E) cannot run on such a database.
-2. **Unowned entities.** The forward-provisioned entities (packet 3.3-D) have no owning module in the decomposition view. This is intentional (AA-11) and must be resolved when their modules are added.
-3. **Writes from the presentation layer.** Layer rule LC-3 says user-requested writes enter through L2, while the runtime view shows page renders (K1) performing settlement writes. The two views are reconciled by bridge B-2.
-4. **Location of the generated client.** It lives physically under `app/`, which corresponds to L1 and L2 in the decomposition view, but belongs logically to L4 (M4.3).
-5. **Voice route.** The voice route (M2.6) calls C5 directly, outside the L4 adapters of the layered view (D-14).
-6. **Older diagrams.** The entity-relationship diagrams in `docs/database/` are older than the data model view (D-15).
+1. **Unowned entities.** The forward-provisioned entities (packet 3.3-D) have no owning module in the decomposition view. This is intentional (AA-11) and must be resolved when their modules are added.
+2. **Writes from the presentation layer.** Layer rule LC-3 says user-requested writes enter through L2, while the runtime view shows page renders (K1) performing settlement writes. The two views are reconciled by bridge B-2.
+3. **Location of the generated client.** It lives physically under `app/`, which corresponds to L1 and L2 in the decomposition view, but belongs logically to L4 (M4.3).
+4. **Voice route.** The voice route (M2.6) still sends its requests to C5 itself, outside the L4 adapter of the layered view, although it now takes its time budget from that adapter (D-14).
+5. **Older diagrams.** The entity-relationship diagrams in `docs/database/` are older than the data model view (D-15, accepted).
+
+The inconsistency between the schema and the migrations, listed first in earlier versions, was resolved in version 1.3 (D-1).
 
 ### 4.2 View-to-View Relations
 
@@ -2865,13 +3006,13 @@ Each view in Section 3 gives a different perspective on the system, and each is 
 | M1.8 Client components | L1 | C1, after being rendered by C2.1 | N1 |
 | M2.1 to M2.3 Server actions | L2 | C2.2 | N2 |
 | M2.4 to M2.7 Route handlers | L2 | C2.3 | N2 |
-| M3.1 to M3.8 Domain logic | L3 | Inside C2, wherever called from (C2.1, C2.2, C2.3) | N2 |
+| M3.1 to M3.12 Domain logic | L3 | Inside C2, wherever called from (C2.1, C2.2, C2.3) | N2 |
 | M4.1 to M4.4 Infrastructure | L4 | Inside C2 | N2 |
 | M4.5 Meal image classifier | L4 | C6 | N2 |
 | M5 Scheduler | Outside the layers | C3 | N2 |
 | M6 Schema and migrations | Outside the layers | Used at build time by M4.3; applied to C4 by the Prisma command-line tools | N2 and N3 |
 | M6 Seed and password migration | Outside the layers | Short-lived Node.js processes run by developers | N2 |
-| M7 Build, verification and operations | Outside the layers | Build-time only | N2 and N5 |
+| M7 Build, verification and operations | Outside the layers | Build-time only; the tests run on N2 and N5 | N2 and N5 |
 
 **Modules and data entities.** The access matrix below relates the module views to the data model view. C = create, R = read, U = update, D = delete. Accesses made through another module are attributed to the module that executes the query.
 
@@ -2880,26 +3021,30 @@ Each view in Section 3 gives a different perspective on the system, and each is 
 | Module | DiningHall | User | AuthSession | Food | Listing | Order | Notification | RescueDestination | RescueDispatch | ListingEvent | EmissionFactor | ImpactRecord | Forward-provisioned (10) |
 |--------|------------|------|-------------|------|---------|-------|--------------|-------------------|----------------|--------------|----------------|--------------|---------------------------|
 | M1 Pages | R | R | – | R | R | R | – | – | R | – | – | – | – |
-| M2.1 Marketplace actions | R | R | – | R | CRU | CRU | C | – | CRU | C | – | – | – |
+| M2.1 Marketplace actions | R | R | – | R | RU | CRU | C | – | CRU | C | – | – | – |
 | M2.2 Authentication actions | – | CR | – | – | – | – | – | – | – | – | – | – | – |
-| M2.3 Notification actions | – | – | – | – | – | – | RU | – | – | – | – | – | – |
+| M2.3 Notification actions | – | – | – | – | – | – | R | – | – | – | – | – | – |
 | M2.4 Assistant API | R | – | – | – | – | – | – | – | – | – | – | – | – |
 | M2.5 and M2.6 Image and voice APIs | – | – | – | R | – | – | – | – | – | – | – | – | – |
-| M2.7 Scheduler API | – | – | – | R | R | RU | C | – | – | – | – | – | – |
+| M2.7 Scheduler API | – | – | – | – | – | – | – | – | – | – | – | – | – |
 | M3.1 Settlement | R | R | – | R | RU | RU | C | – | – | – | – | – | – |
 | M3.2 Automatic pricing | – | – | – | – | RU | R | – | – | – | – | – | – | – |
 | M3.4 Dispatch store | – | – | – | – | – | – | – | R | R | R | – | – | – |
 | M3.6 Impact sync and report | – | – | – | R | R | R | – | – | – | – | R | CRUD | – |
-| M3.7 Order notifications | R | R | – | R | R | R | C | – | – | – | – | – | – |
+| M3.7 Order notifications | R | R | – | R | R | R | CU | – | – | – | – | – | – |
 | M3.8 Assistant tools | R | – | – | R | R | R | – | – | – | – | – | – | – |
+| M3.10 Listing publication | R | – | – | – | CR | – | – | – | – | – | – | – | – |
+| M3.11 Pickup reminders | – | – | – | R | R | RU | C | – | – | – | – | – | – |
+| M3.12 Data retention | – | – | D | – | – | – | D | – | – | – | – | – | – |
 | M4.1 Sessions | – | R | CRD | – | – | – | – | – | – | – | – | – | – |
 | M6 Seed | CD | CD | D | CD | CD | CD | CD | CD | CD | CD | CD | D (creation through M3.6) | CD |
 | M6 Password migration | – | RU | – | – | – | – | – | – | – | – | – | – | – |
 
 Reading the matrix:
 
-- Every entity in use has at least one runtime writer, except `DiningHall`, `Food`, `RescueDestination`, and `EmissionFactor`. These are reference data with no administration interface (SRS §4.3), so the seed maintains them.
-- `ImpactRecord` has no runtime writer, which is deviation D-5.
+- Every entity in use has at least one runtime writer, except `DiningHall`, `Food`, `RescueDestination`, and `EmissionFactor`. These are reference data with no administration interface (SRS §4.3), so the seed maintains them on behalf of their stewards (Section 3.3.4).
+- `ImpactRecord` is written at runtime by M3.6, after each pickup (from M2.1) and on every scheduler tick (from M2.7); D-5 is resolved.
+- M2.7 accesses no entity itself: it orchestrates M3.1, M3.2, M3.6, M3.11, and M3.12. The pure module M3.9 accesses no entity either; it only builds the filters that M1.1, M1.4, and M3.7 apply.
 - The forward-provisioned entities are touched only by the seed.
 
 ## 5. Referenced Materials
@@ -2913,13 +3058,14 @@ Reading the matrix:
 | Clements 2001 | Clements, P.; Kazman, R.; and Klein, M. *Evaluating Software Architectures: Methods and Case Studies*. Addison-Wesley, 2001. |
 | Clements 2002 | Clements, P.; Bachmann, F.; Bass, L.; Garlan, D.; Ivers, J.; Little, R.; Nord, R.; and Stafford, J. *Documenting Software Architectures: Views and Beyond*. Addison-Wesley, 2002. |
 | Clements 2010 | Clements, P.; Bachmann, F.; Bass, L.; Garlan, D.; Ivers, J.; Little, R.; Merson, P.; Nord, R.; and Stafford, J. *Documenting Software Architectures: Views and Beyond*, second edition. Addison-Wesley, 2010. Source of the decomposition, uses, layered, data model, C&C, and deployment styles used in this SAD. |
-| IEEE 1471 | ANSI/IEEE 1471-2000, *IEEE Recommended Practice for Architectural Description of Software-Intensive Systems*, 21 September 2000. |
-| ISO 42010 | ISO/IEC/IEEE 42010:2011, *Systems and software engineering — Architecture description*. The successor of IEEE 1471. |
+| IEEE 1471 | ANSI/IEEE 1471-2000, *IEEE Recommended Practice for Architectural Description of Software-Intensive Systems*, 21 September 2000. Superseded by ISO/IEC/IEEE 42010; cited as the source of the terminology of the Views and Beyond template (Section 1.5). |
+| ISO 42010 | ISO/IEC/IEEE 42010:2022, *Software, systems and enterprise — Architecture description*. The current edition; it replaced ISO/IEC/IEEE 42010:2011, which replaced IEEE 1471-2000. This SAD does not claim formal conformance to it (Section 1.5). |
 | SEI 2006 | Software Engineering Institute. *"Views and Beyond" Architecture Documentation Template*, 05 February 2006. The template this SAD instantiates. |
-| SRS | The Debuggers. *Software Requirements Specification for SecondHelping*, version 1.5, 2026/11/21. `docs/SRS.md`. |
+| SRS | The Debuggers. *Software Requirements Specification for SecondHelping*, version 1.6, 2026/11/30. `docs/SRS.md`. |
+| Review #11 | Team E. *Software Architecture Document Review (SecondHelping SAD)*. GitHub issue `bhsei/26C#11`, 2026-11-27. The review that version 1.3 responds to. |
 | README | The Debuggers. *SecondHelping README*: setup, commands, and project structure. `README.md`. |
 | TEAM_LOG | The Debuggers. *Team Contributions Log*. `docs/TEAM_LOG.md`. |
-| Schema | `prisma/schema.prisma` and `prisma/migrations/`, at commit `9bf5f5b`. |
+| Schema | `prisma/schema.prisma` and `prisma/migrations/`, at the revision baseline of Section 1.1. |
 | ERD 2026-10-17 | Entity-relationship diagrams, `docs/database/` (`.png` and `.drawio`). Historical; superseded by Section 3.3. |
 | Next.js | Vercel. *Next.js Documentation* (App Router, Server Components, Server Actions, Route Handlers). https://nextjs.org/docs |
 | Prisma | Prisma Data. *Prisma Documentation* (schema, migrations, client, transactions). https://www.prisma.io/docs |
@@ -2951,9 +3097,10 @@ The index lists the identifiers and names used for architectural elements, relat
 | LC-1 to LC-5 | Layer constraint | 3.2.5.1 | 2.2.2, 4.1 |
 | M1 to M7 | Top-level module | 3.1.5.1 | 3.2, 3.4, 4.2 |
 | M1.1 to M1.8, M2.1 to M2.7 | Presentation and entry-point modules | 3.1.5.2 | 2.2.3, 3.2.5.1, 3.4, 4.2 |
-| M3.1 to M3.8, M4.1 to M4.5 | Domain and infrastructure modules | 3.1.5.3 | 2.2.3, 3.2.5.1, 3.4, 4.2 |
+| M3.1 to M3.12, M4.1 to M4.5 | Domain and infrastructure modules | 3.1.5.3 | 2.2.3, 3.2.5.1, 3.4, 4.2 |
 | N1 to N4 | Environment element (local deployment) | 3.5.5.1 | 4.2 |
 | N5, N6 | Environment element (CI) | 3.5.5.2 | 4.2 |
+| P1 to P3 | Deployment profile | 3.5.4 | 2.2.2, 3.5.5.1 |
 | QAS-1 to QAS-11 | Quality-attribute scenario | 2.1.3 | 2.2.1, 2.2.2, 3.4 |
 | `DiningHall`, `User`, `AuthSession`, `Food`, `Listing`, `Order`, `Notification` | Data entity | 3.3.5.1 | 3.4.5.2, 4.2 |
 | `RescueDestination`, `RescueDispatch`, `ListingEvent` | Data entity | 3.3.5.2 | 3.4.5.5, 4.2 |
@@ -2982,9 +3129,11 @@ The index lists the identifiers and names used for architectural elements, relat
 | Compare-and-set (conditional update) | A database update whose `WHERE` clause restates the expected current state. Success is judged from the number of rows affected, which makes concurrent and repeated transitions safe. |
 | Component | A runtime element: a process, service, or subprocess (Section 3.4). |
 | Connector | A runtime interaction mechanism between components, such as an HTTP request, SQL over TCP, or a process invocation. |
+| Deployment profile | A set of network and operating rules for one kind of deployment: developer-local (P1), course demonstration (P2), or shared campus deployment (P3, out of scope) (Section 3.5.4). |
 | Dining hall | A campus food-service location; the scope of its staff members, listings, and reports. |
 | Element catalog | The part of a view packet that details its elements, relations, interfaces, behavior, and constraints. |
 | Emission factor | A per-kilogram conversion from diverted food to avoided CO₂e, saved water, and saved land, for one food category and validity date. |
+| Exactly-once delivery | A notification is created if and only if the state change that causes it happens, once. Achieved by writing the notification in the same database transaction as the change. |
 | Forward-provisioned entity | A table defined in the schema for a planned capability. It has no runtime reader or writer yet. |
 | Functional core | The pure rule modules (M3.3 and M3.5), which perform no I/O and can therefore be unit-tested deterministically. |
 | Guest | An unauthenticated visitor who can browse the overview and the listings. |
@@ -3000,8 +3149,11 @@ The index lists the identifiers and names used for architectural elements, relat
 | Pickup window | The period during which a listing's food can be collected. |
 | Price snapshot | The price, discount, fee, and pickup-window fields copied from a listing into an order at reservation time. |
 | React Server Component (RSC) | A React component that renders on the server and can read data directly. |
+| Reference-data steward | The business owner who is accountable for the accuracy of a reference data set (food catalog, allergens, dining halls, rescue destinations, emission factors) and approves changes to it (Section 3.3.4). |
 | Rescue destination | A configured recovery or disposal pathway (pantry, shelter, staff kitchen, compost, or other) with a capacity. |
 | Rescue dispatch | A routed batch of unsold food from a dining hall to a rescue destination. |
+| Rescue partner | An external organization or unit that receives routed food: a food pantry, a shelter, the staff kitchen, or the compost operator. It has no access to the system. |
+| Retention schedule | The rule that says how long each kind of personal data is kept and what happens to it afterwards (Table 30). |
 | Route handler | A Next.js HTTP endpoint under `app/api/`. |
 | Safe holding time | 120 minutes after the end of the pickup window. After it, food is routed only to disposal pathways. |
 | Server action | A Next.js server function invoked from a form as an RPC over HTTP POST. |
@@ -3009,6 +3161,7 @@ The index lists the identifiers and names used for architectural elements, relat
 | Software architecture | The structure or structures of the system, which comprise software elements, the externally visible properties of those elements, and the relationships among them [Bass 2003]. |
 | Staff member | A user with the role `SUPERVISOR`, assigned to a dining hall. |
 | Student | A user with the role `STUDENT`, who reserves and collects meals. |
+| Time budget | The maximum time an AI request may take, 55 s, after which the server answers with a fallback (Section 3.4.5.4). |
 | Tool calling | The pattern in which the language model asks the server to run a bounded function and receives its result. |
 | View | A representation of a whole system from the perspective of a related set of concerns [IEEE 1471]. A view conforms to a viewpoint. |
 | View packet | The smallest package of architectural documentation that could usefully be given to a stakeholder. The documentation of a view consists of one or more view packets. |
@@ -3058,6 +3211,7 @@ The index lists the identifiers and names used for architectural elements, relat
 | URL | Uniform Resource Locator |
 | UTC | Coordinated Universal Time |
 | VLM | Vision-Language Model |
+| VPN | Virtual Private Network |
 | WAV | Waveform Audio File Format |
 
 ## Appendix A: Configuration Parameters and Business-Rule Constants
@@ -3072,14 +3226,17 @@ This appendix lists the variability mechanisms referred to throughout Section 3.
 |----------|---------|---------|---------|
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Docker container N3 (through `env_file`) and its health check | Example values in `.env.example` | Database bootstrap credentials |
 | `POSTGRES_PORT` | `docker-compose.yml` (host port mapping) | `5432` | Host port of PostgreSQL |
+| `POSTGRES_BIND_ADDRESS` | `docker-compose.yml` (host port mapping) | `127.0.0.1` | Interface on which the database port is published. Change it only behind a firewall (Section 3.5.4) |
 | `DATABASE_URL` | M4.3 (`lib/prisma.ts`), `prisma7.config.ts` (command-line tools), seed, password migration | None (required) | Connection string |
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Nothing | Example values | Present in `.env.example` but unused. Candidates for removal |
-| `OLLAMA_BASE_URL` | M4.4, M2.6, and M4.5 (inherited from the environment) | `http://localhost:11434` | Location of C5 |
+| `OLLAMA_BASE_URL` | M4.4, M2.6, and M4.5 (inherited from the environment) | `http://localhost:11434` | Location of C5. A remote host only under the rules of Section 3.5.4 |
 | `OLLAMA_MODEL` | M4.4 (chat) and M2.6 (field extraction) | `qwen2:7b` | Text model with tool support |
 | `OLLAMA_VISION_MODEL` | M4.5 | `qwen2.5vl:3b` | Vision model for meal matching |
 | `OLLAMA_ASR_MODEL` | M2.6 | `frozenlab/qwen3-asr:0.6b` | Speech-recognition model |
 | `PYTHON_PATH` | M2.5 | `python` on Windows, otherwise `python3` | Python executable for C6 |
-| `CRON_SECRET` | M2.7 and M5 | None. When unset, the endpoint rejects every call | Shared secret for the scheduler endpoint |
+| `CRON_SECRET` | M2.7 and M5 | None. When unset, the endpoint rejects every call | Shared secret for the scheduler endpoint; at least 32 random bytes |
+| `APP_BASE_URL` | M5 (`cron.js`) | `http://localhost:3000` | Where the scheduler reaches C2 |
+| `E2E_BASE_URL` | `tests/e2e` (tests only) | `http://127.0.0.1:3000` | Where the HTTP smoke tests reach the application |
 | `NODE_ENV` | M4.1 (`Secure` cookie flag) and M4.3 (development-time client caching) | Set by Next.js | Development or production behavior |
 
 ### A.2 Business-Rule and Operational Constants
@@ -3097,9 +3254,10 @@ This appendix lists the variability mechanisms referred to throughout Section 3.
 | Automatic pricing | `AUTO_PRICING_MAX_DISCOUNT_RATE = 80`; review interval 10 minutes; recent-demand window 20 minutes; step 5 points; weak demand = fewer than max(1, ⌈0.2 × quantity⌉) paid units; mid-window rule: elapsed ≥ 40%, stock ≥ 40%, sell-through < 0.6 × elapsed; late rule: ≤ 15 minutes left, stock ≥ 20%, sell-through < 80%. A listing published with automatic pricing must start at a discount of 80% or less | `lib/dynamic-pricing.ts`, `app/actions.ts` | REQ-FUNC-026 |
 | Rescue routing | `DEFAULT_UNIT_WEIGHT_KG = 0.45`; `SAFE_HOLDING_MINUTES = 120`; `RESCUE_LOOKBACK_HOURS = 6`; `APPROVAL_KG_THRESHOLD = 8`; minimum handoff time 45 minutes for a pantry or shelter, 20 for the staff kitchen, 0 for compost or other; human-facing destinations need approval below 60 minutes; priority pantry, shelter, staff kitchen, compost, other; capacity window 24 hours | `lib/rescue-routing.ts`, `lib/rescue-dispatch.ts` | REQ-FUNC-024 |
 | Impact estimation | `METHOD_VERSION = "impact-v1.0"`; fallback category `MIXED_FOOD` (fallback off by default); 0.45 kg inferred portion weight when only a forecast is available | `lib/estimator.ts` | REQ-FUNC-025 |
-| Impact page heuristic | 0.8 kg CO₂e per rescued meal (D-6) | `app/impact/page.tsx` | REQ-FUNC-016 |
-| Assistant | At most 12 messages; at most 2000 characters per message; at most 5 tool rounds; at most 12 listings and 8 orders per tool result | `app/api/chat/route.ts`, `lib/ollama.ts`, `lib/chat-tools.ts` | REQ-FUNC-019 |
-| Image matching | At most 10 MiB; JPEG, PNG, WebP, or GIF; 180 s timeout; image resized to at most 1024 × 1024, JPEG quality 80; temperature 0; at most 16 output tokens; model kept loaded for 10 minutes | `app/api/food-image-match/route.ts`, `app/scripts/classify_meal.py` | REQ-FUNC-020; REQ-NFR-03 |
-| Voice input | At most 16 MiB; WAV mono 16 kHz 16-bit, at most 60 s; 120 s transcription timeout and 90 s extraction timeout; temperature 0; quantity at most 100 000; price at most 100 000 000 cents | `app/api/voice-listing-assistant/route.ts`, `app/components/VoiceListingAssistant.tsx` | REQ-FUNC-020 |
-| Scheduler and reminders | Tick every 60 s; opening reminder 10 minutes before the window opens; closing reminder 30 minutes before it closes | `cron.js`, `app/api/notifications/route.ts` | REQ-FUNC-018; REQ-NFR-04 |
+| AI time budget | `AI_REQUEST_BUDGET_MS = 55000` (55 s per chat, image, or voice request); the client components stop waiting after 65 s | `lib/ollama.ts`; the three AI components | REQ-NFR-02, 03, 09 |
+| Assistant | At most 12 messages; at most 2000 characters per message; at most 5 tool rounds, sharing the time budget; at most 12 listings and 8 orders per tool result | `app/api/chat/route.ts`, `lib/ollama.ts`, `lib/chat-tools.ts` | REQ-FUNC-019 |
+| Image matching | At most 10 MiB; JPEG, PNG, WebP, or GIF; model call at most 45 s (`--timeout`), process killed at 55 s; image resized to at most 1024 × 1024, JPEG quality 80; temperature 0; at most 16 output tokens; model kept loaded for 10 minutes | `app/api/food-image-match/route.ts`, `app/scripts/classify_meal.py` | REQ-FUNC-020; REQ-NFR-03 |
+| Voice input | At most 16 MiB; WAV mono 16 kHz 16-bit, at most 60 s; transcription and extraction share the 55 s time budget; temperature 0; quantity at most 100 000; price at most 100 000 000 cents | `app/api/voice-listing-assistant/route.ts`, `app/components/VoiceListingAssistant.tsx` | REQ-FUNC-020; REQ-NFR-09 |
+| Scheduler and reminders | Tick every 60 s, skipped while the previous tick is pending; 5-minute request timeout; opening reminder 10 minutes before the window opens; closing reminder 30 minutes before it closes | `cron.js`, `lib/reminders.ts` | REQ-FUNC-018; REQ-NFR-04 |
+| Retention | Sessions: 7 days, deleted once expired; notifications: 90 days (`NOTIFICATION_RETENTION_DAYS`) | `lib/auth.ts`, `lib/retention.ts` | SRS §3.4 |
 | Reporting period | "This term" = from the first day of the month four months before the current month | `app/merchant/page.tsx` | REQ-FUNC-015 AC3 |

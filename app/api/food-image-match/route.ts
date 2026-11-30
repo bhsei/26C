@@ -6,12 +6,16 @@ import { promisify } from "node:util";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
+import { AI_REQUEST_BUDGET_MS, isAbortError } from "@/lib/ollama";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const execFileAsync = promisify(execFile);
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+// The classifier waits at most this long for the vision model; the whole process
+// is killed at AI_REQUEST_BUDGET_MS, so the fallback arrives within 60 s (REQ-NFR-03).
+const MODEL_CALL_TIMEOUT_SECONDS = 45;
 const EXTENSIONS: Record<string, string> = {
   "image/jpeg": ".jpg",
   "image/png": ".png",
@@ -74,11 +78,16 @@ export async function POST(request: Request) {
 
     const scriptPath = join(process.cwd(), "app/scripts", "classify_meal.py");
     const python = process.env.PYTHON_PATH || (process.platform === "win32" ? "python" : "python3");
-    const { stdout } = await execFileAsync(python, [scriptPath, imagePath, "--catalog", catalogPath, "--id-only"], {
-      timeout: 180_000,
-      maxBuffer: 1024 * 1024,
-      windowsHide: true,
-    });
+    const { stdout } = await execFileAsync(
+      python,
+      [scriptPath, imagePath, "--catalog", catalogPath, "--id-only", "--timeout", String(MODEL_CALL_TIMEOUT_SECONDS)],
+      {
+        timeout: AI_REQUEST_BUDGET_MS,
+        signal: request.signal, // kills the classifier if the client disconnects
+        maxBuffer: 1024 * 1024,
+        windowsHide: true,
+      },
+    );
     const foodId = stdout.trim();
     if (!foodId) return NextResponse.json({ error: "The model could not confidently match a catalog dish. Choose one manually." }, { status: 422 });
 
@@ -88,7 +97,12 @@ export async function POST(request: Request) {
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error";
     console.error("Food image matching failed:", message);
-    return NextResponse.json({ error: "Food identification is unavailable. Check that Python and the Ollama vision model are running." }, { status: 503 });
+    const timedOut = (error as { killed?: boolean }).killed === true || isAbortError(error);
+    return NextResponse.json({
+      error: timedOut
+        ? "Food identification took too long. Choose the dish manually, or try again once the vision model has loaded."
+        : "Food identification is unavailable. Check that Python and the Ollama vision model are running.",
+    }, { status: 503 });
   } finally {
     if (tempDirectory) await rm(tempDirectory, { recursive: true, force: true }).catch(() => undefined);
   }

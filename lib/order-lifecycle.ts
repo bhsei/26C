@@ -53,59 +53,46 @@ export async function settleUnavailableOrders(now = new Date()) {
     const refundAmountCents = paid
       ? order.finalPriceCents * order.quantity + order.platformFeeCents + order.serviceFeeCents
       : 0;
+    const notifications = paid ? settlementNotifications(order, withdrawn) : [];
 
-    const transitioned = await prisma.$transaction(async (tx) => {
+    // The notifications are written in the same transaction as the conditional
+    // transition: they exist exactly when the transition happened, never twice.
+    await prisma.$transaction(async (tx) => {
       const result = await tx.order.updateMany({
         where: { id: order.id, status: order.status, ...(holdExpired ? { createdAt: { lte: paymentHoldCutoff } } : {}) },
         data: { status: withdrawn ? "CANCELLED" : "EXPIRED", refundAmountCents, refundedAt: paid ? now : null, updatedAt: now },
       });
-      if (result.count !== 1) return false;
+      if (result.count !== 1) return;
       if (holdExpired) {
         await tx.listing.updateMany({
           where: { id: order.listingId, status: { in: ["ACTIVE", "SOLD_OUT"] } },
           data: { quantityRemaining: { increment: order.quantity }, status: "ACTIVE", updatedAt: now },
         });
       }
-      return true;
-    });
-    if (!transitioned) continue;
-
-    // Notify only after the conditional transition succeeds.
-    if (paid) {
-      const notifications = [];
-      const foodName = order.listing.food.name;
-
-      if (withdrawn) {
-        // Scenario A: The Merchant withdrew the listing
-        notifications.push({
-          userId: order.studentId,
-          message: `Your order for ${foodName} was cancelled and refunded because the listing was withdrawn.`,
-        });
-        for (const supervisor of order.listing.diningHall.supervisors) {
-          notifications.push({
-            userId: supervisor.id,
-            message: `An order for ${foodName} (Code: ${order.pickupCode}) was cancelled because the listing was withdrawn.`,
-          });
-        }
-      } else {
-        // Scenario B: The user missed the pickup window
-        notifications.push({
-          userId: order.studentId,
-          message: `You missed your pickup window for ${foodName}. The order has expired.`,
-        });
-        for (const supervisor of order.listing.diningHall.supervisors) {
-          notifications.push({
-            userId: supervisor.id,
-            message: `An order for ${foodName} (Code: ${order.pickupCode}) has expired without being picked up.`,
-          });
-        }
-      }
-
       if (notifications.length > 0) {
-        await prisma.notification.createMany({
-          data: notifications,
-        });
+        await tx.notification.createMany({ data: notifications });
       }
-    }
+    });
   }
+}
+
+type SettledOrder = {
+  studentId: string;
+  pickupCode: string | null;
+  listing: { food: { name: string }; diningHall: { supervisors: { id: string }[] } };
+};
+
+/** Notifications for a paid order that settlement cancels (listing withdrawn) or expires (pickup missed). */
+function settlementNotifications(order: SettledOrder, withdrawn: boolean) {
+  const foodName = order.listing.food.name;
+  const studentMessage = withdrawn
+    ? `Your order for ${foodName} was cancelled and refunded because the listing was withdrawn.`
+    : `You missed your pickup window for ${foodName}. The order has expired.`;
+  const staffMessage = withdrawn
+    ? `An order for ${foodName} (Code: ${order.pickupCode}) was cancelled because the listing was withdrawn.`
+    : `An order for ${foodName} (Code: ${order.pickupCode}) has expired without being picked up.`;
+  return [
+    { userId: order.studentId, message: studentMessage },
+    ...order.listing.diningHall.supervisors.map((supervisor) => ({ userId: supervisor.id, message: staffMessage })),
+  ];
 }

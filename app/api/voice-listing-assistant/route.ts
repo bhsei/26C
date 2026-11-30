@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { AI_REQUEST_BUDGET_MS, deadlineSignal, isAbortError } from "@/lib/ollama";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -70,6 +71,9 @@ export async function POST(request: Request) {
   const audioBytes = Buffer.from(await audio.arrayBuffer());
   if (!isSupportedWav(audioBytes)) return jsonError("Use a valid mono 16 kHz WAV recording no longer than 60 seconds.", 415);
 
+  // Transcription and extraction share one time budget, so the answer or the
+  // fallback arrives within 60 s. Both calls stop if the client disconnects.
+  const deadline = Date.now() + AI_REQUEST_BUDGET_MS;
   try {
     const audioBase64 = audioBytes.toString("base64");
     const transcriptionResponse = await fetch(`${OLLAMA_BASE_URL}/api/chat`, {
@@ -80,7 +84,7 @@ export async function POST(request: Request) {
         stream: false,
         messages: [{ role: "user", content: "", images: [audioBase64] }],
       }),
-      signal: AbortSignal.timeout(120_000),
+      signal: deadlineSignal(deadline, request.signal),
     });
     if (!transcriptionResponse.ok) {
       const detail = await transcriptionResponse.text().catch(() => "");
@@ -123,7 +127,7 @@ export async function POST(request: Request) {
         options: { temperature: 0 },
         messages: [{ role: "user", content: prompt }],
       }),
-      signal: AbortSignal.timeout(90_000),
+      signal: deadlineSignal(deadline, request.signal),
     });
     if (!extractionResponse.ok) {
       return jsonError(`Local field extraction is unavailable. Check that Ollama model "${TEXT_MODEL}" is running.`, 503);
@@ -152,6 +156,9 @@ export async function POST(request: Request) {
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error";
     console.error("Voice listing assistant failed:", message);
+    if (isAbortError(error)) {
+      return jsonError("Voice processing took too long. Fill in the form manually, or try a shorter recording.", 503);
+    }
     return jsonError("Voice listing assistant is unavailable. Check the local Ollama service and models.", 503);
   }
 }

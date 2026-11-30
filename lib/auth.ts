@@ -34,7 +34,8 @@ export async function getCurrentUser() {
   });
   if (!session) return null;
   if (session.expiresAt <= new Date()) {
-    await prisma.authSession.delete({ where: { id: session.id } });
+    // deleteMany, because the scheduler's retention sweep may have removed it already.
+    await prisma.authSession.deleteMany({ where: { id: session.id } });
     return null;
   }
   return session.user;

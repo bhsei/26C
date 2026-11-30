@@ -34,6 +34,8 @@ export default function ChatWidget() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ messages: next }),
+        // The server answers within 60 s; this only guards against a request that never returns.
+        signal: AbortSignal.timeout(65_000),
       });
       const data = (await response.json()) as { reply?: string; error?: string };
       if (response.ok && data.reply) {
@@ -44,8 +46,12 @@ export default function ChatWidget() {
           : (data.error ?? "Something went wrong. Please try again.");
         setMessages([...next, { role: "assistant", content: note }]);
       }
-    } catch {
-      setMessages([...next, { role: "assistant", content: "Network error — please check your connection and try again." }]);
+    } catch (error) {
+      const timedOut = error instanceof DOMException && error.name === "TimeoutError";
+      const note = timedOut
+        ? "The assistant did not answer in time. Please try again."
+        : "Network error — please check your connection and try again.";
+      setMessages([...next, { role: "assistant", content: note }]);
     } finally {
       setBusy(false);
     }

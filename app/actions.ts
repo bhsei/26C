@@ -7,6 +7,10 @@ import { randomUUID, randomBytes } from "crypto";
 import { redirect } from "next/navigation";
 import { settleUnavailableOrders } from "@/lib/order-lifecycle";
 import { sendOrderPlacedNotifications } from "@/lib/notifications";
+import { createListingUnlessDuplicate } from "@/lib/listings";
+import { claimReminder, reminderMessages } from "@/lib/reminders";
+import { ownOrderByPaymentRef } from "@/lib/access-scope";
+import { syncImpactRecords } from "@/lib/sync";
 import { buildRescueRouteInput, evaluateRescueRoute, isListingOpen, isRescueCandidate } from "@/lib/rescue-routing";
 import { RESCUE_EVENT, getDispatchLink, hasOpenRescueDispatch, loadRescueDestinations, type RescueCreatedMetadata } from "@/lib/rescue-dispatch";
 import type { RescueDispatchStatus } from "@/app/generated/prisma/client";
@@ -46,34 +50,19 @@ export async function createListing(formData: FormData) {
   const food = await prisma.food.findUnique({ where: { id: foodId } });
   if (!food) return;
 
-  // Optional: prevent duplicate active listings for the same dish in this hall
-  const existing = await prisma.listing.findFirst({
-    where: {
-      diningHallId: supervisor.diningHallId,
-      foodId: food.id,
-      status: "ACTIVE",
-      pickupWindowEnd: { gt: new Date() },
-    },
+  // No duplicate active listing of the same dish in this hall (I-4), checked under a lock on the hall.
+  const listing = await createListingUnlessDuplicate(prisma, {
+    diningHallId: supervisor.diningHallId,
+    createdById: supervisor.id,
+    foodId: food.id,
+    originalPriceCents,
+    discountRate,
+    autoPricingEnabled,
+    quantityTotal,
+    pickupWindowStart,
+    pickupWindowEnd,
   });
-  if (existing) return;
-
-  await prisma.listing.create({
-    data: {
-      diningHallId: supervisor.diningHallId,
-      createdById: supervisor.id,
-      foodId: food.id,
-      originalPriceCents,
-      priceCents: Math.round((originalPriceCents * (100 - discountRate)) / 100),
-      discountRate,
-      autoPricingEnabled,
-      lastAutoPriceReviewAt: null,
-      lastAutoPriceReason: autoPricingEnabled ? 'Automatic discount enabled; waiting for the first review.' : null,
-      quantityTotal,
-      quantityRemaining: quantityTotal,
-      pickupWindowStart,
-      pickupWindowEnd,
-    },
-  });
+  if (!listing) return;
 
   revalidatePath("/merchant");
   revalidatePath("/orders");
@@ -209,26 +198,36 @@ export async function confirmPickup(formData: FormData) {
 
   if (!order) return; // Order not found or not eligible for pickup
 
-  // 2. Update the order status
-  const transitioned = await prisma.order.updateMany({
-    where: { id: order.id, status: "RESERVED", pickupCode, pickupWindowEnd: { gt: now } },
-    data: { status: "PICKED_UP", pickedUpAt: now },
-  });
-  if (transitioned.count !== 1) return;
-
-  // 3. Format the time (e.g., "02:30 PM")
-  const timeString = now.toLocaleTimeString("en-US", { 
-    hour: "2-digit", 
-    minute: "2-digit" 
+  // 2. Format the time (e.g., "02:30 PM")
+  const timeString = now.toLocaleTimeString("en-US", {
+    hour: "2-digit",
+    minute: "2-digit"
   });
 
-  // 4. Send the success notification to the student
-  await prisma.notification.create({
-    data: {
-      userId: order.studentId,
-      message: `Success! Your order for ${order.listing.food.name} was successfully picked up at ${timeString}. Enjoy your meal!`,
-    },
+  // 3. Update the order status and notify the student in one transaction,
+  //    so the notification exists exactly when the pickup was recorded.
+  const pickedUp = await prisma.$transaction(async (tx) => {
+    const transitioned = await tx.order.updateMany({
+      where: { id: order.id, status: "RESERVED", pickupCode, pickupWindowEnd: { gt: now } },
+      data: { status: "PICKED_UP", pickedUpAt: now },
+    });
+    if (transitioned.count !== 1) return false;
+    await tx.notification.create({
+      data: {
+        userId: order.studentId,
+        message: `Success! Your order for ${order.listing.food.name} was successfully picked up at ${timeString}. Enjoy your meal!`,
+      },
+    });
+    return true;
   });
+  if (!pickedUp) return;
+
+  // 4. Record the pickup's impact now. If this fails, the next scheduler tick adds the missing record.
+  try {
+    await syncImpactRecords(prisma, { orderIds: [order.id] });
+  } catch (error) {
+    console.error("Impact sync after pickup failed; the scheduler will retry:", error);
+  }
 
   revalidatePath("/merchant");
   revalidatePath("/orders");
@@ -283,63 +282,46 @@ export async function confirmPayment(formData: FormData) {
   const ref = String(formData.get("ref") ?? "");
   if (!ref) return;
 
-  // Atomic + idempotent: only PENDING_PAYMENT → PAID, once.
-  const result = await prisma.order.updateMany({
-    where: {
-      paymentRef: ref,
-      studentId: user.id,
-      status: "PENDING_PAYMENT",
-      createdAt: { gt: new Date(now.getTime() - PAYMENT_HOLD_MS) },
-      listing: { is: { pickupWindowEnd: { gt: now }, status: { notIn: ["EXPIRED", "WITHDRAWN"] } } },
-    },
-    data: {
-      status: "RESERVED",
-      paidAt: now,
-      updatedAt: now,
-      pickupCode: generatePickupCode(),
-    },
-  });
-
-  if (result.count === 0) {
-    // Ref not found, or already paid — either way, nothing to do.
-    // The page re-render will show the existing state.
-  }
-
-  if (result.count > 0) {
-    // Include the nested food details so we can use the name
-    const confirmedOrder = await prisma.order.findFirst({
-      where: { paymentRef: ref },
-      include: {
-        listing: {
-          include: { food: true }
-        }
-      }
+  // Atomic + idempotent: only PENDING_PAYMENT → RESERVED, once. The notifications
+  // are written in the same transaction, so they exist exactly when the payment did.
+  // A ref that is unknown, already paid, or not the caller's changes nothing; the
+  // page re-render shows the existing state.
+  await prisma.$transaction(async (tx) => {
+    const result = await tx.order.updateMany({
+      where: {
+        ...ownOrderByPaymentRef(user.id, ref),
+        status: "PENDING_PAYMENT",
+        createdAt: { gt: new Date(now.getTime() - PAYMENT_HOLD_MS) },
+        listing: { is: { pickupWindowEnd: { gt: now }, status: { notIn: ["EXPIRED", "WITHDRAWN"] } } },
+      },
+      data: {
+        status: "RESERVED",
+        paidAt: now,
+        updatedAt: now,
+        pickupCode: generatePickupCode(),
+      },
     });
-    
-    if (confirmedOrder) {
-      // Trigger merchant notifications (if you have them)
-      await sendOrderPlacedNotifications(confirmedOrder.id);
+    if (result.count !== 1) return;
 
-      const now = new Date();
-      
-      // CHECK: Is the pickup window already open right now?
-      if (confirmedOrder.pickupWindowStart <= now && confirmedOrder.pickupWindowEnd > now) {
-        // Send the notification immediately
-        await prisma.notification.create({
-          data: {
-            userId: confirmedOrder.studentId,
-            message: `Ready for pickup! Your window for ${confirmedOrder.listing.food.name} is open right now. Head over and show your pickup code: ${confirmedOrder.pickupCode}.`,
-          }
-        });
+    const confirmedOrder = await tx.order.findFirst({
+      where: ownOrderByPaymentRef(user.id, ref),
+      include: { listing: { include: { food: true } } },
+    });
+    if (!confirmedOrder) return;
 
-        // Mark it as sent so the cron job completely ignores it
-        await prisma.order.update({
-          where: { id: confirmedOrder.id },
-          data: { reminderOpenSent: true }
-        });
-      }
+    await sendOrderPlacedNotifications(confirmedOrder.id, tx);
+
+    // Paid after the window opened: send the "open now" reminder at once. Claiming
+    // reminderOpenSent first means the scheduler can never send it a second time.
+    if (confirmedOrder.pickupWindowStart <= now && confirmedOrder.pickupWindowEnd > now) {
+      await claimReminder(
+        tx,
+        confirmedOrder,
+        "reminderOpenSent",
+        reminderMessages.openNow(confirmedOrder.listing.food.name, confirmedOrder.pickupCode),
+      );
     }
-  }
+  });
 
   revalidatePath(`/pay/${ref}`);
   revalidatePath("/orders");
@@ -404,6 +386,7 @@ export async function recommendRescueRoute(formData: FormData) {
       data: {
         diningHallId,
         destinationId: target.id,
+        listingId: listing.id,
         category: listing.food.category,
         dispatchedAt: now,
         kgRedistributed: Math.round(recommendation.estimatedKg * 100) / 100,

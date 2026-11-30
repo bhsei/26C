@@ -7,6 +7,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import DashboardShell from "@/app/components/DashboardShell";
 import { settleUnavailableOrders } from "@/lib/order-lifecycle";
+import { ownOrderByPaymentRef } from "@/lib/access-scope";
 
 export default async function PayPage({
   params,
@@ -17,8 +18,10 @@ export default async function PayPage({
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=%2Forders");
   await settleUnavailableOrders();
-  const order = await prisma.order.findUnique({
-    where: { paymentRef: ref },
+  // Only the student who owns the order may see it (REQ-FUNC-013 AC4). Any other
+  // order gets the same 404 as an unknown reference, so nothing is disclosed.
+  const order = await prisma.order.findFirst({
+    where: ownOrderByPaymentRef(user.id, ref),
     include: { listing: { include: { food: true } } },
   });
   if (!order) notFound();

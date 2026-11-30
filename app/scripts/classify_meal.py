@@ -9,6 +9,7 @@ import json
 import mimetypes
 import os
 import io
+import socket
 import sys
 import urllib.error
 import urllib.request
@@ -41,6 +42,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--catalog", type=Path, required=True, help="JSON array of {id, name, description?}")
     parser.add_argument("--max-bytes", type=int, default=10 * 1024 * 1024, help="Maximum image size (default: 10 MiB)")
     parser.add_argument("--id-only", action="store_true", help="Print only the predicted catalog ID; print nothing when uncertain")
+    parser.add_argument("--timeout", type=float, default=45, help="Seconds to wait for the vision model (default: 45)")
     return parser.parse_args()
 
 
@@ -81,6 +83,9 @@ def main() -> int:
     if args.max_bytes <= 0:
         print("Error: max-bytes must be positive.", file=sys.stderr)
         return 2
+    if args.timeout <= 0:
+        print("Error: timeout must be positive.", file=sys.stderr)
+        return 2
     try:
         catalog = load_catalog(args.catalog)
         if not args.image.is_file():
@@ -112,7 +117,7 @@ def main() -> int:
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(request, timeout=180) as response:
+        with urllib.request.urlopen(request, timeout=args.timeout) as response:
             payload = json.load(response)
         result = json.loads(payload["message"]["content"])
 
@@ -129,6 +134,8 @@ def main() -> int:
             selected = next(item for item in catalog if item["id"] == food_id)
             print(f"{selected['name']} ({food_id})")
         return 0
+    except (socket.timeout, TimeoutError):
+        print(f"Ollama did not answer within {args.timeout:g} seconds.", file=sys.stderr)
     except urllib.error.URLError as exc:
         print(f"Ollama request failed: {exc}", file=sys.stderr)
     except (KeyError, json.JSONDecodeError, ValueError) as exc:

@@ -73,7 +73,8 @@ export default function FoodImageMatcher() {
     try {
       const body = new FormData();
       body.append("image", image);
-      const response = await fetch("/api/food-image-match", { method: "POST", body });
+      // The server answers within 60 s; this only guards against a request that never returns.
+      const response = await fetch("/api/food-image-match", { method: "POST", body, signal: AbortSignal.timeout(65_000) });
       const result = await response.json() as { foodId?: string; foodName?: string; error?: string };
       if (!response.ok) throw new Error(result.error || "Could not identify this food.");
 
@@ -85,7 +86,11 @@ export default function FoodImageMatcher() {
       foodSelect.dispatchEvent(new Event("change", { bubbles: true }));
       setMessage(`Selected ${result.foodName}. Confirm the selection before publishing.`);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not identify this food.");
+      if (error instanceof DOMException && error.name === "TimeoutError") {
+        setMessage("Food identification took too long. Choose the dish manually.");
+      } else {
+        setMessage(error instanceof Error ? error.message : "Could not identify this food.");
+      }
     } finally {
       setBusy(false);
     }
