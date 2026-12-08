@@ -7,6 +7,12 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const MAX_AUDIO_BYTES = 16 * 1024 * 1024;
+/**
+ * Speech recognition has its own cap, shorter than the shared AI budget, so a
+ * hung ASR model still leaves time to answer the request instead of consuming
+ * the whole budget. REQ-NFR-09 (SRS v1.7).
+ */
+const ASR_TIMEOUT_MS = 30_000;
 const OLLAMA_BASE_URL = (process.env.OLLAMA_BASE_URL ?? "http://localhost:11434").replace(/\/$/, "");
 const ASR_MODEL = process.env.OLLAMA_ASR_MODEL ?? "frozenlab/qwen3-asr:0.6b";
 const TEXT_MODEL = process.env.OLLAMA_MODEL ?? "qwen2:7b";
@@ -72,20 +78,31 @@ export async function POST(request: Request) {
   if (!isSupportedWav(audioBytes)) return jsonError("Use a valid mono 16 kHz WAV recording no longer than 60 seconds.", 415);
 
   // Transcription and extraction share one time budget, so the answer or the
-  // fallback arrives within 60 s. Both calls stop if the client disconnects.
+  // fallback arrives within 60 s. Transcription alone is capped at 30 s, so a
+  // hung speech model cannot use up the budget reserved for extraction. Both
+  // calls stop if the client disconnects.
   const deadline = Date.now() + AI_REQUEST_BUDGET_MS;
+  const transcriptionDeadline = Math.min(deadline, Date.now() + ASR_TIMEOUT_MS);
   try {
     const audioBase64 = audioBytes.toString("base64");
-    const transcriptionResponse = await fetch(`${OLLAMA_BASE_URL}/api/chat`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: ASR_MODEL,
-        stream: false,
-        messages: [{ role: "user", content: "", images: [audioBase64] }],
-      }),
-      signal: deadlineSignal(deadline, request.signal),
-    });
+    let transcriptionResponse: Response;
+    try {
+      transcriptionResponse = await fetch(`${OLLAMA_BASE_URL}/api/chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: ASR_MODEL,
+          stream: false,
+          messages: [{ role: "user", content: "", images: [audioBase64] }],
+        }),
+        signal: deadlineSignal(transcriptionDeadline, request.signal),
+      });
+    } catch (error) {
+      if (isAbortError(error)) {
+        return jsonError("The speech recognition model could not return an answer within the 30-second time limit. Fill in the form manually, or try a shorter recording.", 504);
+      }
+      throw error;
+    }
     if (!transcriptionResponse.ok) {
       const detail = await transcriptionResponse.text().catch(() => "");
       console.error("Local speech transcription failed:", transcriptionResponse.status, detail.slice(0, 300));

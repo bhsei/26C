@@ -1,13 +1,13 @@
 # Software Requirements Specification
 ## For SecondHelping
 
-Version 1.6
+Version 1.7
 
 Prepared by Bianca Zavadisk, Geming Wu, Gabriel Silva, Marwen Jadlaoui and Zamo Rzgar
 
 Beihang University · Software Engineering · Team: The Debuggers
 
-2026/11/30
+2026/12/08
 
 ## Table of Contents
 * [1. Introduction](#1-introduction)
@@ -49,6 +49,7 @@ Beihang University · Software Engineering · Team: The Debuggers
 | Dynamic pricing agent | 2026/11/16 | Added optional, scheduled listing-wide discount adjustments using time remaining, inventory, paid sell-through, recent demand, a step size, and a maximum discount cap | 1.4 |
 | Rescue routing and architecture alignment | 2026/11/21 | Documented the implemented rule-based rescue router (REQ-FUNC-024: routing rules, approval, audit trail, unit-test evidence). Aligned the specification with the implementation and with the new Software Architecture Document: marked REQ-FUNC-025 as partially implemented, with unit-test evidence; added voice input, automatic discounts, rescue routing, and impact estimation to the scope, product functions, and apportioning; corrected the software interfaces (speech-recognition model, Pillow dependency), routes, security rules, data-model appendix, and setup commands; referenced the SAD for design details; recorded the known nonconformances found by the SAD conformance review | 1.5 |
 | Architecture review response | 2026/11/30 | Responded to the peer review of the SAD (issue #11) and to the fixes of deviations D-1 to D-11: added REQ-NFR-09 (voice-input time limit); stated the retention periods as requirements and marked which are enforced (§3.4); added the order-privacy, scheduler-endpoint, loopback-binding, and exactly-once notification rules (§3.3.2, §3.3.3); updated the status of REQ-FUNC-025, the verification results (§4.1, §4.2), the known limitations (§4.3), the routes, the data-model appendix, and the setup commands | 1.6 |
+| Voice time limit | 2026/12/08 | Added a 30 s limit to the speech-recognition step of REQ-FUNC-020 and REQ-NFR-09: when the recognition model does not answer within 30 seconds, the request ends with a message that the model could not return an answer within the preset time limit, and the manual form stays available. Traced to SAD v1.4 | 1.7 |
 
 ## 1. Introduction
 SecondHelping is a campus food-recovery and food-circulation application designed to reduce surplus food waste while helping students access low-cost meals before dining halls close. The current prototype is a reactive marketplace in which staff members post closing-bag listings and students reserve remaining meals. It includes a simulated payment and refund lifecycle, in-app notifications with timed pickup reminders, a conversational AI assistant that answers questions over live marketplace data, image- and voice-based listing assistance for staff members, optional rule-based automatic discounts, a rule-based rescue router for unsold food, and impact reporting with estimated environmental indicators. The future product direction extends the system from a simple rescue marketplace into an autonomous campus food-circulation network that predicts surplus before it happens, prevents avoidable waste, routes remaining food to its next best use, and measures environmental and social impact.
@@ -807,8 +808,9 @@ Image and voice input can reduce repetitive entry while keeping the staff member
 12. Each non-null extracted value fills only its corresponding form field. Null, omitted, uncertain, or invalid values leave the current form field unchanged, preserving any value entered manually or supplied by image matching.
 13. The recognized transcript and populated form are shown for staff review. Staff may correct every field and must submit the form separately to publish.
 14. If microphone access, local transcription, or extraction is unavailable, the staff member can continue with the existing manual form or image matcher.
+15. Speech recognition is limited to 30 seconds. If the recognition model does not return a transcript within that limit, the attempt ends with a message that the model could not return an answer within the preset time limit, no fields are extracted from that attempt, and the manual form stays available.
 
-**Verification Method:** Demonstration, authenticated endpoint checks, image format and size checks, voice duration and WAV-format checks, exact catalog-ID validation, extraction cases for explicitly stated and omitted fields, preservation of manually entered fields, manual fallback checks, and evaluation against labeled meal photos and voice recordings. Results are pending entry in §4.1.
+**Verification Method:** Demonstration, authenticated endpoint checks, image format and size checks, voice duration and WAV-format checks, the 30 s speech-recognition timeout and its message, exact catalog-ID validation, extraction cases for explicitly stated and omitted fields, preservation of manually entered fields, manual fallback checks, and evaluation against labeled meal photos and voice recordings. Results are pending entry in §4.1.
 
 #### REQ-FUNC-026 — Rule-Based Automatic Discounts
 
@@ -1026,7 +1028,7 @@ The following are target requirements, not measured results. Until measurements 
 | REQ-NFR-02 | Chat requests shall return a complete response at p95 ≤ 15 s and time out within 60 s with an unavailable message. | Timed representative chat evaluation. |
 | REQ-NFR-03 | Image matching shall return at p95 ≤ 20 s and time out within 60 s with manual catalog selection available. | Timed labeled image set. |
 | REQ-NFR-04 | Settlement and reminder processing shall complete within 2 minutes of their due time while the scheduler is running. | Timestamped idle-system scenario and scheduler logs. |
-| REQ-NFR-09 | Voice listing input shall return the transcript and extracted fields, or time out with an unavailable message while the manual form stays available, within 60 s of receiving a recording of at most 60 s. | Timed set of 10 s to 60 s recordings on the reference host. A p95 target will be added once the first measurement is recorded (§4.2). |
+| REQ-NFR-09 | Voice listing input shall return the transcript and extracted fields, or time out with an unavailable message while the manual form stays available, within 60 s of receiving a recording of at most 60 s. Speech recognition shall not exceed 30 s; if the recognition model does not answer within 30 s, the request shall end with a message that the model could not return an answer within the preset time limit. | Timed set of 10 s to 60 s recordings on the reference host, including a run with the recognition model made unavailable or slowed beyond 30 s. A p95 target will be added once the first measurement is recorded (§4.2). |
 
 #### 3.3.2 Security
 The application shall enforce authenticated sessions and role-based access. Passwords shall be stored only as scrypt hashes. Before deployment, operators shall run `pnpm db:migrate-passwords`; verification shall confirm zero stored passwords without the `scrypt$` prefix. New seed accounts shall also use scrypt. Login rejects any non-scrypt stored value. The scheduler endpoint (`/api/scheduler/tick`) shall accept only POST requests and shall require the `x-cron-secret` header to match `CRON_SECRET`, compared in constant time. Order details, including pickup codes, shall be visible only to the student who owns the order and to staff members of the order's dining hall; the public overview shall show aggregate figures only. The conversational assistant shall expose only the signed-in user's order data. The image-matching endpoint shall require the Staff Member role and validate uploaded files by type, size, and signature. The voice-listing endpoint shall require the Staff Member role and accept only mono 16 kHz 16-bit WAV recordings of at most 60 seconds. Notification queries and mutations shall be scoped to the signed-in user. In local deployments, PostgreSQL and Ollama shall listen only on the loopback interface unless a firewall restricts access to them (SAD §3.5). Login rate limiting remains an open implementation requirement and must be completed before non-local deployment.
@@ -1183,7 +1185,7 @@ Verification is performed at two levels: the current prototype and the future AI
 | REQ-NFR-02 | Measure chat response and timeout behavior | p95 ≤ 15 s; timeout by 60 s | — | — | Verification pending. The 55 s time budget per request is implemented (SAD D-7 resolved); latency not yet measured |
 | REQ-NFR-03 | Measure image matching and fallback | p95 ≤ 20 s; timeout by 60 s | — | — | Verification pending. The classifier is stopped after 55 s (SAD D-8 resolved); latency not yet measured |
 | REQ-NFR-04 | Observe settlement/reminder timing while idle | Due work completed within 2 minutes | — | — | Verification pending |
-| REQ-NFR-09 | Measure voice input on 10 s to 60 s recordings | Answer or fallback within 60 s; p95 recorded | — | — | Verification pending. The shared 55 s time budget is implemented; latency not yet measured |
+| REQ-NFR-09 | Measure voice input on 10 s to 60 s recordings | Answer or fallback within 60 s; recognition timeout at 30 s; p95 recorded | — | — | Verification pending. The 30 s speech-recognition cap and the 55 s shared budget are implemented (SAD D-8 resolved); latency not yet measured |
 | REQ-NFR-05–08 | Test degraded operation, browser/accessibility support, reference setup, and availability | Recorded manual review and uptime results | — | — | Verification pending |
 
 ### 4.3 Known Limitations of the Current Prototype

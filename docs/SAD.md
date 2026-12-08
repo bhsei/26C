@@ -1,7 +1,7 @@
 # Software Architecture Document
 ## For SecondHelping
 
-Version 1.3
+Version 1.4
 
 Prepared by Bianca Zavadisk, Geming Wu, Gabriel Silva, Marwen Jadlaoui and Zamo Rzgar
 
@@ -9,11 +9,11 @@ Beihang University · Software Engineering · Team: The Debuggers
 
 | Content owner | Document number | Release/Revision | Release/Revision date |
 |---------------|-----------------|------------------|-----------------------|
-| The Debuggers | SH-SAD-001 | 1.3 | 2026/11/30 |
+| The Debuggers | SH-SAD-001 | 1.4 | 2026/12/08 |
 
 *All future revisions to this document shall be approved by the content owner prior to release.*
 
-This document follows the SEI "Views and Beyond" Architecture Documentation Template of 05 February 2006 [SEI 2006]. It describes the architecture of the SecondHelping prototype on branch `main` at the revision baseline stated in Section 1.1, and traces it to the Software Requirements Specification v1.6 [SRS].
+This document follows the SEI "Views and Beyond" Architecture Documentation Template of 05 February 2006 [SEI 2006]. It describes the architecture of the SecondHelping prototype on branch `main` at the revision baseline stated in Section 1.1, and traces it to the Software Requirements Specification v1.7 [SRS].
 
 ## Table of Contents
 * [Revision History](#revision-history)
@@ -181,6 +181,7 @@ This document follows the SEI "Views and Beyond" Architecture Documentation Temp
 | SRS alignment | 2026/11/21 | Traced to SRS v1.5. Updated the coverage of REQ-FUNC-025 and the status of deviations D-10 and D-15, whose SRS parts were corrected by SRS v1.5; removed the corresponding known inconsistency. The architecture is unchanged | 1.1 |
 | Editorial changes | 2026/11/23 | Shortened the introduction of Section 1 and removed the commit reference from the front matter (Section 1.1 states the baseline). No change to the views or to the conformance review | 1.2 |
 | Peer-review response | 2026/11/30 | Responds to the 17 findings of Team E's review of version 1.2 (issue #11) and records the fixes of deviations D-1 to D-12. Added rescue partners and reference-data stewards as stakeholders; updated the standards references (ISO/IEC/IEEE 42010:2022); added status, owner, target, and closure evidence to the deviation register and applied one severity rule; documented the three test levels and the new CI steps, the new modules M3.9 to M3.12, the POST scheduler endpoint, exactly-once notifications, serialized listing creation, the rescue-dispatch foreign key, the AI time budgets, the retention schedule, and the deployment profiles. Traced to SRS v1.6. Section 2.2.4 maps each finding to its changes | 1.3 |
+| Documentation corrections and voice time limit | 2026/12/08 | Addresses the documentation findings raised in the week-12 peer review and records one small code change: the speech-recognition call of the voice-listing endpoint is now capped at 30 s (REQ-NFR-09, SRS v1.7), so a hung speech model answers with an explicit time-limit message instead of consuming the shared budget. Pins the implementation baseline to commit `1b59d6c`; allows and documents L4-to-L4 use with the session-to-data arrow; clarifies authorization for server-side reads and the scope of lazy settlement; adds `ListingEvent` and `RescueDispatch` to the personal-data table; and removes the unreachable refund-after-pickup example from the impact section. The remaining review documentation items (access-table reconciliation, P3 prerequisites, restricted-import assessment) stay open. No other architectural change | 1.4 |
 
 ## 1. Documentation Roadmap
 
@@ -207,17 +208,17 @@ New readers should start with this Documentation Roadmap.
 
 ### 1.1 Document Management and Configuration Control Information
 
-- **Revision number:** 1.3
-- **Revision release date:** 2026/11/30
-- **Purpose of revision:** Respond to Team E's peer review of version 1.2 (GitHub issue `bhsei/26C#11`, 17 findings), and record the corrections made to the code at the same time, which resolve deviations D-1 to D-12. Version 1.0 was the initial baseline: it recorded the as-built architecture of the prototype and stated the architectural rules the code is expected to follow, so that later deviations can be detected and tracked.
-- **Scope of revision:** The front matter and Sections 1.1, 1.2, 1.4, 1.5, 1.7, 1.8, 2.1, 2.2, 3.1 to 3.5, 4, 5, 6, and Appendix A. Section 2.2.4 maps each review finding to the sections it changed. The views keep their structure; modules M3.9 to M3.12 are new.
-- **Baseline:** Source code on `main` in the commit that introduces this revision (2026-11-30); requirements in SRS v1.6 (2026/11/30). The conformance review of version 1.0 was made at commit `9bf5f5b` (2026-11-21); Section 2.2.2 states the scope of both reviews.
+- **Revision number:** 1.4
+- **Revision release date:** 2026/12/08
+- **Purpose of revision:** This revision closes most of the documentation findings left open by version 1.3 and records one small code change. The speech-recognition step of the voice-listing endpoint is now capped at 30 s, so a speech model that does not answer fails with an explicit time-limit message instead of consuming the budget reserved for field extraction (REQ-NFR-09, SRS v1.7). The revision also pins the implementation baseline to a commit, allows and documents L4-to-L4 use, clarifies authorization for server-side reads and the scope of lazy settlement, adds the rescue audit entities to the personal-data table, and removes an unreachable refund-after-pickup example. Version 1.3 was the response to Team E's peer review of version 1.2 (GitHub issue `bhsei/26C#11`, 17 findings) and recorded the corrections made to the code at the same time, which resolve deviations D-1 to D-12. Version 1.0 was the initial baseline: it recorded the as-built architecture of the prototype and stated the architectural rules the code is expected to follow, so that later deviations can be detected and tracked.
+- **Scope of revision:** The front matter and Sections 1.1, 3.2, 3.3, 3.4, 3.5, 4, and 6, plus the revision history. Version 1.3 covered Sections 1.1, 1.2, 1.4, 1.5, 1.7, 1.8, 2.1, 2.2, 3.1 to 3.5, 4, 5, 6, and Appendix A, and Section 2.2.4 maps each of its review findings to the sections it changed. The views keep their structure; modules M3.9 to M3.12 are new in 1.3.
+- **Baseline:** Source code on `main` at commit `1b59d6c` (2026-11-30, "SAD responses + fixes"), which is the implementation this revision describes; requirements in SRS v1.7 (2026/12/08). Earlier baselines follow. The conformance review of version 1.0 was made at commit `9bf5f5b` (2026-11-21); Section 2.2.2 states the scope of both reviews.
 - **Location and control:** This SAD is stored as `docs/SAD.md` in the project repository (`bhsei/26C`) and is version-controlled with Git together with the code. All diagrams are embedded as Mermaid source, so diagrams and text are versioned and reviewed together. The file name carries no version; the version is the one stated here and on the cover.
 - **Status:** Baseline for course and peer review; responds to review issue #11.
 
 ### 1.2 Purpose and Scope of the SAD
 
-This SAD specifies the software architecture of **SecondHelping**, the campus surplus-food marketplace developed by The Debuggers. It covers the operational prototype: the web application, the scheduler, the persistent data model, and the local AI integrations. It also covers the architectural provisions already made for the planned AI roadmap (REQ-FUNC-021, REQ-FUNC-022, and REQ-FUNC-023) and for completing the partially implemented impact estimator (REQ-FUNC-025). All information about the software architecture can be found in this document, although much of it is incorporated by reference to other documents, chiefly the SRS v1.6 [SRS].
+This SAD specifies the software architecture of **SecondHelping**, the campus surplus-food marketplace developed by The Debuggers. It covers the operational prototype: the web application, the scheduler, the persistent data model, and the local AI integrations. It also covers the architectural provisions already made for the planned AI roadmap (REQ-FUNC-021, REQ-FUNC-022, and REQ-FUNC-023) and for completing the partially implemented impact estimator (REQ-FUNC-025). All information about the software architecture can be found in this document, although much of it is incorporated by reference to other documents, chiefly the SRS v1.7 [SRS].
 
 **What is software architecture?** The software architecture of a system is the structure or structures of that system, which comprise software elements, the externally visible properties of those elements, and the relationships among them [Bass 2003]. "Externally visible" properties are the assumptions other elements can make about an element, such as its provided services, performance characteristics, fault handling, and shared resource usage. This definition is the basic test for deciding what is included in this SAD and what is left to the source code and other documents.
 
@@ -538,7 +539,7 @@ This SAD relates to the following project documents:
 
 | Document | Relationship to this SAD |
 |----------|--------------------------|
-| Software Requirements Specification v1.6 (`docs/SRS.md`) | The requirements baseline. This SAD traces architectural elements to its requirement IDs (Section 2.2.3) and supplies the "detailed sequence and class diagrams" that SRS §3.4 assigns to a design document |
+| Software Requirements Specification v1.7 (`docs/SRS.md`) | The requirements baseline. This SAD traces architectural elements to its requirement IDs (Section 2.2.3) and supplies the "detailed sequence and class diagrams" that SRS §3.4 assigns to a design document |
 | `README.md` | Setup and operating instructions. Section 3.5 documents the same environment architecturally and notes where the README is incomplete |
 | `docs/TEAM_LOG.md` | Record of who implemented what. Used as evidence for the architecture evolution in Section 2.2.4 |
 | `docs/database/*.png`, `*.drawio` | Entity-relationship diagrams dated 2026-10-17. Superseded by Section 3.3 and `prisma/schema.prisma` (see deviation D-15) |
@@ -629,7 +630,7 @@ flowchart LR
 | G4 | Be buildable, testable, and operable by a five-person student team within one semester, on the mandated technology stack | Course context; SRS §2.3 |
 | G5 | Keep decisions that affect students or recipients (price, donation destination) deterministic, explainable, and under human oversight | SRS §2.3, §3.6 |
 
-**Role of the architecture in the life cycle.** The project followed evolutionary prototyping. The architecture grew with the code over roughly nine weeks (Section 2.2.4), while the SRS was baselined in parallel (v0.1 on 2026/10/12 to v1.6 on 2026/11/30). This SAD is therefore mainly *descriptive*: it documents the system as built. It is also *prescriptive* where it states rules the code must follow, such as the layering rules in Section 3.2 and the concurrency rules in Section 3.4. Where the code does not follow these rules, the deviation is recorded in Section 2.2.2 so that it can be resolved deliberately rather than silently.
+**Role of the architecture in the life cycle.** The project followed evolutionary prototyping. The architecture grew with the code over roughly nine weeks (Section 2.2.4), while the SRS was baselined in parallel (v0.1 on 2026/10/12 to v1.7 on 2026/12/08). This SAD is therefore mainly *descriptive*: it documents the system as built. It is also *prescriptive* where it states rules the code must follow, such as the layering rules in Section 3.2 and the concurrency rules in Section 3.4. Where the code does not follow these rules, the deviation is recorded in Section 2.2.2 so that it can be resolved deliberately rather than silently.
 
 **Technical constraints.** The following constraints were imposed rather than chosen.
 
@@ -786,7 +787,7 @@ Table 9 summarizes the approaches whose scope is the whole system. Each one is t
 - **Consequences.**
   - The reference host needs at least 16 GB of RAM (REQ-NFR-07).
   - Answer quality depends on small local models.
-  - Every AI request has a time budget of 55 seconds, so the answer or the fallback reaches the user within the 60 seconds of REQ-NFR-02, REQ-NFR-03, and REQ-NFR-09. A client that disconnects cancels the model call (D-7 and D-8 resolved).
+  - Every AI request has a time budget of 55 seconds, so the answer or the fallback reaches the user within the 60 seconds of REQ-NFR-02, REQ-NFR-03, and REQ-NFR-09. Speech recognition inside the voice request is capped further, at 30 seconds, so a hung speech model fails with its own message instead of consuming the budget reserved for field extraction (Section 3.4.5.4). A client that disconnects cancels the model call (D-7 and D-8 resolved).
   - The integration code currently contains three separate Ollama clients (D-14).
 - **Alternatives rejected.**
   - Cloud LLM APIs: personal data would leave the campus, and they bring cost and key management.
@@ -870,7 +871,7 @@ The tests do not cover:
 | Failure | Effect | Mechanism |
 |---------|--------|-----------|
 | Ollama unreachable | Chat, image, and voice endpoints return HTTP 503 and the interface shows a fallback message. All marketplace workflows continue | No transaction path calls Ollama (AA-8). Satisfies QAS-4 |
-| Ollama slow or hung | Every AI request ends within 55 s. Chat and voice input answer HTTP 503 with a fallback message; image matching answers HTTP 503 and staff select the food manually. The first image after the vision model loads can time out on a CPU-only host | One time budget per request (`AI_REQUEST_BUDGET_MS` in M4.4); the classifier process is killed when it runs out (D-7 and D-8 resolved) |
+| Ollama slow or hung | Every AI request ends within 55 s. Chat and voice input answer HTTP 503 with a fallback message; image matching answers HTTP 503 and staff select the food manually. Speech recognition has its own 30 s cap, so a hung speech model answers HTTP 504 with a message that the model could not answer within the preset time limit, and the manual form stays available. The first image after the vision model loads can time out on a CPU-only host | One time budget per request (`AI_REQUEST_BUDGET_MS` in M4.4), with a shorter cap for speech recognition (`ASR_TIMEOUT_MS` in M2.6); the classifier process is killed when it runs out (D-7 and D-8 resolved) |
 | Python or Pillow missing | The image endpoint returns HTTP 503; staff select the food manually | `execFile` failure is caught; temporary files are still removed |
 | Scheduler stopped or `CRON_SECRET` unset | Settlement still happens lazily on page views and actions, and impact records are still written after each pickup. Reminders, automatic pricing, and the retention sweep stop. Orders of listings that nobody views are settled late | AA-6; the endpoint returns HTTP 401 when the secret is unset |
 | PostgreSQL unavailable | The whole application is unavailable | Single point of failure; no cache or read replica (accepted for the prototype) |
@@ -915,7 +916,7 @@ The roles belong to the development team: the *backend developer* (server action
 | D-5 | Medium | Correctness | `syncImpactRecords()` is called only by `prisma/seed.ts`. Pickups confirmed after seeding never produce `ImpactRecord` rows, so the CO₂e, water, and land figures on `/` are stale | REQ-FUNC-025 AC1–2 (Impact Estimator); QAS-11 | Resolved | Backend developer | 1.3 | `confirmPickup` records the order's impact right after the pickup, and every scheduler tick adds any record that is still missing. Test: `data-lifecycle` (integration) |
 | D-6 | Medium (was Low) | Consistency | `/impact` estimates CO₂ as a fixed 0.8 kg per meal, while `/` uses the Impact Estimator's emission factors (method `impact-v1.0`). The two pages can report different figures for the same pickups | REQ-FUNC-025 AC4 and AC6 (identifiable factors; consistent methods) | Resolved | Backend developer | 1.3 | `/impact` reads `getImpactReport()`, like `/`. Both pages show the method version, and the 0.8 kg heuristic is removed. Test: `data-lifecycle` (integration) |
 | D-7 | Medium | Performance, availability | `lib/ollama.ts` calls Ollama without a timeout, for up to 5 rounds. A hung model server holds the request indefinitely | REQ-NFR-02 (time out within 60 s with an "unavailable" message) | Resolved | AI integration developer | 1.3 | Each chat request has a 55 s budget shared by all rounds, enforced with an abort signal on every call; a client disconnect cancels it, and the error maps to HTTP 503. Verified by inspection; the latency measurement of REQ-NFR-02 is still pending |
-| D-8 | Medium (was Low) | Performance | Image matching allows 180 s (the route's `execFile` timeout and Python's `urlopen` timeout); voice processing allows 120 s plus 90 s | REQ-NFR-03 (time out within 60 s); REQ-NFR-09 (added in SRS v1.6) | Resolved | AI integration developer | 1.3 | Image: the model call is limited to 45 s, and the classifier process is killed at 55 s. Voice: transcription and extraction share one 55 s budget. The SRS had no response-time target for voice; SRS v1.6 adds REQ-NFR-09. Verified by inspection; measurements pending |
+| D-8 | Medium (was Low) | Performance | Image matching allows 180 s (the route's `execFile` timeout and Python's `urlopen` timeout); voice processing allows 120 s plus 90 s | REQ-NFR-03 (time out within 60 s); REQ-NFR-09 (added in SRS v1.6) | Resolved | AI integration developer | 1.3 | Image: the model call is limited to 45 s, and the classifier process is killed at 55 s. Voice: transcription and extraction share one 55 s budget. Version 1.4 adds a separate 30 s cap on the speech-recognition call, which answers HTTP 504 with a time-limit message when it expires (`ASR_TIMEOUT_MS`; REQ-NFR-09 in SRS v1.7). The SRS had no response-time target for voice; SRS v1.6 adds REQ-NFR-09. Verified by inspection; measurements pending |
 | D-9 | Medium (was Low) | Reliability | The reminder sweep reads the orders whose reminder flag is false, creates the notification, and only then sets the flag. If two scheduler ticks overlap, or the process crashes between the two writes, a reminder can be sent twice. Version 1.3 extended this deviation to the state-change notifications, which were created after their transition committed, so that a crash between the two lost them (review finding 7) | REQ-FUNC-018 AC3 ("sent at most once"); REQ-FUNC-017 AC2 | Resolved | Backend developer | 1.3 | M3.11 claims each reminder with a conditional update and writes its notification in the same transaction. Every state-change notification is written in the transaction of its transition (Section 3.4.5.2). Tests: `concurrency` (integration): overlapping claims and sweeps, rollback after a simulated crash, concurrent settlement |
 | D-10 | Low | Deployability | `app/scripts/classify_meal.py` imports Pillow (`PIL`) to resize images, but the README does not mention installing it. (SRS v1.5 lists the dependency.) Without Pillow, image matching fails (degrading to manual selection) | README setup | Resolved | DevOps and quality owner | 1.3 | `requirements.txt` (`pillow>=9.1`), with a setup step in the README and in SRS Appendix D |
 | D-11 | Low | Deployability | `cron.js` calls `http://localhost:3000/api/notifications`, so the scheduler must run on the same host as the server, which must listen on port 3000 | Deployment flexibility (Section 3.5) | Resolved | DevOps and quality owner | 1.3 | `cron.js` reads `APP_BASE_URL` (default `http://localhost:3000`) and calls the renamed endpoint. Verified by running a tick against the built application |
@@ -968,7 +969,7 @@ The table maps each requirement to the architectural elements that address it. E
 | REQ-NFR-06 Browsers and accessibility | M1 (labels, `aria-live` regions, screen-reader-only labels) | 3.1 | Not an architectural driver beyond CON-4 |
 | REQ-NFR-07 Reference environment | Deployment node N2 | 3.5 | At least 16 GB RAM; Ollama as a separate service |
 | REQ-NFR-08 Availability target | Single-host deployment | 3.5 | PostgreSQL and the server are single points of failure |
-| REQ-NFR-09 Voice input time limit | M2.6, M4.4 | 3.4 | 55 s time budget shared by transcription and extraction; latency not yet measured |
+| REQ-NFR-09 Voice input time limit | M2.6, M4.4 | 3.4 | 55 s time budget shared by transcription and extraction, with a separate 30 s cap on speech recognition (`ASR_TIMEOUT_MS`); latency not yet measured |
 | SRS §3.3.2 Security | M4.1, M4.2, M3.9; secret-protected POST endpoint M2.7; file validation in M2.5 and M2.6; loopback binding of C4 and C5 | 3.4, 3.5 | D-3 and D-4 resolved; rate limiting still open |
 | SRS §3.4 Compliance (PIPL) | AA-8; personal-data classification and retention schedule (Table 30); M3.12 | 3.3, 3.4 | D-2 resolved; session and notification retention enforced; account deletion and order anonymization still open |
 
@@ -986,7 +987,7 @@ The table maps each requirement to the architectural elements that address it. E
 6. **Reminders and notifications** (finding 7, D-9): exactly-once delivery, in the new module M3.11 (Section 3.4.5.2).
 7. **Scheduler endpoint** (finding 8, D-11): `POST /api/scheduler/tick`, with a configurable target (AA-3, AA-7, Tables 21 and 35, Figure 15).
 8. **Impact figures** (finding 9, D-5 and D-6): runtime synchronization and one report for both pages (Section 3.3.5.3).
-9. **AI time limits** (finding 10, D-7 and D-8): a 55 s budget per request, and REQ-NFR-09 for voice in SRS v1.6 (Section 3.4.5.4).
+9. **AI time limits** (finding 10, D-7 and D-8): a 55 s budget per request, a 30 s cap on speech recognition, and REQ-NFR-09 for voice in SRS v1.7 (Section 3.4.5.4).
 10. **Tests and CI** (finding 11): three test levels, all run in CI (Table 10, Section 3.5.5.2).
 11. **Retention** (finding 12): a retention schedule, and the new module M3.12 (Table 30).
 12. **Standards** (finding 13): ISO/IEC/IEEE 42010:2022 (Sections 1.5 and 5).
@@ -1483,6 +1484,7 @@ flowchart TB
     sa --> dal
     rh --> dal
     svc --> dal
+    acc --> dal
     rh --> ai
     dal --> pg
     ai --> ol
@@ -1505,7 +1507,7 @@ flowchart TB
 | L1 Presentation | M1.1 to M1.8 | Render data and collect user input | L1 and L2 only; any other use must be a documented bridge |
 | L2 Application entry points | M2.1 to M2.7 | Authenticate and authorize; validate input; orchestrate domain logic; revalidate pages | L3, L4 |
 | L3 Domain logic | M3.1 to M3.12 | Business rules and the services that apply them | L3 (no cycles), L4 |
-| L4 Infrastructure | M4.1 to M4.5 | Sessions, passwords, database client, AI adapters | External libraries and services only |
+| L4 Infrastructure | M4.1 to M4.5 | Sessions, passwords, database client, AI adapters | L4 without cycles, and external libraries and services only. For example, the session adapter (M4.1) uses the database client (M4.3), shown as `acc --> dal` in Figure 4 and as the M4.1 row of Table 25 |
 | Outside the layers | M5 (scheduler process); M6 and M7 (build-time) | M5 triggers L2 over HTTP; M6 defines the data model consumed by L4; M7 builds and checks | M5 may use L2 only, through its HTTP interface |
 
 **Relations.** The table below lists, for each module, the modules it actually uses, based on the import statements and HTTP calls of this revision.
@@ -1546,8 +1548,8 @@ flowchart TB
 
 | Bridge | From and to | Where | Justification |
 |--------|-------------|-------|---------------|
-| B-1 | L1 to L4 (data access) | Read queries in every page and in the dashboard shell | React Server Components are designed to fetch their own data. A pass-through query layer would add code without adding rules, and reads have no side effects (except B-2) |
-| B-2 | L1 to L3 (domain services and pure rules) | Pages call `settleUnavailableOrders()` (lazy settlement, AA-6) and `getImpactReport()` (M1.1 and M1.6). The overview and the payment page use the access scopes of M3.9. The staff dashboard calls the same pure routing functions as the action, so the preview equals the result, and reads the pricing cap constant | Correctness (no stale states) and a single source of truth for rules. **Consequence:** page renders perform writes |
+| B-1 | L1 to L4 (data access) | Read queries in every page and in the dashboard shell | React Server Components are designed to fetch their own data. A pass-through query layer would add code without adding rules, and reads have no side effects (except B-2). Authorization precedes every read: the page calls `requireRole()` or `getCurrentUser()` (B-3) before it queries, and the query is scoped to the caller or to the caller's dining hall, so a server-side read never widens what the caller may see |
+| B-2 | L1 to L3 (domain services and pure rules) | Pages call `settleUnavailableOrders()` (lazy settlement, AA-6) and `getImpactReport()` (M1.1 and M1.6). The overview and the payment page use the access scopes of M3.9. The staff dashboard calls the same pure routing functions as the action, so the preview equals the result, and reads the pricing cap constant | Correctness (no stale states) and a single source of truth for rules. **Consequence:** page renders perform writes. The only write is lazy settlement, which is idempotent and changes nothing when nothing is due, so a repeated render applies no second transition; removing it would require settlement to run only from the scheduler, which is deferred until scheduler timing is measured (REQ-NFR-04) |
 | B-3 | L1 to L4 (sessions) | Pages call `requireRole()` or `getCurrentUser()` before rendering | Defense in depth: pages enforce the same rule as the actions they host |
 
 **Interfaces.**
@@ -1820,7 +1822,7 @@ stateDiagram-v2
 | I-11 | A staff member acts only within their `diningHallId`; a staff member with no dining hall cannot act | Application: every staff action filters by dining hall and returns early when it is null |
 | I-12 | `AuthSession.tokenHash` is unique; raw tokens are never stored | Database (unique) and application (M4.1) |
 
-**Personal data.** The table below classifies the personal data stored and gives its retention schedule, for PIPL review (SRS §3.4). The retention periods are requirements in SRS v1.6 §3.4. The *Status* column separates the rules that are implemented from those that are only planned.
+**Personal data.** The table below classifies the personal data stored and gives its retention schedule, for PIPL review (SRS §3.4). The retention periods are requirements in SRS v1.7 §3.4. The *Status* column separates the rules that are implemented from those that are only planned.
 
 *Table 30: Personal data stored.*
 
@@ -1830,8 +1832,10 @@ stateDiagram-v2
 | `AuthSession` | Token hash, expiry | Authentication | 7-day lifetime; deleted at logout, when found expired, and by every scheduler tick once expired | Implemented (M4.1, M3.12) | Deleted (cascade) |
 | `Order` | A student's reservations, prices paid, pickup codes, timestamps | Reservation, settlement, and refund records; impact records | 1 year, then anonymized: the link to the student is removed, while prices, statuses, and impact records are kept | Planned (release requirement) | Anonymized, not deleted, because settlement and impact records depend on it (planned) |
 | `Notification` | Messages that may contain food names and pickup codes | Service messages | Deleted 90 days after creation | Implemented (M3.12, every scheduler tick) | Deleted (cascade) |
+| `ListingEvent` | Rescue-route decision metadata: dispatch identifier, destination, units withdrawn, and the acting staff member | Audit trail of rescue routing (REQ-FUNC-024) | Kept with the listing's audit trail; no deletion period is enforced yet | Planned (release requirement) | The actor reference is anonymized together with the order rule (planned) |
+| `RescueDispatch` | Destination, weight, status, and the supervisor's free-text notes | Rescue operations and their audit | Kept with the dispatch history; `notes` may identify a person and must follow the same rule | Planned (release requirement) | Notes reviewed and anonymized (planned) |
 
-Order anonymization needs a data-model change, either a nullable `Order.studentId` with `SetNull` or a placeholder account. The choice is left open until the account-deletion feature is designed. The implemented rules are tested: expired sessions and notifications older than 90 days are deleted, and newer ones are kept (Table 10, `data-lifecycle`). The planned rules will need two more tests: an order older than one year loses its student link but keeps its prices and impact record; and deleting an account removes its sessions and notifications and anonymizes its orders.
+Order anonymization needs a data-model change, either a nullable `Order.studentId` with `SetNull` or a placeholder account. The choice is left open until the account-deletion feature is designed. Two rescue audit records also carry text that may identify a person: the actor recorded in `ListingEvent.metadata` and the free text of `RescueDispatch.notes`. Neither has an enforced retention rule yet; they are listed in Table 30 so that the anonymization design covers them (raised in the week-12 peer review). The implemented rules are tested: expired sessions and notifications older than 90 days are deleted, and newer ones are kept (Table 10, `data-lifecycle`). The planned rules will need two more tests: an order older than one year loses its student link but keeps its prices and impact record; and deleting an account removes its sessions and notifications and anonymizes its orders.
 
 Chat messages, meal images, voice recordings, and transcripts are not persisted. Images and catalog files exist only in a temporary directory for the duration of one request.
 
@@ -2022,7 +2026,7 @@ erDiagram
 
 **Interfaces.** These entities are accessed through M3.6 only. `syncImpactRecords` writes them and `getImpactReport` reads them. The overview (M1.1) and the staff impact report (M1.6) both read `getImpactReport`, so they show the same figures and the same method version for the same dining hall.
 
-**Behavior.** Impact records are *derived data*: they can always be recomputed from `Order`, `Listing`, `Food`, and `EmissionFactor`. The sync upserts a record for each countable order and deletes the records of orders that no longer count, for example after a refund. It runs right after each confirmed pickup (for that order), on every scheduler tick (for pickups that still have no record), and from the seed (D-5 resolved).
+**Behavior.** Impact records are *derived data*: they can always be recomputed from `Order`, `Listing`, `Food`, and `EmissionFactor`. The sync upserts a record for each countable order and deletes the records of orders that no longer count. Deletion is defensive: a picked-up order cannot be refunded in this prototype (settlement refunds only unpaid or reserved orders), so the delete path removes records left behind by a reset or a re-seed, not a refund-after-pickup case. It runs right after each confirmed pickup (for that order), on every scheduler tick (for pickups that still have no record), and from the seed (D-5 resolved).
 
 **Constraints.**
 
@@ -2598,7 +2602,7 @@ sequenceDiagram
     V->>V: capture with MediaRecorder, decode and resample to 16 kHz mono 16-bit WAV
     V->>R: POST multipart audio
     R->>R: session and SUPERVISOR role, size, MIME type, WAV header, 60 s maximum
-    R->>ASR: POST /api/chat with base64 audio, within the 55 s budget shared with extraction
+    R->>ASR: POST /api/chat with base64 audio, capped at 30 s (REQ-NFR-09)
     ASR-->>R: transcript
     R->>DB: load Food catalog ids and names
     R->>LLM: POST /api/chat with JSON schema, temperature 0, catalog, server time and the transcript marked as untrusted, within the remaining budget
@@ -2629,7 +2633,7 @@ sequenceDiagram
 | Input limits | Last 12 messages, each at most 2000 characters | At most 10 MiB; JPEG, PNG, WebP, or GIF; file signature checked | WAV, mono, 16 kHz, 16-bit; at most 60 s and 16 MiB |
 | Model | `OLLAMA_MODEL` | `OLLAMA_VISION_MODEL` | `OLLAMA_ASR_MODEL`, then `OLLAMA_MODEL` |
 | Output constraint | Only 4 read-only tools; at most 5 rounds | JSON schema with a single field, `food_id` (a string or null); temperature 0; at most 16 tokens | JSON schema of 6 nullable fields; temperature 0 |
-| Time limit | 55 s for all rounds; cancelled when the client disconnects | Model call 45 s; the process is killed at 55 s or when the client disconnects | 55 s shared by transcription and extraction; cancelled when the client disconnects |
+| Time limit | 55 s for all rounds; cancelled when the client disconnects | Model call 45 s; the process is killed at 55 s or when the client disconnects | Speech recognition 30 s (`ASR_TIMEOUT_MS`); transcription and extraction then share the 55 s budget; a transcription timeout answers HTTP 504 with the time-limit message; cancelled when the client disconnects |
 | Server-side validation | Allergen names in tool arguments are validated; tool results are scoped to the caller; pickup codes are returned only for RESERVED orders | The ID must belong to the catalog that was sent, checked both in Python and in the route | Catalog ID membership; integer ranges; times must be in the future |
 | Prompt-injection posture | System-prompt rules; tools cannot write; data is scoped to the caller | The prompt says to ignore any text in the image | The prompt says the transcript is untrusted data, not instructions |
 | Persistence | None (the conversation is kept in the browser) | Temporary files deleted on every path | None (audio and transcript are kept only in memory) |
@@ -3161,7 +3165,7 @@ The index lists the identifiers and names used for architectural elements, relat
 | Software architecture | The structure or structures of the system, which comprise software elements, the externally visible properties of those elements, and the relationships among them [Bass 2003]. |
 | Staff member | A user with the role `SUPERVISOR`, assigned to a dining hall. |
 | Student | A user with the role `STUDENT`, who reserves and collects meals. |
-| Time budget | The maximum time an AI request may take, 55 s, after which the server answers with a fallback (Section 3.4.5.4). |
+| Time budget | The maximum time an AI request may take, 55 s, after which the server answers with a fallback (Section 3.4.5.4). Speech recognition is capped more tightly, at 30 s. |
 | Tool calling | The pattern in which the language model asks the server to run a bounded function and receives its result. |
 | View | A representation of a whole system from the perspective of a related set of concerns [IEEE 1471]. A view conforms to a viewpoint. |
 | View packet | The smallest package of architectural documentation that could usefully be given to a stakeholder. The documentation of a view consists of one or more view packets. |
@@ -3254,10 +3258,10 @@ This appendix lists the variability mechanisms referred to throughout Section 3.
 | Automatic pricing | `AUTO_PRICING_MAX_DISCOUNT_RATE = 80`; review interval 10 minutes; recent-demand window 20 minutes; step 5 points; weak demand = fewer than max(1, ⌈0.2 × quantity⌉) paid units; mid-window rule: elapsed ≥ 40%, stock ≥ 40%, sell-through < 0.6 × elapsed; late rule: ≤ 15 minutes left, stock ≥ 20%, sell-through < 80%. A listing published with automatic pricing must start at a discount of 80% or less | `lib/dynamic-pricing.ts`, `app/actions.ts` | REQ-FUNC-026 |
 | Rescue routing | `DEFAULT_UNIT_WEIGHT_KG = 0.45`; `SAFE_HOLDING_MINUTES = 120`; `RESCUE_LOOKBACK_HOURS = 6`; `APPROVAL_KG_THRESHOLD = 8`; minimum handoff time 45 minutes for a pantry or shelter, 20 for the staff kitchen, 0 for compost or other; human-facing destinations need approval below 60 minutes; priority pantry, shelter, staff kitchen, compost, other; capacity window 24 hours | `lib/rescue-routing.ts`, `lib/rescue-dispatch.ts` | REQ-FUNC-024 |
 | Impact estimation | `METHOD_VERSION = "impact-v1.0"`; fallback category `MIXED_FOOD` (fallback off by default); 0.45 kg inferred portion weight when only a forecast is available | `lib/estimator.ts` | REQ-FUNC-025 |
-| AI time budget | `AI_REQUEST_BUDGET_MS = 55000` (55 s per chat, image, or voice request); the client components stop waiting after 65 s | `lib/ollama.ts`; the three AI components | REQ-NFR-02, 03, 09 |
+| AI time budget | `AI_REQUEST_BUDGET_MS = 55000` (55 s per chat, image, or voice request); speech recognition in the voice request is capped at `ASR_TIMEOUT_MS = 30000`; the client components stop waiting after 65 s | `lib/ollama.ts`, `app/api/voice-listing-assistant/route.ts`; the three AI components | REQ-NFR-02, 03, 09 |
 | Assistant | At most 12 messages; at most 2000 characters per message; at most 5 tool rounds, sharing the time budget; at most 12 listings and 8 orders per tool result | `app/api/chat/route.ts`, `lib/ollama.ts`, `lib/chat-tools.ts` | REQ-FUNC-019 |
 | Image matching | At most 10 MiB; JPEG, PNG, WebP, or GIF; model call at most 45 s (`--timeout`), process killed at 55 s; image resized to at most 1024 × 1024, JPEG quality 80; temperature 0; at most 16 output tokens; model kept loaded for 10 minutes | `app/api/food-image-match/route.ts`, `app/scripts/classify_meal.py` | REQ-FUNC-020; REQ-NFR-03 |
-| Voice input | At most 16 MiB; WAV mono 16 kHz 16-bit, at most 60 s; transcription and extraction share the 55 s time budget; temperature 0; quantity at most 100 000; price at most 100 000 000 cents | `app/api/voice-listing-assistant/route.ts`, `app/components/VoiceListingAssistant.tsx` | REQ-FUNC-020; REQ-NFR-09 |
+| Voice input | At most 16 MiB; WAV mono 16 kHz 16-bit, at most 60 s; speech recognition capped at 30 s and answering HTTP 504 with the time-limit message; transcription and extraction share the 55 s time budget; temperature 0; quantity at most 100 000; price at most 100 000 000 cents | `app/api/voice-listing-assistant/route.ts`, `app/components/VoiceListingAssistant.tsx` | REQ-FUNC-020; REQ-NFR-09 |
 | Scheduler and reminders | Tick every 60 s, skipped while the previous tick is pending; 5-minute request timeout; opening reminder 10 minutes before the window opens; closing reminder 30 minutes before it closes | `cron.js`, `lib/reminders.ts` | REQ-FUNC-018; REQ-NFR-04 |
 | Retention | Sessions: 7 days, deleted once expired; notifications: 90 days (`NOTIFICATION_RETENTION_DAYS`) | `lib/auth.ts`, `lib/retention.ts` | SRS §3.4 |
 | Reporting period | "This term" = from the first day of the month four months before the current month | `app/merchant/page.tsx` | REQ-FUNC-015 AC3 |
