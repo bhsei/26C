@@ -51,7 +51,7 @@ Beihang University · Software Engineering · Team: The Debuggers
 | Architecture review response | 2026/11/30 | Responded to the peer review of the SAD (issue #11) and to the fixes of deviations D-1 to D-11: added REQ-NFR-09 (voice-input time limit); stated the retention periods as requirements and marked which are enforced (§3.4); added the order-privacy, scheduler-endpoint, loopback-binding, and exactly-once notification rules (§3.3.2, §3.3.3); updated the status of REQ-FUNC-025, the verification results (§4.1, §4.2), the known limitations (§4.3), the routes, the data-model appendix, and the setup commands | 1.6 |
 | Voice time limit | 2026/12/08 | Added a 30 s limit to the speech-recognition step of REQ-FUNC-020 and REQ-NFR-09: when the recognition model does not answer within 30 seconds, the request ends with a message that the model could not return an answer within the preset time limit, and the manual form stays available. Traced to SAD v1.4 | 1.7 |
 | Predictive surplus engine baseline | 2026/12/09 | Implemented the predictive surplus engine as an opt-in statistical baseline (REQ-FUNC-021, now partially implemented: context inputs and evaluation on real data are pending); added the daily production log (REQ-FUNC-027) and the campus administrator role with a campus dashboard that can be filtered by dining hall (REQ-FUNC-028); extended REQ-FUNC-003 and REQ-FUNC-019 for the new role and the assistant's forecast tool; updated the scope, definitions, user classes, apportioning, interfaces, security, reliability, compliance, implementation units, AI/ML section, verification evidence, known limitations, routes, and data model. Traced to SAD v1.5 | 1.8 |
-| Strategic waiting mitigation | 2026/12/09 | Added REQ-FUNC-029 to limit students postponing purchases until automatic discounts apply (hidden discount timing, no guaranteed discounted stock, per-student daily limit on discounted orders, and a dashboard indicator for the share of discounted orders) | 1.9 |
+| Pricing and no-show safeguards | 2026/12/09 | Added REQ-FUNC-029 to limit students postponing purchases until automatic discounts apply (hidden discount timing, no guaranteed discounted stock, per-student daily limit on discounted orders, and a dashboard indicator for the share of discounted orders). Added REQ-FUNC-030, the no-show policy (NO_SHOW state, partial refund, temporary block after repeated no-shows), and updated REQ-FUNC-012, §3.3.3, the order lifecycle diagram and §4.3 accordingly | 1.9 |
 
 ## 1. Introduction
 SecondHelping is a campus food-recovery and food-circulation application designed to reduce surplus food waste while helping students access low-cost meals before dining halls close. The current prototype is a reactive marketplace in which staff members post closing-bag listings and students reserve remaining meals. It includes a simulated payment and refund lifecycle, in-app notifications with timed pickup reminders, a conversational AI assistant that answers questions over live marketplace data, image- and voice-based listing assistance for staff members, optional rule-based automatic discounts, a rule-based rescue router for unsold food, and impact reporting with estimated environmental indicators. Dining halls can also opt in to a surplus forecast, a statistical baseline computed from their daily production logs, and campus administrators follow it on a read-only campus dashboard. The future product direction extends the system from a simple rescue marketplace into an autonomous campus food-circulation network that predicts surplus before it happens, prevents avoidable waste, routes remaining food to its next best use, and measures environmental and social impact.
@@ -567,7 +567,7 @@ A realistic payment step makes the reservation flow complete and testable while 
 
 **Statement:**
 
-The system shall automatically settle outstanding orders when listings expire or are withdrawn. Paid orders that cannot be fulfilled shall receive a full simulated refund covering the meal price and all fees; unpaid orders shall expire without charge.
+The system shall automatically settle outstanding orders when listings expire or are withdrawn. Paid orders that cannot be fulfilled shall receive a full simulated refund covering the meal price and all fees; unpaid orders shall expire without charge. Paid orders that the student does not collect by the end of the pickup window are settled under the no-show policy (REQ-FUNC-030) once it is implemented.
 
 **Rationale:**
 
@@ -586,7 +586,7 @@ Automatic settlement keeps order and listing states consistent over time and gua
 4. Settlement is safe to run repeatedly and concurrently: conditional updates ensure each order is settled at most once.
 5. Settlement runs on the one-minute scheduler and on relevant pages/actions, and processes due work within 2 minutes while the scheduler is running.
 6. Expiry of an unpaid payment hold releases its stock exactly once.
-7. Paid orders that are not collected by the pickup-window end are currently marked EXPIRED and fully refunded. A separate NO_SHOW state and distinct no-show refund policy require a product decision and are not implemented.
+7. Paid orders that are not collected by the pickup-window end are currently marked EXPIRED and fully refunded. Once REQ-FUNC-030 is implemented, they are marked NO_SHOW and refunded according to the no-show policy; the full refund then applies only to orders the dining hall cannot fulfil.
 
 **Verification Method:** Settlement tests for expiry, withdrawal, and repeated settlement runs.
 
@@ -890,6 +890,37 @@ Because automatic discounts become more likely as pickup approaches, students ma
 
 **Verification Method:** Inspection of the student interface for the absence of discount timing or future prices; tests of the per-student daily limit on discounted orders; and dashboard tests confirming the share calculation and the threshold flag. Results are pending entry in §4.1.
 
+#### REQ-FUNC-030 — No-Show Policy
+
+**Status:** Planned
+
+**Priority:** Should have
+
+**Statement:**
+
+When a paid order is not collected by the end of its pickup window, the system shall mark it NO_SHOW and refund only part of the meal price, keeping the platform and service fees. Students who repeatedly miss pickups shall be temporarily prevented from making new reservations. Orders that the dining hall cannot fulfil remain fully refunded (REQ-FUNC-012).
+
+**Rationale:**
+
+A full refund for a missed pickup turns a reservation into a free option: a student can hold a meal at no cost, block it for other students, and abandon it if a cheaper option appears. Meals held and not collected often cannot be resold in time and fall back into rescue routing (REQ-FUNC-024). Charging part of the price for a missed pickup and limiting repeated no-shows gives a reservation a cost and protects other students' access to food. It also supports REQ-FUNC-029 by removing risk-free reserve-and-wait behaviour.
+
+**Preconditions:**
+
+- The order is RESERVED (paid).
+- The pickup window has ended without a confirmed pickup.
+
+**Acceptance Criteria:**
+
+1. A RESERVED order whose pickup window ends without a confirmed pickup is marked NO_SHOW, not EXPIRED.
+2. A NO_SHOW order is refunded a configurable share of the meal price (default 50%), rounded to the nearest cent; the platform and service fees are not refunded. `refundAmountCents` and `refundedAt` are recorded.
+3. Orders on a withdrawn listing remain CANCELLED with a full refund of the meal price and fees (REQ-FUNC-012) and never count as no-shows.
+4. A student with 3 or more NO_SHOW orders within the last 30 days cannot create new reservations for 7 days from the latest no-show; the three values are configurable.
+5. A blocked student sees a message stating the reason and the date from which reservations are available again.
+6. The student is notified when an order is marked NO_SHOW, with the refunded amount (REQ-FUNC-017).
+7. No-show settlement is safe to run repeatedly and concurrently: each order is marked NO_SHOW and refunded at most once.
+
+**Verification Method:** Settlement tests for no-show marking and partial refund amounts; tests confirming that withdrawn listings still refund in full; tests of the 3-in-30-days block and its expiry; and concurrency checks for repeated settlement runs. Results are pending entry in §4.1.
+
 #### REQ-FUNC-027 — Daily Production Log
 
 **Status:** Implemented (verification pending)
@@ -1185,7 +1216,7 @@ The following are target requirements, not measured results. Until measurements 
 The application shall enforce authenticated sessions and role-based access. Passwords shall be stored only as scrypt hashes. Before deployment, operators shall run `pnpm db:migrate-passwords`; verification shall confirm zero stored passwords without the `scrypt$` prefix. New seed accounts shall also use scrypt. Login rejects any non-scrypt stored value. The scheduler endpoint (`/api/scheduler/tick`) shall accept only POST requests and shall require the `x-cron-secret` header to match `CRON_SECRET`, compared in constant time. Order details, including pickup codes, shall be visible only to the student who owns the order and to staff members of the order's dining hall; the public overview shall show aggregate figures only. Campus administrators shall see aggregate figures of every dining hall and no individual orders. Surplus forecasts and production logs shall be visible to the staff members of their own hall and to campus administrators. Only staff members of a hall can write its production log or turn its forecasting on or off. The conversational assistant shall expose only the signed-in user's order data, and only the surplus forecasts within the caller's scope. The image-matching endpoint shall require the Staff Member role and validate uploaded files by type, size, and signature. The voice-listing endpoint shall require the Staff Member role and accept only mono 16 kHz 16-bit WAV recordings of at most 60 seconds. Notification queries and mutations shall be scoped to the signed-in user. In local deployments, PostgreSQL and Ollama shall listen only on the loopback interface unless a firewall restricts access to them (SAD §3.5). Login rate limiting remains an open implementation requirement and must be completed before non-local deployment.
 
 #### 3.3.3 Reliability
-The system shall maintain consistent inventory and order status by using conditional database updates. Payment holds last 10 minutes; expired unpaid orders release one unit of stock and a SOLD_OUT listing returns to ACTIVE. Payment succeeds only while the order remains PENDING_PAYMENT and within its hold. Pickup requires a matching code and only one RESERVED-to-PICKED_UP transition may succeed. Settlement runs from the one-minute local scheduler as well as on application requests. In-app notifications and reminders shall be written in the same database transaction as the state change or reminder flag that causes them, so that each is created exactly once, even when scheduler runs overlap or a process stops between the two writes. Paid orders that reach the end of their pickup window currently receive a full simulated refund and enter EXPIRED; listing withdrawal refunds paid orders and marks them CANCELLED. A separate NO_SHOW state and distinct no-show refund policy are deferred pending an approved product decision. The chat assistant is read-only and must fail gracefully without blocking marketplace features when Ollama is unavailable. Surplus forecasts are written at most once per dining hall, day, meal service, food category, and model version. A hall's high-risk alert is written in the same transaction as its forecasts, so overlapping scheduler runs neither duplicate forecasts nor send the alert twice. The forecast step runs last in each scheduler tick, and its failure does not affect the other steps.
+The system shall maintain consistent inventory and order status by using conditional database updates. Payment holds last 10 minutes; expired unpaid orders release one unit of stock and a SOLD_OUT listing returns to ACTIVE. Payment succeeds only while the order remains PENDING_PAYMENT and within its hold. Pickup requires a matching code and only one RESERVED-to-PICKED_UP transition may succeed. Settlement runs from the one-minute local scheduler as well as on application requests. In-app notifications and reminders shall be written in the same database transaction as the state change or reminder flag that causes them, so that each is created exactly once, even when scheduler runs overlap or a process stops between the two writes. Paid orders that reach the end of their pickup window currently receive a full simulated refund and enter EXPIRED; listing withdrawal refunds paid orders and marks them CANCELLED. Once the no-show policy (REQ-FUNC-030) is implemented, uncollected paid orders enter NO_SHOW with a partial simulated refund instead of EXPIRED. The chat assistant is read-only and must fail gracefully without blocking marketplace features when Ollama is unavailable. Surplus forecasts are written at most once per dining hall, day, meal service, food category, and model version. A hall's high-risk alert is written in the same transaction as its forecasts, so overlapping scheduler runs neither duplicate forecasts nor send the alert twice. The forecast step runs last in each scheduler tick, and its failure does not affect the other steps.
 
 Order lifecycle overview (current behavior):
 
@@ -1197,10 +1228,12 @@ stateDiagram-v2
     PENDING_PAYMENT --> CANCELLED: listing withdrawn
     RESERVED --> PICKED_UP: staff enters matching code in window
     RESERVED --> EXPIRED: pickup window ends / full simulated refund
+    RESERVED --> NO_SHOW: planned (REQ-FUNC-030) / partial simulated refund
     RESERVED --> CANCELLED: listing withdrawn / full simulated refund
     PICKED_UP --> [*]
     EXPIRED --> [*]
     CANCELLED --> [*]
+    NO_SHOW --> [*]
 ```
 
 #### 3.3.4 Availability
@@ -1367,7 +1400,7 @@ The following limitations are known and accepted for this phase; they are docume
 - Login rate limiting, account deletion, order anonymization, and a backup policy are not implemented and must be resolved before production deployment. Expired sessions and notifications older than 90 days are already deleted by the scheduler.
 - Reservation is limited to one unit per order, Student accounts, and two open orders per student per listing.
 - Listing administration, dining-hall management, and staff-account management have no user interface in this phase; the development team maintains these records through seed data or database operations. The campus dashboard (REQ-FUNC-028) is read-only and does not change this.
-- The system currently uses EXPIRED and a full simulated refund for paid orders that miss their pickup window. A separate NO_SHOW state and a distinct refund policy remain a product decision.
+- The system currently uses EXPIRED and a full simulated refund for paid orders that miss their pickup window. The NO_SHOW state, the partial refund and the block for repeated no-shows are specified in REQ-FUNC-030 and are planned.
 - Chat assistant answer quality depends on the locally hosted model; small models may occasionally summarize imperfectly even though the underlying data is correct.
 - The meal image matcher only selects from existing catalog foods; it does not create new catalog entries or fill other listing fields.
 - Rescue routing: the prototype has no separate operator role, so the Staff Member who plans a route can also approve it; the approver is recorded. Rescue destinations and their daily capacities are maintained through seed data on behalf of campus operations and the rescue partners (SAD §3.3.4). Each RescueDispatch references its listing through a foreign key; the RESCUE_ROUTE_CREATED ListingEvent records the decision and the units taken off sale. The allergen rule is deliberately conservative, and safe holding time is a single 120-minute value for all food categories.
