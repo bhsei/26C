@@ -93,15 +93,19 @@ export function forecastInputs(result: SurplusForecastResult): Prisma.InputJsonV
 function forecastNote(result: SurplusForecastResult) {
   const weekday = formatDay(result.targetDay, { weekday: "long" });
   const values = result.history.map((entry) => entry.leftoverMeals).join(", ");
-  return `Average of the previous ${result.history.length} ${weekday}s (${values} leftover meals). Weather and events are context only.`;
+  const dates = result.history.map((entry) => entry.day).join(", ");
+  return `Average of ${result.history.length} previous ${weekday}s (${dates}): ${values} leftover meals. Weather and events are context only.`;
 }
+
+const alertPrefix = (targetDay: Date) =>
+  `Surplus forecast for ${formatDay(targetDay, { weekday: "long", month: "short", day: "numeric" })}: high leftover risk.`;
 
 function alertMessage(targetDay: Date, high: Array<{ service: MealService; category: FoodCategory; result: SurplusForecastResult }>) {
   const items = high
     .map(({ service, category, result }) =>
-      `${serviceLabel[service]} · ${categoryLabel[category]}: about ${result.predictedMeals} leftover meals (${result.lowMeals}–${result.highMeals}); preparing up to ${result.recommendedPrepReduction} fewer would not have caused a shortage in any of the last ${result.history.length} weeks`)
+      `${serviceLabel[service]} · ${categoryLabel[category]}: about ${result.predictedMeals} leftover meals (${result.lowMeals}–${result.highMeals}); preparing up to ${result.recommendedPrepReduction} fewer would not have caused a shortage in any of the ${result.history.length} weeks it is based on (${result.history.map((entry) => entry.day).join(", ")})`)
     .join("; ");
-  return `Surplus forecast for ${formatDay(targetDay, { weekday: "long", month: "short", day: "numeric" })}: high leftover risk. ${items}. This is a suggestion; you decide how much to prepare.`;
+  return `${alertPrefix(targetDay)} ${items}. This is a suggestion; you decide how much to prepare.`;
 }
 
 type EventCandidate = { id: string; diningHallId: string | null; startsAt: Date; endsAt: Date; expectedAttendance: number | null };
@@ -173,38 +177,45 @@ export async function generateSurplusForecasts(db: PrismaClient, options: { now?
 
       const event = eventForDay(events, hall.id, target);
       const high = target.getTime() === tomorrow.getTime() ? pending.filter((row) => row.result.risk === "HIGH") : [];
-      try {
-        await db.$transaction(async (tx) => {
-          await tx.surplusForecast.createMany({
-            data: pending.map(({ service, category, result }) => ({
-              diningHallId: hall.id,
-              category,
-              service,
-              forecastDate: target,
-              predictedSurplusMeals: result.predictedMeals,
-              lowerSurplusMeals: result.lowMeals,
-              upperSurplusMeals: result.highMeals,
-              predictedSurplusKg: result.predictedKg,
-              recommendedPrepReduction: result.recommendedPrepReduction,
-              inputs: forecastInputs(result),
-              modelVersionId: model.id,
-              weatherObservationId: latestWeather.get(hall.id) ?? null,
-              campaignEventId: event?.id ?? null,
-              notes: forecastNote(result),
-              createdAt: now,
-            })),
-          });
-          if (high.length > 0 && hall.supervisors.length > 0) {
-            const message = alertMessage(target, high);
-            await tx.notification.createMany({ data: hall.supervisors.map((supervisor) => ({ userId: supervisor.id, message })) });
-          }
+      // skipDuplicates: a series another tick wrote first is skipped, not a reason to roll back the others.
+      // Only a tick that inserted something alerts, and a hall's staff get one alert per forecast day.
+      const outcome = await db.$transaction(async (tx) => {
+        const inserted = await tx.surplusForecast.createMany({
+          skipDuplicates: true,
+          data: pending.map(({ service, category, result }) => ({
+            diningHallId: hall.id,
+            category,
+            service,
+            forecastDate: target,
+            predictedSurplusMeals: result.predictedMeals,
+            lowerSurplusMeals: result.lowMeals,
+            upperSurplusMeals: result.highMeals,
+            predictedSurplusKg: result.predictedKg,
+            recommendedPrepReduction: result.recommendedPrepReduction,
+            inputs: forecastInputs(result),
+            modelVersionId: model.id,
+            weatherObservationId: latestWeather.get(hall.id) ?? null,
+            campaignEventId: event?.id ?? null,
+            notes: forecastNote(result),
+            createdAt: now,
+          })),
         });
-        created += pending.length;
-        if (high.length > 0 && hall.supervisors.length > 0) alerts += hall.supervisors.length;
-      } catch (error) {
-        // Another tick wrote these forecasts (and their alert) first.
-        if (!isUniqueViolation(error)) throw error;
-      }
+        let notified = 0;
+        if (inserted.count > 0 && high.length > 0 && hall.supervisors.length > 0) {
+          const already = await tx.notification.findMany({
+            where: { userId: { in: hall.supervisors.map((supervisor) => supervisor.id) }, message: { startsWith: alertPrefix(target) } },
+            select: { userId: true },
+          });
+          const alerted = new Set(already.map((row) => row.userId));
+          const message = alertMessage(target, high);
+          const recipients = hall.supervisors.filter((supervisor) => !alerted.has(supervisor.id));
+          await tx.notification.createMany({ data: recipients.map((supervisor) => ({ userId: supervisor.id, message })) });
+          notified = recipients.length;
+        }
+        return { inserted: inserted.count, notified };
+      });
+      created += outcome.inserted;
+      alerts += outcome.notified;
     }
   }
   return { created, alerts };

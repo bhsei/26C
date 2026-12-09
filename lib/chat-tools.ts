@@ -179,9 +179,14 @@ export async function executeChatTool(name: string, args: Record<string, unknown
       const hallName = user.role === "ADMIN" && typeof args.dining_hall === "string" ? args.dining_hall.trim() : "";
       let requestedHallId: string | null = null;
       if (hallName) {
-        const hall = await prisma.diningHall.findFirst({ where: { name: { contains: hallName, mode: "insensitive" } }, select: { id: true } });
-        if (!hall) return `No dining hall matches "${hallName}".`;
-        requestedHallId = hall.id;
+        // Matched in code, not with SQL LIKE, so "%" and "_" are plain characters; an exact name wins.
+        const needle = hallName.toLowerCase();
+        const all = await prisma.diningHall.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } });
+        const matches = all.filter((hall) => hall.name.toLowerCase() === needle);
+        const found = matches.length ? matches : all.filter((hall) => hall.name.toLowerCase().includes(needle));
+        if (found.length === 0) return `No dining hall matches "${hallName}".`;
+        if (found.length > 1) return `"${hallName}" matches several dining halls: ${found.map((hall) => hall.name).join("; ")}. Ask which one is meant.`;
+        requestedHallId = found[0].id;
       }
       const scope = forecastHallScope(user, requestedHallId);
       if (!scope) return "This account is not assigned to a dining hall, so there is no forecast to show.";

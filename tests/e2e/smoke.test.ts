@@ -121,3 +121,13 @@ test("the scheduler endpoint runs a tick when the secret matches (Finding 8)", {
   assert.equal(response.status, 200);
   assert.equal((await response.json()).success, true);
 });
+
+// Regression tests from the surplus engine bug hunt (2026-12-09).
+test("B2 /forecast ignores an error code that is not one of its messages (no 500)", async () => {
+  const staff = await fx.createUser("E2E Forecast Staff", "SUPERVISOR", hall.id);
+  const cookie = await fx.sessionCookie(staff.id);
+  for (const name of ["__proto__", "constructor", "toString", "hasOwnProperty", "valueOf"]) {
+    const response = await fetch(`${BASE_URL}/forecast?error=${name}`, { headers: { cookie }, redirect: "manual" });
+    assert.equal(response.status, 200, name);
+  }
+});

@@ -20,7 +20,8 @@ export const ROLE_ONLY_PATHS: Readonly<Record<string, Role>> = {
 
 /** Where sign-in sends the user: the requested local page if their role may open it, else their home. */
 export function postLoginPath(role: Role, requested: string): string {
-  const isLocal = requested.startsWith("/") && !requested.startsWith("//") && !requested.startsWith("/\\");
+  // Browsers drop tabs and line breaks inside a URL, so "/<TAB>/host" becomes "//host": reject control characters.
+  const isLocal = requested.startsWith("/") && !requested.startsWith("//") && !requested.startsWith("/\\") && !/[\u0000-\u001F\u007F]/.test(requested);
   if (!isLocal) return homePathFor(role);
   const owner = ROLE_ONLY_PATHS[requested.split(/[?#]/)[0]];
   return owner && owner !== role ? homePathFor(role) : requested;

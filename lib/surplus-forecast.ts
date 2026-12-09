@@ -187,7 +187,7 @@ export function forecastSurplus(points: readonly ProductionPoint[], targetDay: D
   const highMeals = Math.max(...leftovers);
   const expectedPreparedMeals = Math.round(history.reduce((sum, point) => sum + point.preparedMeals, 0) / history.length);
 
-  const weighed = history.filter((point) => point.leftoverKg != null && point.leftoverKg >= 0 && point.leftoverMeals > 0);
+  const weighed = history.filter((point) => point.leftoverKg != null && point.leftoverKg > 0 && point.leftoverMeals > 0);
   const weighedMeals = weighed.reduce((sum, point) => sum + point.leftoverMeals, 0);
   const weighedKg = weighed.reduce((sum, point) => sum + (point.leftoverKg ?? 0), 0);
   const kgFromHistory = weighedMeals > 0 && weighedKg > 0 ? weighedKg / weighedMeals : null;
@@ -345,9 +345,11 @@ export function parseProductionEntry(input: ProductionEntryInput, today: Date):
 
   let leftoverKg: number | null = null;
   if (input.leftoverKg.trim() !== "") {
-    const kg = Number(input.leftoverKg.trim());
+    const raw = input.leftoverKg.trim();
+    const kg = /^\d+(\.\d+)?$/.test(raw) ? Number(raw) : NaN; // no "0x1A", "1e1", or signs
     if (!Number.isFinite(kg) || kg < 0 || kg > leftoverMeals * MAX_KG_PER_MEAL) return { ok: false, error: "weight" };
-    leftoverKg = round1(kg);
+    // A real weight never rounds down to "not weighed": keep at least 0.1 kg.
+    leftoverKg = kg > 0 ? Math.max(0.1, round1(kg)) : 0;
   }
 
   return {
