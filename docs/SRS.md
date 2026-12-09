@@ -1,7 +1,7 @@
 # Software Requirements Specification
 ## For SecondHelping
 
-Version 1.8
+Version 1.9
 
 Prepared by Bianca Zavadisk, Geming Wu, Gabriel Silva, Marwen Jadlaoui and Zamo Rzgar
 
@@ -51,6 +51,7 @@ Beihang University · Software Engineering · Team: The Debuggers
 | Architecture review response | 2026/11/30 | Responded to the peer review of the SAD (issue #11) and to the fixes of deviations D-1 to D-11: added REQ-NFR-09 (voice-input time limit); stated the retention periods as requirements and marked which are enforced (§3.4); added the order-privacy, scheduler-endpoint, loopback-binding, and exactly-once notification rules (§3.3.2, §3.3.3); updated the status of REQ-FUNC-025, the verification results (§4.1, §4.2), the known limitations (§4.3), the routes, the data-model appendix, and the setup commands | 1.6 |
 | Voice time limit | 2026/12/08 | Added a 30 s limit to the speech-recognition step of REQ-FUNC-020 and REQ-NFR-09: when the recognition model does not answer within 30 seconds, the request ends with a message that the model could not return an answer within the preset time limit, and the manual form stays available. Traced to SAD v1.4 | 1.7 |
 | Predictive surplus engine baseline | 2026/12/09 | Implemented the predictive surplus engine as an opt-in statistical baseline (REQ-FUNC-021, now partially implemented: context inputs and evaluation on real data are pending); added the daily production log (REQ-FUNC-027) and the campus administrator role with a campus dashboard that can be filtered by dining hall (REQ-FUNC-028); extended REQ-FUNC-003 and REQ-FUNC-019 for the new role and the assistant's forecast tool; updated the scope, definitions, user classes, apportioning, interfaces, security, reliability, compliance, implementation units, AI/ML section, verification evidence, known limitations, routes, and data model. Traced to SAD v1.5 | 1.8 |
+| Strategic waiting mitigation | 2026/12/09 | Added REQ-FUNC-029 to limit students postponing purchases until automatic discounts apply (hidden discount timing, no guaranteed discounted stock, per-student daily limit on discounted orders, and a dashboard indicator for the share of discounted orders) | 1.9 |
 
 ## 1. Introduction
 SecondHelping is a campus food-recovery and food-circulation application designed to reduce surplus food waste while helping students access low-cost meals before dining halls close. The current prototype is a reactive marketplace in which staff members post closing-bag listings and students reserve remaining meals. It includes a simulated payment and refund lifecycle, in-app notifications with timed pickup reminders, a conversational AI assistant that answers questions over live marketplace data, image- and voice-based listing assistance for staff members, optional rule-based automatic discounts, a rule-based rescue router for unsold food, and impact reporting with estimated environmental indicators. Dining halls can also opt in to a surplus forecast, a statistical baseline computed from their daily production logs, and campus administrators follow it on a read-only campus dashboard. The future product direction extends the system from a simple rescue marketplace into an autonomous campus food-circulation network that predicts surplus before it happens, prevents avoidable waste, routes remaining food to its next best use, and measures environmental and social impact.
@@ -860,6 +861,34 @@ Transparent, bounded markdowns can improve sell-through for surplus meals while 
 7. A concurrent scheduler run or reservation cannot apply the same price change twice or overwrite a newer listing state.
 
 **Verification Method:** Deterministic rule scenarios for weak, strong, and absent demand; cap and 10-minute cadence checks; concurrency checks; and confirmation that all shoppers see the same listing price and existing orders retain their captured price. Results are pending entry in §4.1.
+
+#### REQ-FUNC-029 — Mitigation of Strategic Waiting for Discounts
+
+**Status:** Planned
+
+**Priority:** Should have
+
+**Statement:**
+
+The system shall limit students' incentive to postpone purchases until automatic discounts apply, so that full-price sales are not cannibalised by end-of-window discounts on listings opted into automatic pricing (REQ-FUNC-026).
+
+**Rationale:**
+
+Because automatic discounts become more likely as pickup approaches, students may wait for the final minutes before reserving, which reduces full-price sales and concentrates demand at the end of the pickup window. This is known as strategic consumer behaviour in revenue management (Su, X., 2007, "Intertemporal pricing with strategic customer behavior", Management Science, 53(5)). Limiting the availability of discounted units and keeping discount timing unpredictable encourages earlier purchases (Liu, Q. & van Ryzin, G., 2008, "Strategic capacity rationing to induce early purchases", Management Science, 54(6)), while matching production to demand keeps discounted supply marginal (Cachon, G. P. & Swinney, R., 2009, "Purchasing, pricing, and quick response in the presence of strategic consumers", Management Science, 55(3)).
+
+**Preconditions:**
+
+- The listing has automatic pricing enabled (REQ-FUNC-026).
+
+**Acceptance Criteria:**
+
+1. The student interface never displays when the next discount is expected or what a future price will be.
+2. Discount reviews are triggered only by the stock and demand conditions of REQ-FUNC-026, never at a fixed clock time.
+3. A discounted price applies only to the remaining stock of the listing, and the system gives no guarantee that a unit will be available at a discounted price.
+4. Each student may place at most one order per day at a price below the listing's initial price; this limit is configurable.
+5. The campus administrator dashboard (REQ-FUNC-028) shows the share of orders placed after the first automatic discount of a listing. When this share remains above a configurable threshold (default 50%) for 7 consecutive days, the dashboard flags it so that staff can reduce the quantities produced (REQ-FUNC-027).
+
+**Verification Method:** Inspection of the student interface for the absence of discount timing or future prices; tests of the per-student daily limit on discounted orders; and dashboard tests confirming the share calculation and the threshold flag. Results are pending entry in §4.1.
 
 #### REQ-FUNC-027 — Daily Production Log
 
