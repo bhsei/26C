@@ -3,6 +3,17 @@ import { PrismaClient } from "../app/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { hashPassword } from "../lib/password";
 import { syncImpactRecords, getImpactReport } from "../lib/sync";
+import { generateSurplusForecasts } from "../lib/surplus-engine";
+import {
+  SURPLUS_MODEL_FAMILY,
+  SURPLUS_MODEL_LABEL,
+  SURPLUS_MODEL_NAME,
+  SURPLUS_MODEL_NOTES,
+  addDays,
+  campusDay,
+  campusDayStart,
+} from "../lib/surplus-forecast";
+import type { FoodCategory, MealService } from "../app/generated/prisma/client";
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
 const prisma = new PrismaClient({ adapter });
@@ -41,11 +52,12 @@ async function main() {
   // ─────────────────────────────────────────────
   // Phase 1: dining halls (no listings yet)
   // ─────────────────────────────────────────────
+  // Both demo halls have opted in to surplus forecasting (REQ-FUNC-021); staff can turn it off.
   const diningHall = await prisma.diningHall.create({
-    data: { id: "hall-main", name: "Main Dining Hall", address: "Main Campus" },
+    data: { id: "hall-main", name: "Main Dining Hall", address: "Main Campus", surplusForecastEnabled: true },
   });
   const diningHall_2 = await prisma.diningHall.create({
-    data: { id: "hall-2", name: "2nd Dining Hall", address: "Main Campus" },
+    data: { id: "hall-2", name: "2nd Dining Hall", address: "Main Campus", surplusForecastEnabled: true },
   });
 
   // ─────────────────────────────────────────────
@@ -78,6 +90,16 @@ async function main() {
       password: demoStudentPassword,
       name: "Alex Student",
       role: "STUDENT",
+    },
+  });
+  // Campus administrator (REQ-FUNC-028): campus-wide, read-only dashboards; no dining hall.
+  await prisma.user.create({
+    data: {
+      id: "admin-1",
+      email: "admin@buaa.test",
+      password: demoStaffPassword,
+      name: "Campus Administrator",
+      role: "ADMIN",
     },
   });
 
@@ -428,146 +450,172 @@ async function main() {
     },
   });
 
-  const modelVersion = await prisma.modelVersion.create({
+  // ─────────────────────────────────────────────
+  // Predictive surplus engine (REQ-FUNC-021, 027): SYNTHETIC demo data.
+  // Eight weeks of production logs, daily weather, and campus events, generated
+  // with a fixed pseudo-random seed so every run gives the same shape. The logs
+  // have no recorder (recordedById null), which is how the dashboards tell seeded
+  // logs from logs that staff entered. The forecasts are then computed by the
+  // engine itself; nothing below writes a forecast by hand.
+  // ─────────────────────────────────────────────
+  await prisma.modelVersion.create({
     data: {
       id: "model-v1",
-      name: "surplus-baseline-v1",
-      modelFamily: "surplus-forecast",
-      versionLabel: "v1.0",
-      notes: "Baseline forecast using sales, weather, and event intensity.",
-      publishedAt: new Date("2026-11-01T00:00:00Z"),
+      name: SURPLUS_MODEL_NAME,
+      modelFamily: SURPLUS_MODEL_FAMILY,
+      versionLabel: SURPLUS_MODEL_LABEL,
+      notes: SURPLUS_MODEL_NOTES,
+      publishedAt: new Date("2026-12-09T00:00:00Z"),
     },
   });
 
-  const weatherMain = await prisma.weatherObservation.create({
-    data: {
-      id: "weather-main-1",
-      diningHallId: diningHall.id,
-      observedAt: new Date(Date.now() - 3 * 60 * 60 * 1000),
-      temperatureC: 24.8,
-      precipitationMm: 0,
-      humidityPct: 64,
-      condition: "clear",
-      source: "campus weather station",
-    },
-  });
-  const weatherSecond = await prisma.weatherObservation.create({
-    data: {
-      id: "weather-second-1",
-      diningHallId: diningHall_2.id,
-      observedAt: new Date(Date.now() - 4 * 60 * 60 * 1000),
-      temperatureC: 22.1,
-      precipitationMm: 3.5,
-      humidityPct: 71,
-      condition: "partly-cloudy",
-      source: "campus weather station",
-    },
-  });
+  const random = mulberry32(20261209);
+  const between = (low: number, high: number) => low + (high - low) * random();
+  const today = campusDay(new Date());
+  const HISTORY_DAYS = 56;
+  const historyDays = Array.from({ length: HISTORY_DAYS }, (_, index) => addDays(today, index - HISTORY_DAYS));
+  const atCampusTime = (day: Date, hours: number) => new Date(campusDayStart(day).getTime() + hours * 60 * 60 * 1000);
 
-  const campaignEvent = await prisma.campaignEvent.create({
-    data: {
-      id: "campus-lecture-night",
-      diningHallId: diningHall.id,
-      name: "Engineering lecture night",
-      startsAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
-      endsAt: new Date(Date.now() + 3 * 60 * 60 * 1000),
-      expectedAttendance: 240,
-      category: "lecture",
-      notes: "Evening event often shifts dinner demand away from the meat station.",
-    },
-  });
-
-  await prisma.dailyProduction.createMany({
+  // Campus events. Past ones change demand in the generator below; the forecast
+  // only shows them as context (the baseline does not adjust for events).
+  const sportsDay = addDays(today, -20);
+  const careerFair = addDays(today, -9);
+  await prisma.campaignEvent.createMany({
     data: [
       {
-        id: "prod-main-meat",
+        id: "campus-lecture-night",
         diningHallId: diningHall.id,
-        producedOn: new Date(Date.now() - 12 * 60 * 60 * 1000),
-        category: "COOKED_MEAT",
-        preparedMeals: 90,
-        soldMeals: 61,
-        leftoverMeals: 29,
-        preparedKg: 52.5,
-        leftoverKg: 16.5,
+        name: "Engineering lecture night",
+        startsAt: atCampusTime(today, 18.5),
+        endsAt: atCampusTime(today, 21),
+        expectedAttendance: 240,
+        category: "lecture",
+        notes: "Evening event often shifts dinner demand away from the meat station.",
       },
       {
-        id: "prod-main-veg",
-        diningHallId: diningHall.id,
-        producedOn: new Date(Date.now() - 12 * 60 * 60 * 1000),
-        category: "COOKED_VEGETARIAN",
-        preparedMeals: 70,
-        soldMeals: 58,
-        leftoverMeals: 12,
-        preparedKg: 31.5,
-        leftoverKg: 5.3,
+        id: "campus-sports-day",
+        diningHallId: null,
+        name: "Autumn sports day",
+        startsAt: atCampusTime(sportsDay, 8),
+        endsAt: atCampusTime(sportsDay, 18),
+        expectedAttendance: 1500,
+        category: "sports",
+        notes: "Campus-wide; many students ate at the stadium food stalls.",
       },
       {
-        id: "prod-second-meat",
+        id: "career-fair",
         diningHallId: diningHall_2.id,
-        producedOn: new Date(Date.now() - 10 * 60 * 60 * 1000),
-        category: "COOKED_MEAT",
-        preparedMeals: 110,
-        soldMeals: 73,
-        leftoverMeals: 37,
-        preparedKg: 65.8,
-        leftoverKg: 19.7,
+        name: "Winter career fair",
+        startsAt: atCampusTime(careerFair, 9),
+        endsAt: atCampusTime(careerFair, 16),
+        expectedAttendance: 600,
+        category: "career",
+        notes: "Held next to the 2nd Dining Hall; lunch demand dipped.",
       },
       {
-        id: "prod-second-veg",
+        id: "basketball-final",
         diningHallId: diningHall_2.id,
-        producedOn: new Date(Date.now() - 10 * 60 * 60 * 1000),
-        category: "COOKED_VEGETARIAN",
-        preparedMeals: 60,
-        soldMeals: 52,
-        leftoverMeals: 8,
-        preparedKg: 26.4,
-        leftoverKg: 3.6,
+        name: "Basketball league final",
+        startsAt: atCampusTime(addDays(today, 1), 18),
+        endsAt: atCampusTime(addDays(today, 1), 21),
+        expectedAttendance: 400,
+        category: "sports",
+        notes: "Evening game near the 2nd Dining Hall; dinner demand usually shifts.",
+      },
+      {
+        id: "final-exam-week",
+        diningHallId: null,
+        name: "Final exam week",
+        startsAt: atCampusTime(addDays(today, 4), 0),
+        endsAt: atCampusTime(addDays(today, 11), 0),
+        expectedAttendance: null,
+        category: "academic",
+        notes: "Library hours extend; lunch demand usually rises.",
       },
     ],
   });
 
-  await prisma.surplusForecast.createMany({
-    data: [
-      {
-        id: "forecast-main-meat",
-        diningHallId: diningHall.id,
-        category: "COOKED_MEAT",
-        forecastDate: new Date(Date.now() + 18 * 60 * 60 * 1000),
-        predictedSurplusMeals: 22,
-        predictedSurplusKg: 12.1,
-        confidence: 0.74,
-        modelVersionId: modelVersion.id,
-        weatherObservationId: weatherMain.id,
-        campaignEventId: campaignEvent.id,
-        notes: "This evening's lecture surge reduces student meat demand near closing.",
-      },
-      {
-        id: "forecast-main-veg",
-        diningHallId: diningHall.id,
-        category: "COOKED_VEGETARIAN",
-        forecastDate: new Date(Date.now() + 18 * 60 * 60 * 1000),
-        predictedSurplusMeals: 11,
-        predictedSurplusKg: 4.9,
-        confidence: 0.69,
-        modelVersionId: modelVersion.id,
-        weatherObservationId: weatherMain.id,
-        campaignEventId: campaignEvent.id,
-        notes: "Vegetarian station is stable but still trending into surplus.",
-      },
-      {
-        id: "forecast-second-main",
-        diningHallId: diningHall_2.id,
-        category: "COOKED_MEAT",
-        forecastDate: new Date(Date.now() + 22 * 60 * 60 * 1000),
-        predictedSurplusMeals: 18,
-        predictedSurplusKg: 10.5,
-        confidence: 0.71,
-        modelVersionId: modelVersion.id,
-        weatherObservationId: weatherSecond.id,
-        notes: "Moisture and a lighter lunch shift increase late meat surplus risk.",
-      },
-    ],
+  // Daily weather at noon, one campus reading stored for each hall. Observed
+  // weather only: there are no rows for the future.
+  const rainyDays = new Set<string>();
+  const weatherRows = [...historyDays, today].flatMap((day, index) => {
+    const isToday = day.getTime() === today.getTime();
+    const observedAt = isToday ? new Date(Math.min(Date.now() - 30 * 60 * 1000, atCampusTime(day, 12).getTime())) : atCampusTime(day, 12);
+    const temperatureC = Math.round((14 - index * 0.25 + between(-3, 3)) * 10) / 10;
+    const precipitationMm = random() < 0.16 ? Math.round(between(1, 12) * 10) / 10 : 0;
+    if (precipitationMm > 0) rainyDays.add(day.toISOString());
+    const condition = precipitationMm > 0 ? (temperatureC <= 1 ? "snow" : "rain") : random() < 0.5 ? "clear" : "cloudy";
+    return [diningHall.id, diningHall_2.id].map((diningHallId) => ({
+      diningHallId,
+      observedAt,
+      temperatureC,
+      precipitationMm,
+      humidityPct: Math.round(between(30, 75)),
+      condition,
+      source: "Synthetic demo data (seed)",
+    }));
   });
+  await prisma.weatherObservation.createMany({ data: weatherRows });
+
+  // Production logs: hall × service × category, every day of the last eight
+  // weeks up to yesterday (today's services are not logged yet).
+  type Series = { hallId: string; service: MealService; category: FoodCategory; prepared: number; sellThroughShift: number };
+  const series: Series[] = [
+    { hallId: diningHall.id, service: "LUNCH", category: "COOKED_MEAT", prepared: 120, sellThroughShift: 0 },
+    { hallId: diningHall.id, service: "LUNCH", category: "COOKED_VEGETARIAN", prepared: 85, sellThroughShift: 0.03 },
+    { hallId: diningHall.id, service: "DINNER", category: "COOKED_MEAT", prepared: 95, sellThroughShift: -0.04 },
+    { hallId: diningHall.id, service: "DINNER", category: "COOKED_VEGETARIAN", prepared: 70, sellThroughShift: -0.01 },
+    { hallId: diningHall_2.id, service: "LUNCH", category: "COOKED_MEAT", prepared: 135, sellThroughShift: 0.01 },
+    { hallId: diningHall_2.id, service: "LUNCH", category: "COOKED_VEGETARIAN", prepared: 70, sellThroughShift: 0.03 },
+    // Chronic over-production: the series the forecast should flag.
+    { hallId: diningHall_2.id, service: "DINNER", category: "COOKED_MEAT", prepared: 110, sellThroughShift: -0.1 },
+    { hallId: diningHall_2.id, service: "DINNER", category: "COOKED_VEGETARIAN", prepared: 60, sellThroughShift: -0.02 },
+  ];
+  // Share of prepared meals sold at regular price, by weekday (Sunday first).
+  const weekdaySellThrough = [0.74, 0.88, 0.9, 0.89, 0.87, 0.78, 0.7];
+  const kgPerMeal: Record<string, number> = { COOKED_MEAT: 0.55, COOKED_VEGETARIAN: 0.45 };
+  // A few logs were never entered, so the dashboards show missing logs and the
+  // forecast falls back to the weeks it has.
+  const skipped = new Set([
+    `${diningHall_2.id}|LUNCH|COOKED_VEGETARIAN|${addDays(today, -3).toISOString()}`,
+    `${diningHall.id}|DINNER|COOKED_MEAT|${addDays(today, -10).toISOString()}`,
+  ]);
+  const productionRows = historyDays.flatMap((day) =>
+    series.flatMap((s) => {
+      const prepared = Math.round(s.prepared * between(0.97, 1.03));
+      // Draw the noise first, so a skipped log does not change the other days.
+      const noise = between(-0.035, 0.035);
+      const staffMeals = random() < 0.3 ? 1 : 0;
+      const weighed = random() >= 0.1;
+      if (skipped.has(`${s.hallId}|${s.service}|${s.category}|${day.toISOString()}`)) return [];
+      let sellThrough = weekdaySellThrough[day.getUTCDay()] + s.sellThroughShift + noise;
+      if (rainyDays.has(day.toISOString())) sellThrough -= 0.05;
+      if (day.getTime() === sportsDay.getTime() && s.service === "DINNER") sellThrough -= 0.1;
+      if (day.getTime() === careerFair.getTime() && s.hallId === diningHall_2.id && s.service === "LUNCH") sellThrough -= 0.06;
+      const sold = Math.round(prepared * Math.min(0.99, Math.max(0.5, sellThrough)));
+      const leftover = Math.max(0, prepared - sold - staffMeals);
+      return [{
+        diningHallId: s.hallId,
+        producedOn: day,
+        service: s.service,
+        category: s.category,
+        preparedMeals: prepared,
+        soldMeals: sold,
+        leftoverMeals: leftover,
+        preparedKg: Math.round(prepared * kgPerMeal[s.category] * 10) / 10,
+        leftoverKg: weighed ? Math.round(leftover * kgPerMeal[s.category] * between(0.96, 1.04) * 10) / 10 : null,
+      }];
+    }),
+  );
+  await prisma.dailyProduction.createMany({ data: productionRows });
+
+  // Today's and tomorrow's forecasts, written by the engine exactly as the
+  // scheduler would (including the in-app alert for high-risk services tomorrow).
+  const forecasts = await generateSurplusForecasts(prisma);
+  console.log(
+    `Surplus engine: ${productionRows.length} synthetic production logs, ${weatherRows.length} weather readings, ` +
+    `${forecasts.created} forecasts, ${forecasts.alerts} staff alerts`,
+  );
 
   await prisma.rescueDestination.createMany({
     data: [
@@ -745,6 +793,17 @@ async function main() {
       },
     ],
   });
+}
+
+// Small deterministic pseudo-random generator, so the synthetic history is the same on every run.
+function mulberry32(seed: number) {
+  let state = seed;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
 main()

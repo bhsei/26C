@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { OllamaUnavailableError, runChatWithTools, type ChatMessage } from "@/lib/ollama";
-import { chatTools, executeChatTool } from "@/lib/chat-tools";
+import { chatToolsFor, executeChatTool } from "@/lib/chat-tools";
 import prisma from "@/lib/prisma";
 
 const MAX_HISTORY = 12;
@@ -22,7 +22,7 @@ function sanitizeMessages(body: unknown): ChatMessage[] | null {
   return messages.length && messages[messages.length - 1].role === "user" ? messages : null;
 }
 
-function buildSystemPrompt(userName: string, role: string, hallName: string | null): string {
+function buildSystemPrompt(userName: string, role: string, hallName: string | null, forecasts: boolean): string {
   const now = new Date();
   return [
     "You are the SecondHelping assistant, built into a campus surplus-food marketplace at Beihang University.",
@@ -39,6 +39,9 @@ function buildSystemPrompt(userName: string, role: string, hallName: string | nu
     "- NEVER call a tool or repeat previous information unless the user's latest message explicitly asks for it.",
     "- Be concise: short paragraphs or compact bullet lists, no headings.",
     "- You cannot place, pay for, cancel, or modify orders — tell users to use the Reserve/Pay buttons in the app instead.",
+    ...(forecasts
+      ? ["- For expected leftovers or how much to prepare, use get_surplus_forecast. Present forecasts as suggestions with their range, never as certain."]
+      : []),
   ].join("\n");
 }
 
@@ -67,12 +70,17 @@ export async function POST(request: Request) {
 
   const system: ChatMessage = {
     role: "system",
-    content: buildSystemPrompt(user.name ?? "a SecondHelping user", user.role === "SUPERVISOR" ? "staff member" : "student", hallName),
+    content: buildSystemPrompt(
+      user.name ?? "a SecondHelping user",
+      user.role === "SUPERVISOR" ? "staff member" : user.role === "ADMIN" ? "campus administrator" : "student",
+      hallName,
+      user.role !== "STUDENT",
+    ),
   };
 
   try {
     // Times out within the AI time budget (REQ-NFR-02); cancelled if the client disconnects.
-    const reply = await runChatWithTools([system, ...messages], chatTools, (name, args) => executeChatTool(name, args, user), {
+    const reply = await runChatWithTools([system, ...messages], chatToolsFor(user.role), (name, args) => executeChatTool(name, args, user), {
       signal: request.signal,
     });
     return NextResponse.json({ reply });

@@ -7,7 +7,7 @@ import prisma from "@/lib/prisma";
 import type { User } from "../generated/prisma/client";
 import Notifications from "@/app/components/Notifications";
 
-type Section = "overview" | "orders" | "listings" | "impact";
+type Section = "overview" | "orders" | "listings" | "forecast" | "impact" | "admin";
 
 export default async function DashboardShell({
   user,
@@ -19,15 +19,19 @@ export default async function DashboardShell({
   children: ReactNode;
 }) {
   const supervisor = user?.role === "SUPERVISOR";
+  const admin = user?.role === "ADMIN";
   const assignedHall = supervisor && user.diningHallId
     ? await prisma.diningHall.findUnique({ where: { id: user.diningHallId }, select: { name: true } })
     : null;
   const hallLabel = assignedHall?.name ?? "No dining hall assigned";
+  const roleLabel = supervisor ? `Staff member · ${hallLabel}` : admin ? "Campus administrator" : "Student account";
   const nav = [
     { key: "overview" as const, href: "/", icon: "▦", label: "Overview", show: true },
     { key: "orders" as const, href: "/orders", icon: "↗", label: "Reserve Orders", show: true },
     { key: "listings" as const, href: "/merchant", icon: "◈", label: "Publish Listings", show: supervisor },
+    { key: "forecast" as const, href: "/forecast", icon: "◔", label: "Surplus Forecast", show: supervisor },
     { key: "impact" as const, href: "/impact", icon: "◎", label: "Impact Report", show: supervisor },
+    { key: "admin" as const, href: "/admin", icon: "▣", label: "Campus Dashboard", show: admin },
   ].filter((item) => item.show);
 
   return (
@@ -44,7 +48,7 @@ export default async function DashboardShell({
         </nav>
         <div className="sidebar-bottom">
           <div className="impact-mini"><span className="leaf-icon">✳</span><p>Good food deserves<br />a second helping.</p><small>Meals saved from waste</small><strong>Make every meal count</strong></div>
-          {user ? <div className="user-row"><span className="avatar">{(user.name ?? "SH").slice(0, 2).toUpperCase()}</span><span className="user-row-info" title={supervisor ? `Staff member · ${hallLabel}` : "Student account"}><b>{user.name ?? "SecondHelping user"}</b><small>{supervisor ? `Staff member · ${hallLabel}` : "Student account"}</small></span><form action={logout}><button className="more" aria-label="Log out" title="Log out">↪</button></form></div> : <Link href="/login" className="user-row"><span className="avatar">SH</span><span><b>Welcome</b><small>Sign in to your account</small></span><span className="more">↗</span></Link>}
+          {user ? <div className="user-row"><span className="avatar">{(user.name ?? "SH").slice(0, 2).toUpperCase()}</span><span className="user-row-info" title={roleLabel}><b>{user.name ?? "SecondHelping user"}</b><small>{roleLabel}</small></span><form action={logout}><button className="more" aria-label="Log out" title="Log out">↪</button></form></div> : <Link href="/login" className="user-row"><span className="avatar">SH</span><span><b>Welcome</b><small>Sign in to your account</small></span><span className="more">↗</span></Link>}
         </div>
       </aside>
       <section className="dashboard-main">
@@ -58,7 +62,7 @@ export default async function DashboardShell({
             
             {user ? (
               <span className="live-pill" title={supervisor ? `Assigned dining hall: ${hallLabel}` : undefined}>
-                <i /> {supervisor ? `Staff member · ${hallLabel}` : "Student account"}
+                <i /> {roleLabel}
               </span>
             ) : (
               <span className="live-pill"><i /> Browse as guest</span>

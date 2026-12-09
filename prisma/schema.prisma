@@ -20,6 +20,9 @@ model DiningHall {
   address       String?
   latitude      Float?
   longitude     Float?
+  // Opt-in for the predictive surplus engine (REQ-FUNC-021). Off by default: the
+  // hall's staff turn it on. Forecasts are suggestions and never change listings.
+  surplusForecastEnabled Boolean @default(false)
   supervisors   User[]         @relation("Supervisors")
   listings      Listing[]
   listingDrafts ListingDraft[]
@@ -152,20 +155,28 @@ model ModelVersion {
   createdAt   DateTime        @default(now())
 }
 
+// One service of one food category at one dining hall, logged by its staff after
+// the service (REQ-FUNC-027). producedOn is a day key: the campus calendar date at
+// 00:00 UTC (lib/surplus-forecast.ts). soldMeals are regular-price sales; leftoverMeals
+// are what remained when regular service ended, i.e. the surplus.
 model DailyProduction {
   id             String       @id @default(cuid())
   diningHallId   String
   diningHall     DiningHall   @relation(fields: [diningHallId], references: [id])
   producedOn     DateTime
+  service        MealService  @default(DINNER)
   category       FoodCategory?
   preparedMeals  Int          @default(0)
   soldMeals      Int          @default(0)
   leftoverMeals  Int          @default(0)
   preparedKg     Float?
   leftoverKg     Float?
+  recordedById   String?
+  recordedBy     User?        @relation("RecordedProduction", fields: [recordedById], references: [id], onDelete: SetNull)
   createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @default(now()) @updatedAt
 
-  @@unique([diningHallId, producedOn, category])
+  @@unique([diningHallId, producedOn, category, service])
   @@index([diningHallId, producedOn])
 }
 
@@ -199,15 +210,27 @@ model CampaignEvent {
   createdAt       DateTime        @default(now())
 }
 
+// Output of the predictive surplus engine (REQ-FUNC-021): one row per hall, day,
+// category, service, and model version. forecastDate is a day key, like producedOn.
+// The weather and event links are context shown next to the forecast; the
+// baseline model does not use them in the number.
 model SurplusForecast {
   id                 String          @id @default(cuid())
   diningHallId       String
   diningHall         DiningHall      @relation(fields: [diningHallId], references: [id])
   category           FoodCategory?
+  service            MealService     @default(DINNER)
   forecastDate       DateTime
   predictedSurplusMeals Int?
+  // Uncertainty: the lowest and highest leftovers in the history the forecast used.
+  lowerSurplusMeals  Int?
+  upperSurplusMeals  Int?
   predictedSurplusKg Float?
+  // Advisory: how many fewer meals the hall could prepare. Staff decide.
+  recommendedPrepReduction Int?
   confidence         Float?
+  // The data used: history days and values, kg basis, and method parameters.
+  inputs             Json?
   modelVersionId     String?
   modelVersion       ModelVersion?   @relation(fields: [modelVersionId], references: [id])
   weatherObservationId String?
@@ -217,6 +240,7 @@ model SurplusForecast {
   notes              String?
   createdAt          DateTime        @default(now())
 
+  @@unique([diningHallId, forecastDate, category, service, modelVersionId])
   @@index([diningHallId, forecastDate])
 }
 
@@ -318,6 +342,7 @@ model User {
   diningHall      DiningHall?   @relation("Supervisors", fields: [diningHallId], references: [id])
   createdListings Listing[]     @relation("CreatedBy")
   createdDrafts   ListingDraft[] @relation("CreatedByDrafts")
+  recordedProduction DailyProduction[] @relation("RecordedProduction")
   orders          Order[]
   notifications   Notification[]
   sessions        AuthSession[]
@@ -416,7 +441,13 @@ enum Allergen {
 
 enum Role {
   STUDENT
-  SUPERVISOR
+  SUPERVISOR // dining-hall staff member
+  ADMIN      // campus administrator: campus-wide, read-only dashboards
+}
+
+enum MealService {
+  LUNCH
+  DINNER
 }
 
 enum ListingStatus {

@@ -8,6 +8,9 @@ import FoodImageMatcher from "@/app/components/FoodImageMatcher";
 import VoiceListingAssistant from "@/app/components/VoiceListingAssistant";
 import { AUTO_PRICING_MAX_DISCOUNT_RATE } from "@/lib/dynamic-pricing";
 import { settleUnavailableOrders } from "@/lib/order-lifecycle";
+import { loadTodaySurplusSummary } from "@/lib/surplus-dashboard";
+import { categoryLabel, serviceLabel } from "@/lib/surplus-forecast";
+import Link from "next/link";
 import type { ListingStatus, OrderStatus, RescueDispatchStatus } from "../generated/prisma/client";
 
 export const dynamic = "force-dynamic";
@@ -61,6 +64,15 @@ export default async function MerchantPage() {
       return { listing, units: input.quantityRemaining, open: isListingOpen(listing, now), recommendation: evaluateRescueRoute(input) };
     });
 
+  // Read-only summary of today's surplus forecast (REQ-FUNC-021). A failure only hides it.
+  let surplusToday: Awaited<ReturnType<typeof loadTodaySurplusSummary>> = null;
+  try {
+    surplusToday = await loadTodaySurplusSummary(prisma, diningHall.id, now);
+  } catch (error) {
+    console.error("Could not load today's surplus forecast:", error);
+  }
+  const highRiskToday = surplusToday?.items.filter((item) => item.risk === "HIGH") ?? [];
+
   const termStart = new Date(new Date().getFullYear(), new Date().getMonth() - 4, 1);
   const termOrders = diningHall.listings.flatMap((listing) => listing.orders).filter((order) => order.createdAt >= termStart);
   const mealsRescued = termOrders.filter((order) => order.status === "PICKED_UP").reduce((sum, order) => sum + order.quantity, 0);
@@ -74,6 +86,18 @@ export default async function MerchantPage() {
         <Stat label="Student savings this term" value={money(savings)} />
         <Stat label="Orders this term" value={String(termOrders.length)} />
       </section>
+      {surplusToday && surplusToday.items.length > 0 && (
+        <section className="forecast-banner" aria-label="Today's surplus forecast">
+          <div>
+            <b>Today&apos;s surplus forecast: about {surplusToday.meals} leftover meals</b>
+            <span> (range {surplusToday.low}–{surplusToday.high}) across {surplusToday.items.length} services.</span>
+            {highRiskToday.length > 0 && (
+              <span> High risk: {highRiskToday.map((item) => `${serviceLabel[item.service]} · ${categoryLabel[item.category]} (~${item.meals})`).join(", ")}. The automatic discount can help clear these closing bags.</span>
+            )}
+          </div>
+          <Link href="/forecast">Open the forecast →</Link>
+        </section>
+      )}
       <section className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
       <div className="space-y-3 rounded-xl border border-blue-200 bg-white p-5 shadow-sm">
         <div><h2 className="font-semibold text-blue-900">Post a closing bag</h2><p className="text-sm text-blue-700">Set the regular price, discount, quantity, and pickup window.</p></div>

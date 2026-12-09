@@ -1,13 +1,13 @@
 # Software Requirements Specification
 ## For SecondHelping
 
-Version 1.7
+Version 1.8
 
 Prepared by Bianca Zavadisk, Geming Wu, Gabriel Silva, Marwen Jadlaoui and Zamo Rzgar
 
 Beihang University · Software Engineering · Team: The Debuggers
 
-2026/12/08
+2026/12/09
 
 ## Table of Contents
 * [1. Introduction](#1-introduction)
@@ -50,38 +50,44 @@ Beihang University · Software Engineering · Team: The Debuggers
 | Rescue routing and architecture alignment | 2026/11/21 | Documented the implemented rule-based rescue router (REQ-FUNC-024: routing rules, approval, audit trail, unit-test evidence). Aligned the specification with the implementation and with the new Software Architecture Document: marked REQ-FUNC-025 as partially implemented, with unit-test evidence; added voice input, automatic discounts, rescue routing, and impact estimation to the scope, product functions, and apportioning; corrected the software interfaces (speech-recognition model, Pillow dependency), routes, security rules, data-model appendix, and setup commands; referenced the SAD for design details; recorded the known nonconformances found by the SAD conformance review | 1.5 |
 | Architecture review response | 2026/11/30 | Responded to the peer review of the SAD (issue #11) and to the fixes of deviations D-1 to D-11: added REQ-NFR-09 (voice-input time limit); stated the retention periods as requirements and marked which are enforced (§3.4); added the order-privacy, scheduler-endpoint, loopback-binding, and exactly-once notification rules (§3.3.2, §3.3.3); updated the status of REQ-FUNC-025, the verification results (§4.1, §4.2), the known limitations (§4.3), the routes, the data-model appendix, and the setup commands | 1.6 |
 | Voice time limit | 2026/12/08 | Added a 30 s limit to the speech-recognition step of REQ-FUNC-020 and REQ-NFR-09: when the recognition model does not answer within 30 seconds, the request ends with a message that the model could not return an answer within the preset time limit, and the manual form stays available. Traced to SAD v1.4 | 1.7 |
+| Predictive surplus engine baseline | 2026/12/09 | Implemented the predictive surplus engine as an opt-in statistical baseline (REQ-FUNC-021, now partially implemented: context inputs and evaluation on real data are pending); added the daily production log (REQ-FUNC-027) and the campus administrator role with a campus dashboard that can be filtered by dining hall (REQ-FUNC-028); extended REQ-FUNC-003 and REQ-FUNC-019 for the new role and the assistant's forecast tool; updated the scope, definitions, user classes, apportioning, interfaces, security, reliability, compliance, implementation units, AI/ML section, verification evidence, known limitations, routes, and data model. Traced to SAD v1.5 | 1.8 |
 
 ## 1. Introduction
-SecondHelping is a campus food-recovery and food-circulation application designed to reduce surplus food waste while helping students access low-cost meals before dining halls close. The current prototype is a reactive marketplace in which staff members post closing-bag listings and students reserve remaining meals. It includes a simulated payment and refund lifecycle, in-app notifications with timed pickup reminders, a conversational AI assistant that answers questions over live marketplace data, image- and voice-based listing assistance for staff members, optional rule-based automatic discounts, a rule-based rescue router for unsold food, and impact reporting with estimated environmental indicators. The future product direction extends the system from a simple rescue marketplace into an autonomous campus food-circulation network that predicts surplus before it happens, prevents avoidable waste, routes remaining food to its next best use, and measures environmental and social impact.
+SecondHelping is a campus food-recovery and food-circulation application designed to reduce surplus food waste while helping students access low-cost meals before dining halls close. The current prototype is a reactive marketplace in which staff members post closing-bag listings and students reserve remaining meals. It includes a simulated payment and refund lifecycle, in-app notifications with timed pickup reminders, a conversational AI assistant that answers questions over live marketplace data, image- and voice-based listing assistance for staff members, optional rule-based automatic discounts, a rule-based rescue router for unsold food, and impact reporting with estimated environmental indicators. Dining halls can also opt in to a surplus forecast, a statistical baseline computed from their daily production logs, and campus administrators follow it on a read-only campus dashboard. The future product direction extends the system from a simple rescue marketplace into an autonomous campus food-circulation network that predicts surplus before it happens, prevents avoidable waste, routes remaining food to its next best use, and measures environmental and social impact.
 
 ### 1.1 Document Purpose
 This Software Requirements Specification (SRS) describes the functionality and constraints of SecondHelping at two maturity levels: the current operational prototype and the planned future AI-driven system. The document is intended for product stakeholders, developers, testers, peer reviewers, and campus operators who need a shared understanding of what the system must do and how future improvements connect to the present product. It defines the product behavior, constraints, and verification expectations without describing a single implementation strategy.
 
 ### 1.2 Product Scope
-The current system scope includes role-based login, student browsing, dining-hall listing creation, image and voice listing assistance, optional rule-based automatic discounts, reservation flow with simulated payment and refunds, pickup confirmation, in-app notifications with timed pickup reminders, a conversational AI assistant, rule-based rescue routing of unsold food, summary reporting, and estimated environmental impact indicators. The planned future scope adds predictive surplus forecasting, prep optimization, expanded multimodal listing assistance, an advanced AI-driven pricing agent, AI-assisted rescue planning and logistics, and fully documented environmental impact estimation. The system may therefore evolve from a closing-bag marketplace into a broader campus circular-economy platform.
+The current system scope includes role-based login, student browsing, dining-hall listing creation, image and voice listing assistance, optional rule-based automatic discounts, reservation flow with simulated payment and refunds, pickup confirmation, in-app notifications with timed pickup reminders, a conversational AI assistant, rule-based rescue routing of unsold food, summary reporting, estimated environmental impact indicators, a daily production log, an opt-in baseline surplus forecast with prep suggestions, and a read-only campus dashboard for campus administrators. The planned future scope adds model-based surplus forecasting that also uses context such as weather, campus events, and menus, prep optimization, expanded multimodal listing assistance, an advanced AI-driven pricing agent, AI-assisted rescue planning and logistics, and fully documented environmental impact estimation. The system may therefore evolve from a closing-bag marketplace into a broader campus circular-economy platform.
 
-The in-scope features for the near term are: student and staff member user accounts, listing publication, allergen-aware filtering, order management, simulated payment and refunds, pickup code confirmation, in-app notifications and pickup reminders, the AI chat assistant, image- and voice-based listing assistance for staff members, rule-based automatic discounts, rule-based rescue routing, and operational and impact dashboards. Out-of-scope items for the current phase include integrated real payment processing, push or email notification channels, full supply-chain optimization, and advanced autonomous decision-making across multiple campuses.
+The in-scope features for the near term are: student, staff member, and campus administrator user accounts, listing publication, allergen-aware filtering, order management, simulated payment and refunds, pickup code confirmation, in-app notifications and pickup reminders, the AI chat assistant, image- and voice-based listing assistance for staff members, rule-based automatic discounts, rule-based rescue routing, the production log and baseline surplus forecast, and operational, impact, and campus dashboards. Out-of-scope items for the current phase include integrated real payment processing, push or email notification channels, full supply-chain optimization, and advanced autonomous decision-making across multiple campuses.
 
 ### 1.3 Definitions, Acronyms, and Abbreviations
 
 | Term | Definition |
 |------|------------|
-| AI | Artificial intelligence used for forecasting, decision support, the conversational assistant, and meal image recognition. |
+| AI | Artificial intelligence used for decision support, the conversational assistant, and meal image recognition, and planned for model-based forecasting. |
+| Baseline Forecast | A forecast made by a simple, documented statistical rule instead of a trained model. The current surplus forecast is the average leftovers of the same weekday in the previous four weeks. A model-based forecast must beat it before it replaces it. |
+| Campus Administrator | A user role, stored as `ADMIN`, with read-only, campus-wide access to aggregate figures such as the campus dashboard. It sees no individual orders and cannot change marketplace data. |
 | Closing Bag | A discounted offer of surplus food published by a dining hall near closing time. |
 | Dining Hall | A campus food-service location that publishes meal listings and manages food recovery. |
 | Emission Factor | A documented conversion from one kilogram of diverted food of a given category to avoided CO₂e emissions, saved water, and saved land, valid from a stated date. |
 | Guest | An unauthenticated visitor who can browse the public overview and marketplace preview. |
 | Listing | A meal or closing-bag offer containing information such as price, quantity, allergens, and pickup window. |
 | LLM | Large Language Model; the assistant runs a local model through Ollama. |
+| Meal Service | One serving period of a dining hall: lunch or dinner. |
 | MoSCoW | Prioritization scheme used in this document: Must have, Should have, Could have, Won't have (this phase). |
 | Ollama | A local model server that hosts the LLM and vision model used by the AI features, avoiding external API dependencies. |
 | Order | A reservation created when a student claims a listing, with simulated payment and pickup states. |
 | Pickup Code | A unique code that supports meal validation when a reservation is picked up. |
+| Production Log | The record a dining hall keeps for each meal service and food category: meals prepared, meals sold at regular price, and meals left over at the end of regular service, optionally with their weight. |
 | Rescue Destination | A configured recovery or disposal pathway for unsold food (pantry, shelter, staff kitchen, compost, or other) with an optional daily capacity. |
 | SAD | Software Architecture Document (`docs/SAD.md`), which describes how the system realizes this specification. |
 | SRS | Software Requirements Specification. |
 | Student | A user role that browses available meals, reserves food, and collects pickup codes. |
-| Staff Member | A user role responsible for listing meals, confirming pickup, and monitoring operations; stored as `SUPERVISOR` in the current database. |
+| Staff Member | A user role responsible for listing meals, confirming pickup, logging production, and monitoring operations; stored as `SUPERVISOR` in the current database. |
+| Surplus Forecast | The expected number of leftover meals of one meal service and food category on a given day, with the range of recent weeks and a prep suggestion. It is advisory only. |
 | Tool Calling | The pattern in which the assistant invokes bounded server-side functions to read live system data. |
 | UI | User Interface. |
 | VLM | Vision-Language Model for image-based meal or inventory recognition. |
@@ -95,14 +101,14 @@ The in-scope features for the near term are: student and staff member user accou
 | PostgreSQL Documentation | PostgreSQL Global Development Group | Current | Informative | https://www.postgresql.org/docs/ |
 | Ollama Documentation | Ollama | Current | Informative | https://ollama.com |
 | Project Repository | The Debuggers | Current | Internal | https://github.com/bhsei/26C |
-| Software Architecture Document (SAD) | The Debuggers | v1.3, 2026/11/30 | Internal | `docs/SAD.md` |
+| Software Architecture Document (SAD) | The Debuggers | v1.5, 2026/12/09 | Internal | `docs/SAD.md` |
 
 ### 1.5 Document Overview
 Section 2 describes the product context and expected evolution from a reactive marketplace to a predictive and autonomous food-circulation system. Section 3 defines the requirements for current functionality and future AI-driven enhancements. Section 4 specifies verification criteria and a traceability table for implemented requirements, while Section 5 includes supporting appendices and operational notes. The Software Architecture Document (§1.4) describes the architecture that realizes these requirements, including its design rationale, runtime behavior, data model, and an architecture conformance review.
 
 ## 2. Product Overview
 ### 2.1 Product Perspective
-SecondHelping is a new campus food-recovery product designed to tackle the operational problem of surplus food near closing time. In its current form, it is a web application that helps dining-hall staff publish discounted meals and allows students to find and reserve food before it is discarded. Students receive in-app reminders before their pickup windows open and close. A conversational AI assistant, running on a locally hosted language model, helps signed-in users query live marketplace data in natural language, a local vision model helps staff members identify dishes from photos, and a local speech model lets them describe a listing by voice. Deterministic rules support optional automatic discounts and the routing of unsold food, and an impact estimator turns confirmed pickups into estimated environmental benefits. The next product direction reframes the system as an autonomous campus food-circulation network that predicts surplus before it happens, reduces avoidable waste, reroutes what remains, and tracks societal and environmental impact.
+SecondHelping is a new campus food-recovery product designed to tackle the operational problem of surplus food near closing time. In its current form, it is a web application that helps dining-hall staff publish discounted meals and allows students to find and reserve food before it is discarded. Students receive in-app reminders before their pickup windows open and close. A conversational AI assistant, running on a locally hosted language model, helps signed-in users query live marketplace data in natural language, a local vision model helps staff members identify dishes from photos, and a local speech model lets them describe a listing by voice. Deterministic rules support optional automatic discounts and the routing of unsold food, and an impact estimator turns confirmed pickups into estimated environmental benefits. Dining halls can opt in to a surplus forecast computed from their own production logs, and campus administrators follow the forecast of every hall on a read-only dashboard. The next product direction reframes the system as an autonomous campus food-circulation network that predicts surplus before it happens, reduces avoidable waste, reroutes what remains, and tracks societal and environmental impact.
 
 The system depends on a central relational database, a web-based interface, and role-based operational workflows. The current prototype is self-contained and uses Next.js, Prisma, and PostgreSQL, plus a local Ollama server for the AI features. Future AI modules can be layered on top of that foundation using prediction, optimization, multimodal input processing, dynamic pricing, and routing logic without replacing the underlying transaction infrastructure.
 
@@ -110,7 +116,7 @@ The system depends on a central relational database, a web-based interface, and 
 The current product provides the following core functions:
 
 - Student registration and login.
-- Role-based access to the student and staff member dashboards.
+- Role-based access to the student, staff member, and campus administrator workspaces.
 - Listing publication with price, discount, quantity, pickup timing, and allergens.
 - Student browsing and filtering by dining hall and allergen preferences.
 - Meal reservation and inventory reduction.
@@ -123,10 +129,13 @@ The current product provides the following core functions:
 - Optional rule-based automatic discounts for listings whose demand lags, capped at an 80% discount.
 - Rule-based rescue routing of unsold food to a pantry, shelter, staff kitchen, or compost, with staff approval for high-impact routes.
 - Metrics for rescued meals, saved money, and order totals, plus estimated CO₂e, water, and land savings for picked-up orders.
+- A daily production log in which staff members record, for each meal service and food category, the meals prepared, sold, and left over.
+- An opt-in surplus forecast for each dining hall, off by default. It shows the expected leftovers for today and tomorrow by meal service and food category, with the range of recent weeks and a prep suggestion. When tomorrow's risk is high, the hall's staff members get an in-app alert.
+- A read-only campus dashboard for campus administrators, which can be filtered by dining hall. It shows the forecast, its accuracy against a simpler baseline, and how it relates to closing bags, automatic discounts, rescue capacity, and impact.
 
 The planned future product provides additional functions:
 
-- Predictive surplus forecasting from sales, menu patterns, weather, and campus events.
+- Model-based surplus forecasting that also uses sales, menu patterns, weather, campus events, and class schedules, adopted only if it beats the current baseline.
 - Prep optimization to reduce overproduction before excess food appears.
 - Expanded multimodal listing creation from photos or voice input, including suggestions for fields beyond the current catalog selection and spoken form fields.
 - AI-driven dynamic pricing based on inventory, time left, and fairness rules, beyond the current rule-based markdowns.
@@ -149,7 +158,7 @@ The primary user groups are:
 
 1. Students: they want simple access to affordable meals, clear pickup information, timely reminders, and a frictionless booking flow.
 2. Dining-hall staff members: they need a quick way to publish closing bags, monitor reservations, and confirm meal pickup.
-3. Campus operations staff and administrators: they need visibility into food recovery rates, operational trends, and impact metrics.
+3. Campus administrators (role `ADMIN`): campus operations staff who need read-only visibility into food recovery rates, operational trends, impact metrics, and the expected surplus of every dining hall. They have no access to individual orders.
 4. Future AI operators and analysts: they will monitor model predictions, pricing recommendations, and routing suggestions to ensure the system remains fair and effective.
 
 ### 2.5 Assumptions and Dependencies
@@ -157,11 +166,12 @@ The current and future product depends on the following assumptions:
 
 - PostgreSQL remains available for persistent application data.
 - A local Ollama server with a tool-capable chat model (default `qwen2:7b`), a vision model (default `qwen2.5vl:3b`), and a speech-recognition model (default `frozenlab/qwen3-asr:0.6b`) is available for the AI features; when it is unavailable, the rest of the marketplace continues to function.
-- The local scheduler, which triggers settlement, automatic discounts, and pickup reminders, runs alongside the web application in the local deployment environment.
+- The local scheduler, which triggers settlement, automatic discounts, pickup reminders, and surplus forecasts, runs alongside the web application in the local deployment environment.
 - The project continues to operate in a campus dining environment with a manageable number of dining halls and user roles.
-- Product data such as menu records, sales history, ingredient usage, and reservation behavior will be available for forecasting and analytics when the AI features are introduced.
+- Dining-hall staff record each meal service in the production log. The figures come from the kitchen production sheet and the till's end-of-service report. The forecast is only as good as these logs.
+- Product data such as menu records, sales history, ingredient usage, and reservation behavior will be needed if model-based forecasting is introduced.
 - Staff Member assignments and dining-hall mappings remain valid for listing publication and pickup operations.
-- External solution components, such as event data, menu metadata, or routing services, may be added later through APIs or internal services.
+- External solution components, such as a weather service, the academic calendar, menu metadata, or routing services, may be added later through APIs or internal services. In this phase, campus events and weather readings are seeded demo data.
 
 If these assumptions fail, predictive features and routing decisions may need manual fallback behavior or reduced automation.
 
@@ -169,28 +179,30 @@ If these assumptions fail, predictive features and routing decisions may need ma
 
 | Requirement area | Current version | Future version |
 |------------------|-----------------|----------------|
-| User access | Login, signup, role-based route guards | Same plus privilege-aware AI operations |
+| User access | Login, signup, and role-based route guards for three roles: student, staff member, and campus administrator | Same plus privilege-aware AI operations |
 | Listing management | Publish, view, filter, reserve; image and voice assistance that pre-fills the listing form | Expanded AI-assisted listing creation and optimization |
-| Inventory control | Quantity tracking and reservation logic | Predictive prep reduction and surplus forecasting |
+| Inventory control | Quantity tracking and reservation logic; daily production log (REQ-FUNC-027) and opt-in baseline surplus forecast with prep suggestions (REQ-FUNC-021, partial) | Model-based forecasting with weather, events, and menus; prep simulation (REQ-FUNC-022) |
 | Pricing | Fixed discount, with optional rule-based automatic markdowns (REQ-FUNC-026) | AI-driven, fairness-constrained dynamic pricing (REQ-FUNC-023) |
 | Payments | Simulated payment, automatic refunds | Real payment provider integration |
 | Notifications | In-app messages and timed pickup reminders | Push, email, and preference-based channels |
 | Routing | Rule-based rescue router for pantry, shelter, staff-kitchen, and compost paths, with operator approval | Forecast-driven rescue planning, learned ranking among eligible destinations, and volunteer logistics |
-| Analytics | Saved meals and order totals; estimated CO₂e, water, and land savings from the impact estimator (partial, REQ-FUNC-025) | Documented emission factors, and waste and social-impact indicators |
-| Assistant | Tool-based chat over live marketplace data (local LLM) | Multimodal listing copilot and personalized guidance |
+| Analytics | Saved meals and order totals; estimated CO₂e, water, and land savings from the impact estimator (partial, REQ-FUNC-025); read-only campus dashboard by dining hall (REQ-FUNC-028) | Documented emission factors, and waste and social-impact indicators |
+| Assistant | Tool-based chat over live marketplace data, including the surplus forecast for staff members and campus administrators (local LLM) | Multimodal listing copilot and personalized guidance |
 
 ## 3. Requirements
 ### 3.1 External Interfaces
 #### 3.1.1 User Interfaces
-The application shall provide browser-based web interfaces for all user roles. The current system includes a public overview page, login, signup, student marketplace and orders views, a dining-hall dashboard with image and voice listing assistants and a rescue-routing panel, a simulated payment page, an impact report, a community-impact panel on the overview page, a notifications bell with unread-count badge, and a floating chat assistant for signed-in users. Future interfaces may include AI dashboards, forecasting outputs, and pricing recommendation panels.
+The application shall provide browser-based web interfaces for all user roles. The current system includes a public overview page, login, signup, student marketplace and orders views, a dining-hall dashboard with image and voice listing assistants and a rescue-routing panel, a simulated payment page, an impact report, a community-impact panel on the overview page, a notifications bell with unread-count badge, a surplus-forecast page with the production log for staff members, a campus dashboard for campus administrators, and a floating chat assistant for signed-in users. Future interfaces may include pricing recommendation panels and prep simulation.
 
 - The login page shall allow an authenticated user to access the correct dashboard.
 - The signup page shall create a student account with valid email and password validation.
 - The student dashboard shall display available listings and a pickup code after reservation.
 - The staff member dashboard shall allow publication of new listings and confirmation of pickup.
+- The staff member surplus-forecast page shall let staff members turn forecasting on or off for their hall, enter the production log, and see the forecast of their own hall.
+- The campus dashboard shall show campus administrators the forecast of every dining hall, or of one hall selected in a filter.
 - Signed-in users shall have access to a notifications panel showing order events and pickup reminders, with the ability to mark items as read.
 - Signed-in users shall have access to a floating chat assistant that answers questions about available meals, dining halls, their own orders and pickup codes, and general topics.
-- Future AI dashboards shall show forecast confidence, recommended prep changes, pricing suggestions, and impact metrics to campus operators.
+- Future AI dashboards shall show pricing suggestions and simulated prep scenarios. Forecast ranges, prep suggestions, and impact metrics are already shown on the campus dashboard.
 
 #### 3.1.2 Hardware Interfaces
 The system shall run on standard laptop and desktop hardware connected to the internet using a modern browser. The AI features require a machine (typically the developer's or a campus server) capable of running local language and vision models through Ollama. The proposed future AI features may require additional computational resources, but they are not required for the baseline version.
@@ -208,7 +220,7 @@ The application shall integrate with the following technical interfaces:
 
 ### 3.2 Functional Requirements
 
-The catalog contains **26 functional requirements**: REQ-FUNC-001 through REQ-FUNC-020, REQ-FUNC-024, and REQ-FUNC-026 describe the current prototype; REQ-FUNC-025 is partially implemented; REQ-FUNC-021 through REQ-FUNC-023 describe the planned future system. Priority ranks importance within the roadmap; status independently indicates delivery phase. Implemented requirements without recorded verification evidence are treated as **Implemented (verification pending)** until the evidence table is completed. The repository has automated unit tests for the pure rule modules (rescue routing, the impact estimator, and access scopes), integration tests against a database, and HTTP smoke tests, all run in continuous integration (SAD §2.2.2); implementation status alone is not evidence of verification.
+The catalog contains **28 functional requirements**: REQ-FUNC-001 through REQ-FUNC-020, REQ-FUNC-024, REQ-FUNC-026, REQ-FUNC-027, and REQ-FUNC-028 describe the current prototype; REQ-FUNC-021 and REQ-FUNC-025 are partially implemented; REQ-FUNC-022 and REQ-FUNC-023 describe the planned future system. Priority ranks importance within the roadmap; status independently indicates delivery phase. Implemented requirements without recorded verification evidence are treated as **Implemented (verification pending)** until the evidence table is completed. The repository has automated unit tests for the pure rule modules (rescue routing, the impact estimator, the surplus forecast, and access scopes), integration tests against a database, and HTTP smoke tests, all run in continuous integration (SAD §2.2.2); implementation status alone is not evidence of verification.
 
 | ID | Title | Priority | Status |
 |----|-------|----------|--------|
@@ -234,8 +246,10 @@ The catalog contains **26 functional requirements**: REQ-FUNC-001 through REQ-FU
 | REQ-FUNC-020 | Multimodal listing assistant | Should have | Implemented (verification pending) |
 | REQ-FUNC-026 | Rule-based automatic discounts | Should have | Implemented (verification pending) |
 | REQ-FUNC-024 | Rescue routing | Should have | Implemented (verification pending) |
+| REQ-FUNC-027 | Daily production log | Should have | Implemented (verification pending) |
+| REQ-FUNC-028 | Campus administrator dashboard | Should have | Implemented (verification pending) |
 | REQ-FUNC-025 | Impact estimator | Should have | Partially implemented (verification pending) |
-| REQ-FUNC-021 | Predictive surplus engine | Should have | Planned |
+| REQ-FUNC-021 | Predictive surplus engine | Should have | Partially implemented (verification pending) |
 | REQ-FUNC-022 | Prep copilot and digital twin | Could have | Planned |
 | REQ-FUNC-023 | Dynamic pricing agent | Could have | Planned |
 
@@ -302,7 +316,7 @@ Registration establishes user identity while preventing malformed or duplicate a
 
 **Rationale:**
 
-Role-based access control protects staff member operations (listing publication, pickup confirmation, impact reporting) from unauthorized use.
+Role-based access control protects staff member operations (listing publication, pickup confirmation, impact reporting, production logging) from unauthorized use, and keeps campus administrators to aggregate, read-only views.
 
 **Preconditions:**
 
@@ -311,11 +325,13 @@ Role-based access control protects staff member operations (listing publication,
 **Acceptance Criteria:**
 
 1. An unauthenticated user requesting a protected dashboard is redirected to the login page.
-2. A student requesting the staff member dashboard (`/merchant`) or impact report (`/impact`) is redirected to their own workspace, and a staff member requesting a student-only resource is likewise redirected.
+2. A student requesting a staff member page (`/merchant`, `/impact`, `/forecast`) or the campus dashboard (`/admin`) is redirected to their own workspace. Staff members and campus administrators who request another role's page are likewise redirected to their own workspace (`/merchant` or `/admin`).
 3. Server actions enforce the same authorization: listing creation, withdrawal, and pickup confirmation require the SUPERVISOR role regardless of how the request is submitted.
 4. Staff members can act only on listings and orders belonging to their assigned dining hall.
+5. Campus administrators have read-only access. No server action that publishes, withdraws, reserves, confirms, routes, logs production, or turns forecasting on or off accepts the `ADMIN` role, and administrators see no individual orders.
+6. After sign-in, each role lands on its own home page (`/orders`, `/merchant`, or `/admin`). A requested page is honoured only when the role may open it.
 
-**Verification Method:** Demonstration with both roles and direct requests to protected routes.
+**Verification Method:** Demonstration with all three roles and direct requests to protected routes; unit tests of the scope and redirect rules (`lib/access-scope.test.ts`) and HTTP checks (`tests/e2e/smoke.test.ts`).
 
 #### REQ-FUNC-004 — Session Management and Logout
 
@@ -748,7 +764,7 @@ Timed reminders reduce missed pickups and the resulting food waste and refunds.
 
 **Statement:**
 
-The system shall provide signed-in users with a conversational AI assistant that answers questions about available meals, dining halls, the user's own orders and pickup codes, and the current time by calling bounded data-access tools against live system records, and that answers general questions and small talk without tools. The assistant shall run on a locally hosted language model and shall not modify any system data.
+The system shall provide signed-in users with a conversational AI assistant that answers questions about available meals, dining halls, the user's own orders and pickup codes, and the current time by calling bounded data-access tools against live system records, and that answers general questions and small talk without tools. Staff members and campus administrators can also ask for the surplus forecast within their scope. The assistant shall run on a locally hosted language model and shall not modify any system data.
 
 **Rationale:**
 
@@ -768,6 +784,7 @@ A conversational interface lowers the effort needed to find suitable meals, chec
 5. Small talk and general questions are answered briefly without invoking data tools.
 6. The assistant cannot create, pay for, cancel, or modify orders; it directs users to the app controls instead.
 7. If the Ollama server is unreachable, the interface reports the assistant as unavailable and the rest of the application continues to function.
+8. Staff members and campus administrators are offered a surplus-forecast tool. It returns only the dining halls in the caller's scope: staff members get their own hall, whatever hall they name, and administrators get every hall or the one they name. Forecasts are presented as suggestions with their range. Students are not offered the tool, and a direct call returns a refusal.
 
 **Verification Method:** Demonstration and endpoint tests across authenticated, unauthenticated, and service-unavailable scenarios.
 
@@ -844,24 +861,101 @@ Transparent, bounded markdowns can improve sell-through for surplus meals while 
 
 **Verification Method:** Deterministic rule scenarios for weak, strong, and absent demand; cap and 10-minute cadence checks; concurrency checks; and confirmation that all shoppers see the same listing price and existing orders retain their captured price. Results are pending entry in §4.1.
 
-#### REQ-FUNC-021 — Predictive Surplus Engine
+#### REQ-FUNC-027 — Daily Production Log
 
-**Status:** Planned
+**Status:** Implemented (verification pending)
 **Priority:** Should have
 
 **Statement:**
 
-The future system shall estimate surplus food quantities for each meal type and dining-hall service using historical operational data and relevant contextual information, such as menu patterns, weather, and campus events when available.
+The system shall let a staff member record, for each meal service and food category of their own dining hall, the meals prepared, the meals sold at regular price, and the meals left over at the end of regular service, optionally with the leftover weight. The staff member shall be able to correct an entry later.
 
 **Rationale:**
 
-Predicting surplus before food is prepared can help dining halls reduce overproduction and prevent avoidable food waste.
+Production logs are the main input of the surplus forecast (REQ-FUNC-021) and a record of how much food each hall overproduces. Only the kitchen has these figures, so entry must be quick and must not depend on forecasting being on.
+
+**Data Sources:**
+
+- Prepared meals come from the kitchen production sheet.
+- Sold meals come from the till's end-of-service report.
+- Leftover meals come from a count at the end of regular service, optionally with a weighing.
 
 **Preconditions:**
 
-- Sufficient historical data are available.
-- The required input data have been validated.
-- A forecasting model or baseline prediction method has been configured.
+- The staff member is signed in and assigned to a dining hall.
+
+**Acceptance Criteria:**
+
+1. A staff member can log today or any of the 13 days before it, choosing the meal service (lunch or dinner) and the food category.
+2. Prepared meals are a whole number from 1 to 5,000, and sold meals cannot exceed them. A blank leftover count means prepared minus sold, and sold plus leftover cannot exceed prepared.
+3. The leftover weight is optional and must lie between 0 and 2 kg per leftover meal; it is 0 when nothing is left over.
+4. Saving the same date, meal service, and food category again corrects the entry instead of creating a duplicate. The staff member who saved it last is recorded.
+5. Invalid entries are rejected with a message that names the rule, and nothing is saved.
+6. Staff members can log only for their own dining hall, whether or not forecasting is on. Students and campus administrators cannot log.
+7. The page shows the last seven days of logs. It warns when entries are missing for a meal service and food category that the hall logged in the previous four weeks.
+
+**Verification Method:** Unit tests of the entry rules (`lib/surplus-forecast.test.ts`), an integration test of correction without duplicates (`tests/integration/surplus-forecast.test.ts`), HTTP checks of role access (`tests/e2e/smoke.test.ts`), and a demonstration of the form on `/forecast`.
+
+#### REQ-FUNC-028 — Campus Administrator Dashboard
+
+**Status:** Implemented (verification pending)
+**Priority:** Should have
+
+**Statement:**
+
+The system shall give campus administrators a read-only campus dashboard. It shows the surplus forecast of every dining hall, or of one hall selected in a filter, with its accuracy and its links to the other modules. It does not expose individual orders.
+
+**Rationale:**
+
+Campus operations need one view across halls: where surplus is expected, which halls use the forecast, and how the forecast relates to closing bags, rescue capacity, and impact. Order details stay with each hall (SAD D-2).
+
+**Preconditions:**
+
+- The user is signed in with the campus administrator role (`ADMIN`). Administrator accounts are provisioned by the operators (seed script), not through signup.
+
+**Acceptance Criteria:**
+
+1. `/admin` is available to campus administrators only. Other roles are redirected to their own workspace, and guests to the login page.
+2. A dining-hall filter shows all halls or one hall. An unknown hall in the filter returns the unfiltered view.
+3. The all-halls view lists, for each hall:
+   - whether forecasting is on;
+   - tomorrow's expected leftovers and their range;
+   - the suggested prep reduction;
+   - the forecast error over the last 28 days;
+   - the last logged day and any missing logs.
+4. The dashboard shows:
+   - today's and tomorrow's forecasts by hall, meal service, and food category;
+   - a chart of logged leftovers against the forecast and its range, for the last 28 days plus today and tomorrow, with a table view;
+   - the evaluation report of REQ-FUNC-021.
+5. The dashboard shows, read-only, how the forecast relates to the other modules:
+   - closing bags published today;
+   - listings with automatic discounts;
+   - rescue destination capacity for the next 24 hours, against today's expected surplus;
+   - the food weight and CO₂e of the suggested prep reduction, using the impact estimator's emission factors.
+6. Campus administrators see aggregate figures only. The dashboard and the overview page show no individual orders, students, or pickup codes.
+7. Halls that have not opted in are shown as off and are left out of the totals. The administrator cannot turn forecasting on for them.
+8. When the figures come from demo data (logs that no staff member entered), the dashboard says so.
+
+**Verification Method:** HTTP checks of access, the filter, and the administrator's overview (`tests/e2e/smoke.test.ts`); unit tests of the scope rules (`lib/access-scope.test.ts`); an integration test of the read model's scope (`tests/integration/surplus-forecast.test.ts`); and a demonstration of the dashboard with the seed data.
+
+#### REQ-FUNC-021 — Predictive Surplus Engine
+
+**Status:** Partially implemented (verification pending). An opt-in statistical baseline is implemented and evaluated on synthetic data. Context inputs (weather, events, menus) and evaluation on real production logs are pending.
+**Priority:** Should have
+
+**Statement:**
+
+The system shall estimate surplus food quantities for each meal type and dining-hall service using historical operational data and, where they improve the forecast, relevant contextual information such as menu patterns, weather, and campus events. Each dining hall decides whether to use the forecast. Forecasts are suggestions and never change listings, prices, or reservations.
+
+**Rationale:**
+
+Predicting surplus before food is prepared can help dining halls reduce overproduction and prevent avoidable food waste. Surplus is also what the marketplace sells, so each hall decides whether and how far to act on the forecast.
+
+**Preconditions:**
+
+- The dining hall has turned forecasting on.
+- At least two weeks of production logs (REQ-FUNC-027) exist for the meal service and food category.
+- A forecasting model or baseline prediction method has been configured; currently the baseline `surplus-baseline-v1`.
 
 **Acceptance Criteria:**
 
@@ -871,8 +965,36 @@ Predicting surplus before food is prepared can help dining halls reduce overprod
 4. Forecast performance is evaluated on held-out data using documented metrics, including comparison with a baseline model.
 5. The evaluation report documents performance across relevant meal categories or dining halls.
 6. If prediction services or required inputs are unavailable, the existing marketplace remains operational.
+7. Forecasting is opt-in per dining hall and off by default. A hall that has not opted in gets no forecasts and no alerts, and keeps its production logs.
+8. Forecasts are advisory: they never change listings, prices, reservations, or rescue routes.
+9. When tomorrow's leftover risk is high for a hall, its staff members receive one in-app notification for that day, even when scheduler runs overlap.
 
-**Verification Method:** Offline model evaluation, comparison with baseline forecasts, and operational analysis.
+**Verification Method:** Automated tests of the method and its evaluation (`lib/surplus-forecast.test.ts`); integration tests of generation, opt-in, idempotence, and scope (`tests/integration/surplus-forecast.test.ts`); offline evaluation against the seasonal naive forecast; and operational analysis once real production logs exist.
+
+**Current Implementation:**
+
+- **Method** (`lib/surplus-forecast.ts`, model `surplus-baseline-v1`, version v1.0):
+  - The expected leftovers of a meal service and food category on a day are the mean leftovers of the same weekday in the previous four weeks; at least two weeks are needed (AC1).
+  - The range is the lowest to the highest of those weeks (AC3). The prep suggestion is the lowest, so following it would not have caused a shortage in any of those weeks.
+  - The weight uses the kilograms per meal of the weighed logs, or the 0.45 kg default meal weight.
+  - Risk is high when the expected leftovers are at least 20% of the expected prepared meals and at least 10 meals, and medium from 10%.
+- **Range.** The range is the spread of recent weeks, not a calibrated prediction interval. On the synthetic demo data it contains the actual value on about two days in three.
+- **Generation** (`lib/surplus-engine.ts`):
+  - When it runs: on every scheduler tick, and immediately when a hall turns forecasting on. It writes the forecasts of today and tomorrow for the halls that opted in.
+  - What each forecast stores: its creation time, the model version, and the data it used, namely the weekly values, the kilograms per meal, and the risk (AC2).
+  - Idempotence (AC9): a unique key per hall, day, meal service, food category, and model version, and one transaction per hall and day that also writes the alert.
+  - Forecasts already written are never changed.
+- **Evaluation** (`lib/surplus-dashboard.ts`, AC4, AC5):
+  - A walk-forward backtest over the last 28 days recomputes each day's forecast from the logs before it.
+  - It compares that forecast with the seasonal naive forecast, which is the same weekday last week.
+  - It reports the mean absolute error in meals and the share of days inside the range, per hall, meal service, and food category.
+- **Context.** Weather readings and campus events are linked to each forecast and shown next to it. The baseline does not use them yet.
+- **Isolation** (AC6, AC8):
+  - The engine is a separate module, run last in the scheduler tick inside its own error handling. A failure there does not affect settlement, pricing, reminders, or the marketplace.
+  - It reads marketplace data and writes only forecasts and alerts.
+- **Pending:**
+  - context inputs;
+  - evaluation on real production logs. The demo data are synthetic, so the reported error demonstrates the evaluation, not the accuracy of the method.
 
 #### REQ-FUNC-022 — Prep Copilot and Digital Twin
 
@@ -1031,10 +1153,10 @@ The following are target requirements, not measured results. Until measurements 
 | REQ-NFR-09 | Voice listing input shall return the transcript and extracted fields, or time out with an unavailable message while the manual form stays available, within 60 s of receiving a recording of at most 60 s. Speech recognition shall not exceed 30 s; if the recognition model does not answer within 30 s, the request shall end with a message that the model could not return an answer within the preset time limit. | Timed set of 10 s to 60 s recordings on the reference host, including a run with the recognition model made unavailable or slowed beyond 30 s. A p95 target will be added once the first measurement is recorded (§4.2). |
 
 #### 3.3.2 Security
-The application shall enforce authenticated sessions and role-based access. Passwords shall be stored only as scrypt hashes. Before deployment, operators shall run `pnpm db:migrate-passwords`; verification shall confirm zero stored passwords without the `scrypt$` prefix. New seed accounts shall also use scrypt. Login rejects any non-scrypt stored value. The scheduler endpoint (`/api/scheduler/tick`) shall accept only POST requests and shall require the `x-cron-secret` header to match `CRON_SECRET`, compared in constant time. Order details, including pickup codes, shall be visible only to the student who owns the order and to staff members of the order's dining hall; the public overview shall show aggregate figures only. The conversational assistant shall expose only the signed-in user's order data. The image-matching endpoint shall require the Staff Member role and validate uploaded files by type, size, and signature. The voice-listing endpoint shall require the Staff Member role and accept only mono 16 kHz 16-bit WAV recordings of at most 60 seconds. Notification queries and mutations shall be scoped to the signed-in user. In local deployments, PostgreSQL and Ollama shall listen only on the loopback interface unless a firewall restricts access to them (SAD §3.5). Login rate limiting remains an open implementation requirement and must be completed before non-local deployment.
+The application shall enforce authenticated sessions and role-based access. Passwords shall be stored only as scrypt hashes. Before deployment, operators shall run `pnpm db:migrate-passwords`; verification shall confirm zero stored passwords without the `scrypt$` prefix. New seed accounts shall also use scrypt. Login rejects any non-scrypt stored value. The scheduler endpoint (`/api/scheduler/tick`) shall accept only POST requests and shall require the `x-cron-secret` header to match `CRON_SECRET`, compared in constant time. Order details, including pickup codes, shall be visible only to the student who owns the order and to staff members of the order's dining hall; the public overview shall show aggregate figures only. Campus administrators shall see aggregate figures of every dining hall and no individual orders. Surplus forecasts and production logs shall be visible to the staff members of their own hall and to campus administrators. Only staff members of a hall can write its production log or turn its forecasting on or off. The conversational assistant shall expose only the signed-in user's order data, and only the surplus forecasts within the caller's scope. The image-matching endpoint shall require the Staff Member role and validate uploaded files by type, size, and signature. The voice-listing endpoint shall require the Staff Member role and accept only mono 16 kHz 16-bit WAV recordings of at most 60 seconds. Notification queries and mutations shall be scoped to the signed-in user. In local deployments, PostgreSQL and Ollama shall listen only on the loopback interface unless a firewall restricts access to them (SAD §3.5). Login rate limiting remains an open implementation requirement and must be completed before non-local deployment.
 
 #### 3.3.3 Reliability
-The system shall maintain consistent inventory and order status by using conditional database updates. Payment holds last 10 minutes; expired unpaid orders release one unit of stock and a SOLD_OUT listing returns to ACTIVE. Payment succeeds only while the order remains PENDING_PAYMENT and within its hold. Pickup requires a matching code and only one RESERVED-to-PICKED_UP transition may succeed. Settlement runs from the one-minute local scheduler as well as on application requests. In-app notifications and reminders shall be written in the same database transaction as the state change or reminder flag that causes them, so that each is created exactly once, even when scheduler runs overlap or a process stops between the two writes. Paid orders that reach the end of their pickup window currently receive a full simulated refund and enter EXPIRED; listing withdrawal refunds paid orders and marks them CANCELLED. A separate NO_SHOW state and distinct no-show refund policy are deferred pending an approved product decision. The chat assistant is read-only and must fail gracefully without blocking marketplace features when Ollama is unavailable.
+The system shall maintain consistent inventory and order status by using conditional database updates. Payment holds last 10 minutes; expired unpaid orders release one unit of stock and a SOLD_OUT listing returns to ACTIVE. Payment succeeds only while the order remains PENDING_PAYMENT and within its hold. Pickup requires a matching code and only one RESERVED-to-PICKED_UP transition may succeed. Settlement runs from the one-minute local scheduler as well as on application requests. In-app notifications and reminders shall be written in the same database transaction as the state change or reminder flag that causes them, so that each is created exactly once, even when scheduler runs overlap or a process stops between the two writes. Paid orders that reach the end of their pickup window currently receive a full simulated refund and enter EXPIRED; listing withdrawal refunds paid orders and marks them CANCELLED. A separate NO_SHOW state and distinct no-show refund policy are deferred pending an approved product decision. The chat assistant is read-only and must fail gracefully without blocking marketplace features when Ollama is unavailable. Surplus forecasts are written at most once per dining hall, day, meal service, food category, and model version. A hall's high-risk alert is written in the same transaction as its forecasts, so overlapping scheduler runs neither duplicate forecasts nor send the alert twice. The forecast step runs last in each scheduler tick, and its failure does not affect the other steps.
 
 Order lifecycle overview (current behavior):
 
@@ -1061,9 +1183,9 @@ stateDiagram-v2
 | REQ-NFR-08 | The service shall target 99% availability during dining-hall operating hours, excluding planned maintenance. | Measure uptime across a one-week operating-period window; evidence pending. |
 
 ### 3.4 Compliance
-The system shall handle student and staff account data in accordance with the Personal Information Protection Law of the PRC (PIPL). Stored personal data are name (display), email (login/contact), role (authorization), dining hall (staff scope), orders (reservation and settlement), notifications (service messages), and sessions (authentication). Chat messages and uploaded meal images are processed locally and are not persisted by the application; temporary image files are deleted after processing. Personal data shall be retained as follows: sessions expire after 7 days and shall be deleted once expired; notifications shall be deleted 90 days after creation; orders shall be kept for 1 year for settlement and refund records and then anonymized. Account deletion shall delete the user's sessions and notifications and anonymize their orders. Session and notification retention are enforced by the scheduler; order anonymization and account deletion are not yet implemented and are release requirements to resolve before production use (SAD §3.3, Table 30). Dining-hall operators own food-safety and allergen rules. Listing pages must direct users with severe allergies to verify information with staff; catalog data are operator-provided and are not a safety guarantee.
+The system shall handle student and staff account data in accordance with the Personal Information Protection Law of the PRC (PIPL). Stored personal data are name (display), email (login/contact), role (authorization), dining hall (staff scope), orders (reservation and settlement), notifications (service messages), sessions (authentication), and the staff member who last saved each production log entry (accountability; the link is cleared when the account is deleted). Chat messages and uploaded meal images are processed locally and are not persisted by the application; temporary image files are deleted after processing. Personal data shall be retained as follows: sessions expire after 7 days and shall be deleted once expired; notifications shall be deleted 90 days after creation; orders shall be kept for 1 year for settlement and refund records and then anonymized. Account deletion shall delete the user's sessions and notifications and anonymize their orders. Session and notification retention are enforced by the scheduler; order anonymization and account deletion are not yet implemented and are release requirements to resolve before production use (SAD §3.3, Table 30). Dining-hall operators own food-safety and allergen rules. Listing pages must direct users with severe allergies to verify information with staff; catalog data are operator-provided and are not a safety guarantee.
 
-Use-case participants are Guest, Student, Staff Member, and the local scheduler. Guests browse the public overview; Students browse/filter, reserve, pay, view pickup codes, and receive reminders; Staff Members publish/withdraw listings, confirm pickups, and view reports; the scheduler settles due orders and sends reminders. Detailed sequence diagrams, state machines, and the data model are provided in the Software Architecture Document (`docs/SAD.md`).
+Use-case participants are Guest, Student, Staff Member, Campus Administrator, and the local scheduler. Guests browse the public overview; Students browse/filter, reserve, pay, view pickup codes, and receive reminders; Staff Members publish/withdraw listings, confirm pickups, view reports, log production, and turn the surplus forecast on or off; Campus Administrators view the campus dashboard; the scheduler settles due orders, sends reminders, and writes surplus forecasts. Detailed sequence diagrams, state machines, and the data model are provided in the Software Architecture Document (`docs/SAD.md`).
 
 ```mermaid
 flowchart LR
@@ -1077,12 +1199,16 @@ flowchart LR
     M --> P[Publish or withdraw listing]
     M --> U[Confirm pickup with code]
     M --> D[View dashboard and impact report]
+    M --> PL[Log production and use the forecast]
+    A[Campus Administrator] --> L
+    A --> CD[View campus dashboard by dining hall]
     T[Local scheduler] --> X[Settle expired orders]
     T --> N
+    T --> SF[Write surplus forecasts and alerts]
 ```
 
 ### 3.5 Design and Implementation
-The system shall continue to use a layered architecture with clear separation between user interface, service logic, and persistence; the Software Architecture Document (`docs/SAD.md`) describes the layers, modules, runtime behavior, and deployment. The current data model includes User, DiningHall, Food, Listing, Order, Notification, and AuthSession, plus RescueDestination, RescueDispatch, and ListingEvent for rescue routing, and EmissionFactor and ImpactRecord for impact estimation. The schema also contains tables reserved for planned features (forecasting inputs and outputs, model versions, pricing policies and price history, listing drafts, media assets, and simulation scenarios); they are not used at runtime yet.
+The system shall continue to use a layered architecture with clear separation between user interface, service logic, and persistence; the Software Architecture Document (`docs/SAD.md`) describes the layers, modules, runtime behavior, and deployment. The current data model includes User, DiningHall, Food, Listing, Order, Notification, and AuthSession, plus RescueDestination, RescueDispatch, and ListingEvent for rescue routing, EmissionFactor and ImpactRecord for impact estimation, and DailyProduction, SurplusForecast, ModelVersion, WeatherObservation, and CampaignEvent for surplus forecasting. The schema also contains tables reserved for planned features (pricing policies and price history, listing drafts, media assets, and simulation scenarios); they are not used at runtime yet.
 
 Key implementation units of the current prototype:
 
@@ -1094,6 +1220,13 @@ Key implementation units of the current prototype:
 - Rule-based automatic discounts: the one-minute protected scheduler calls a deterministic pricing module (`lib/dynamic-pricing.ts`), which evaluates opted-in listings no more often than every 10 minutes and stores the last review reason.
 - Payment and settlement: reservation and payment server actions (`app/actions.ts`) and the settlement module (`lib/order-lifecycle.ts`).
 - Impact estimation: pure calculation module (`lib/estimator.ts`, unit-tested in `estimator.test.ts`) and a synchronization and reporting module (`lib/sync.ts`) that stores impact records and aggregates them for the overview page.
+- Surplus forecasting and the production log:
+  - the pure method, evaluation, and production-log rules (`lib/surplus-forecast.ts`, unit-tested in `lib/surplus-forecast.test.ts`);
+  - the database layer for generation and logging (`lib/surplus-engine.ts`);
+  - the read model of the dashboards (`lib/surplus-dashboard.ts`);
+  - server actions for the opt-in and the production log (`app/forecast-actions.ts`);
+  - the staff page (`app/forecast/page.tsx`) and the campus dashboard (`app/admin/page.tsx`), with shared view and chart components (`app/components/SurplusDashboardView.tsx`, `app/components/SurplusChart.tsx`);
+  - a step in the scheduler endpoint (`app/api/scheduler/tick/route.ts`).
 
 ### 3.6 AI/ML
 Two AI components are operational in the current prototype, both running on locally hosted Ollama models:
@@ -1108,13 +1241,15 @@ Two AI components are operational in the current prototype, both running on loca
    - Voice input is transcribed locally and extracts clearly spoken catalog food, quantity, original price, discount, and pickup times; only non-null fields are filled and staff review and submit the listing.
    - Suggestions for descriptions and other unlisted fields remain future extensions.
 
-The current rule-based markdown policy (REQ-FUNC-026) and the current rescue router (REQ-FUNC-024) are deterministic business logic, not AI models, and the current impact estimator (REQ-FUNC-025) is likewise a deterministic calculation. REQ-FUNC-023 remains a future advanced Dynamic Pricing Agent. The current AI components demonstrate the privacy-preserving, locally hosted approach that future predictive modules will follow. The future product direction adds the following AI modules:
+The current rule-based markdown policy (REQ-FUNC-026) and the current rescue router (REQ-FUNC-024) are deterministic business logic, not AI models, and the current impact estimator (REQ-FUNC-025) is likewise a deterministic calculation, as is the current surplus forecast (REQ-FUNC-021), a statistical baseline. REQ-FUNC-023 remains a future advanced Dynamic Pricing Agent. The current AI components demonstrate the privacy-preserving, locally hosted approach that future predictive modules will follow. The future product direction adds the following AI modules:
 
 AI acceptance targets for the current locally hosted features (not yet measured): the chat evaluation set shall contain 40 questions across live listings, own orders, pickup codes, allergens, time, small talk, prompt injection, cross-user data requests, and prohibited order changes; run each three times. Allergen filtering and privacy cases require 100% correct outcomes, and other answers require at least 90% correctness. The image matcher shall be measured on labeled images in `docs/sample_food_images/` plus 20 additional labeled images, with ≥80% top-1 accuracy and 100% invalid-file rejection. Re-evaluation is required when `OLLAMA_MODEL` or `OLLAMA_VISION_MODEL` changes. The additional 20-image set and recorded evaluation results are not yet present.
 
-1. Predictive Surplus Engine (REQ-FUNC-021)
-   - Inputs: POS sales, menu data, recipes, weather, campus events, class schedules, historical waste, day-of-week patterns, exam periods, and holidays.
-   - Outputs: expected leftovers, probability of surplus, confidence intervals, and recommended prep reductions.
+1. Predictive Surplus Engine (REQ-FUNC-021; statistical baseline implemented)
+   - Current baseline: the average leftovers of the same weekday in the previous four weeks, from the production log, with the range of those weeks and a prep suggestion. It is evaluated against the same weekday last week.
+   - Future model inputs: POS sales, menu data, recipes, weather, campus events, class schedules, historical waste, exam periods, and holidays.
+   - Future outputs: expected leftovers with a calibrated prediction interval and the probability of surplus, in addition to the current range and prep suggestion.
+   - A model-based forecast replaces the baseline only if it has a lower error on held-out real production logs.
 
 2. Prep Copilot + Digital Twin (REQ-FUNC-022)
    - Simulates how reducing prep quantities or shifting meal availability changes surplus outcomes.
@@ -1128,7 +1263,7 @@ AI acceptance targets for the current locally hosted features (not yet measured)
    - The current router recommends the next best destination (pantry, shelter, staff kitchen, or compost) with deterministic safety, capacity, timing, and priority rules.
    - The rule-based core remains the authority for food-safety decisions. Future AI assistance may be layered around it without overriding its filters:
      - plain-language explanations of each decision generated by the local model, with the current rule text as fallback;
-     - earlier rescue planning driven by the Predictive Surplus Engine (REQ-FUNC-021);
+     - earlier rescue planning driven by the Predictive Surplus Engine (REQ-FUNC-021); the campus dashboard already compares today's expected surplus with destination capacity, read-only;
      - learned ranking among destinations that already passed every rule, informed by completed deliveries;
      - routing and volunteer logistics, including additional campus kitchens.
 
@@ -1144,7 +1279,7 @@ Verification is performed at two levels: the current prototype and the future AI
 - Prototype requirements are verified by login, reservation, payment, pickup, notification, and dashboard workflows.
 - The chat assistant is verified through authenticated and unauthenticated endpoint tests, tool-usage demonstrations (listings, orders, allergens, time), and service-unavailable fallback checks.
 - The image matcher is verified through upload validation checks, catalog-constrained matching against labeled meal photos, and manual-fallback checks.
-- AI forecasting requirements shall be evaluated on accuracy, confidence calibration, and operational usefulness.
+- Forecasting requirements are evaluated with a walk-forward backtest against the seasonal naive forecast (mean absolute error and range coverage). A future model-based forecast shall also be evaluated for interval calibration and operational usefulness.
 - Pricing recommendations shall be reviewed for fairness, transparency, and avoidance of exploitative behavior.
 - Routing recommendations shall be checked against destination feasibility and campus operational constraints.
 - Impact calculations shall be validated against transaction data and environmental assumptions.
@@ -1155,7 +1290,7 @@ Verification is performed at two levels: the current prototype and the future AI
 |----|----------------------|-------------------|---------|----------|--------|
 | REQ-FUNC-001 | Sign in with valid and invalid credentials | Correct dashboard after login; generic error on failure | — | — | Verification pending |
 | REQ-FUNC-002 | Sign up with valid, malformed, and duplicate inputs | Account created and redirected; clear errors for invalid or duplicate inputs | — | — | Verification pending |
-| REQ-FUNC-003 | Request `/merchant` and `/impact` as a student and while signed out | Redirects in both cases; staff member actions rejected for students | — | — | Verification pending |
+| REQ-FUNC-003 | Request `/merchant`, `/impact`, `/forecast`, and `/admin` as each role and while signed out | Redirects to the login page or the role's own workspace; staff member actions rejected for students and administrators | `lib/access-scope.test.ts`, `tests/e2e/smoke.test.ts` | 2026-12-09 | Role home pages and sign-in redirects: unit 2/2 pass; `/admin` and `/forecast` access by role: HTTP 2/2 pass; rest of the activity pending |
 | REQ-FUNC-004 | Log in, inspect the session record, then log out | Hashed token with expiry in AuthSession; record deleted and cookie cleared on logout | — | — | Verification pending |
 | REQ-FUNC-005 | Open `/` signed out and try to reserve | Listings preview visible; reservation attempt leads to login; no other user's orders shown | `tests/integration/access-control.test.ts`, `tests/e2e/smoke.test.ts` | 2026-11-30 | AC3 (orders of others hidden from guests): integration 1/1 and HTTP 1/1 pass (SAD D-2 resolved); rest of the activity pending |
 | REQ-FUNC-006 | Publish valid and invalid listings; submit the same listing concurrently | Valid listing appears for students; invalid inputs rejected; at most one active listing of a dish per hall | `tests/integration/concurrency.test.ts` | 2026-11-30 | Duplicate prevention under concurrent submissions: 2/2 pass; rest of the activity pending |
@@ -1171,11 +1306,14 @@ Verification is performed at two levels: the current prototype and the future AI
 | REQ-FUNC-016 | Open `/impact` as a staff member and as a student | Seven-day rescued-meal view for own hall; students redirected | — | — | Verification pending |
 | REQ-FUNC-017 | Trigger order events and open the notifications panel | Event notifications appear once per event; unread badge and mark-as-read work | `tests/integration/access-control.test.ts` | 2026-11-30 | AC5 (only own notifications can be marked as read): 1/1 pass (SAD D-3 resolved); panel demonstration pending |
 | REQ-FUNC-018 | Run the reminder sweep twice against controlled pickup windows | Each timed reminder sent exactly once, with food name and pickup code | `tests/integration/concurrency.test.ts` | 2026-11-30 | AC3 (exactly once with overlapping ticks and after an interrupted tick): 3/3 pass (SAD D-9 resolved); timing check pending |
-| REQ-FUNC-019 | Ask listing, order, allergen, and time questions with and without a session | Live-data answers for signed-in users; HTTP 401 otherwise | — | — | Verification pending |
+| REQ-FUNC-019 | Ask listing, order, allergen, time, and forecast questions with and without a session | Live-data answers for signed-in users; HTTP 401 otherwise; forecasts only within the caller's scope | `tests/integration/surplus-forecast.test.ts` | 2026-12-09 | AC8 (forecast tool offered to staff members and administrators only, within their scope): 1/1 pass; rest of the activity pending |
 | REQ-FUNC-020 | Upload a labeled meal photo and an invalid file | Correct catalog selection; invalid files rejected; manual fallback works | — | — | Verification pending |
 | REQ-FUNC-024 | Run routing rule scenarios; plan, approve, deliver, reject, and cancel routes on `/merchant` | Safety, allergen, capacity, deadline, and priority rules hold; approval enforced; no duplicate dispatch; disposition recorded | `lib/rescue-routing.test.ts`, `tests/integration/data-lifecycle.test.ts` | 2026-11-30 | Unit rules: 15/15 pass; dispatch-to-listing foreign key: 1/1 pass; the rescue tables now have a migration (SAD D-1 resolved); end-to-end verification on `/merchant` pending |
 | REQ-FUNC-025 | Run the calculation tests; compare impact records with picked-up orders; check missing-data cases | Correct metric bases; no double counting; unavailable metrics never shown as zero | `estimator.test.ts`, `tests/integration/data-lifecycle.test.ts` | 2026-11-30 | Unit calculations: 9/9 pass; runtime synchronization and report consistency: 2/2 pass (SAD D-5, D-6 resolved); end-to-end verification pending |
 | REQ-FUNC-026 | Run rule scenarios for weak/strong demand, inventory, urgency, cadence, cap, and price snapshots | Only opted-in listings receive monotone 5-point markdowns; cap 80%; existing orders unchanged | — | — | Verification pending |
+| REQ-FUNC-021 | Run the method and evaluation tests; generate forecasts twice and concurrently; compare the backtest with the seasonal naive forecast | One forecast per hall, day, meal service, food category, and model; stored inputs; one alert; none for halls that opted out; error and range coverage per series | `lib/surplus-forecast.test.ts`, `tests/integration/surplus-forecast.test.ts` | 2026-12-09 | Method and evaluation: unit 9/9 pass; opt-in, overlapping ticks, and stored inputs: integration 3/3 pass. On the synthetic seed data, the baseline's mean error was 2.6 meals against 3.0 for the naive forecast, with 65% of days inside the range. This demonstrates the evaluation; it is not evidence of accuracy. Evaluation on real logs pending |
+| REQ-FUNC-027 | Save valid and invalid entries; save the same service twice; open `/forecast` as each role | Rules enforced with a message; one row per hall, day, meal service, and food category, corrected in place with the last author; staff members only | `lib/surplus-forecast.test.ts`, `tests/integration/surplus-forecast.test.ts`, `tests/e2e/smoke.test.ts` | 2026-12-09 | Entry rules: unit 2/2 pass; correction without duplicates: integration 1/1 pass; page access by role: HTTP 1/1 pass; manual browser check of the form (valid entry, invalid entry, opt-out, opt-in): pass |
+| REQ-FUNC-028 | Open `/admin` as each role and while signed out; filter by a hall and by an unknown hall; open `/` as an administrator; load the read model for one hall | Administrators only; the filter works; an unknown hall returns the full view; no individual orders; only the halls in scope | `tests/e2e/smoke.test.ts`, `lib/access-scope.test.ts`, `tests/integration/surplus-forecast.test.ts` | 2026-12-09 | Access, filter, and the administrator's overview: HTTP 3/3 pass; scope rules (no orders, forecast scopes): unit 4/4 pass; read model limited to the halls in scope: integration 1/1 pass; dashboard demonstration pending |
 
 ### 4.2 Non-Functional Verification
 
@@ -1195,18 +1333,24 @@ The following limitations are known and accepted for this phase; they are docume
 - Payments and refunds are simulated; no real money moves and no external payment provider is integrated.
 - Notifications are in-app only; there is no push, SMS, or email channel.
 - The scheduler endpoint requires `CRON_SECRET`; the scheduler and application must be configured with the same value.
-- Staff Member accounts are provisioned through the seed script or directly in the database, not through self-service signup.
+- Staff Member and Campus Administrator accounts are provisioned through the seed script or directly in the database, not through self-service signup.
 - Students cannot cancel a reservation themselves; refunds occur only when a listing expires or is withdrawn.
 - Login rate limiting, account deletion, order anonymization, and a backup policy are not implemented and must be resolved before production deployment. Expired sessions and notifications older than 90 days are already deleted by the scheduler.
 - Reservation is limited to one unit per order, Student accounts, and two open orders per student per listing.
-- Listing administration, dining-hall management, and staff-account management have no user interface in this phase; the development team maintains these records through seed data or database operations.
+- Listing administration, dining-hall management, and staff-account management have no user interface in this phase; the development team maintains these records through seed data or database operations. The campus dashboard (REQ-FUNC-028) is read-only and does not change this.
 - The system currently uses EXPIRED and a full simulated refund for paid orders that miss their pickup window. A separate NO_SHOW state and a distinct refund policy remain a product decision.
 - Chat assistant answer quality depends on the locally hosted model; small models may occasionally summarize imperfectly even though the underlying data is correct.
 - The meal image matcher only selects from existing catalog foods; it does not create new catalog entries or fill other listing fields.
 - Rescue routing: the prototype has no separate operator role, so the Staff Member who plans a route can also approve it; the approver is recorded. Rescue destinations and their daily capacities are maintained through seed data on behalf of campus operations and the rescue partners (SAD §3.3.4). Each RescueDispatch references its listing through a foreign key; the RESCUE_ROUTE_CREATED ListingEvent records the decision and the units taken off sale. The allergen rule is deliberately conservative, and safe holding time is a single 120-minute value for all food categories.
 - Impact estimation is partial: the emission factors in the seed are illustrative and must be replaced by documented sources before any figure is reported outside the project.
 - Automatic pricing keeps only the most recent review reason on the listing; no history of price changes is stored yet.
-- The database schema contains tables reserved for planned features (forecasting, pricing policies and price history, listing drafts, media assets, and simulation scenarios). They are populated only by the seed script and are not used at runtime.
+- The database schema contains tables reserved for planned features (pricing policies and price history, listing drafts, media assets, and simulation scenarios). They are populated only by the seed script and are not used at runtime.
+- Surplus forecasting:
+  - The forecast is a statistical baseline, and the demo production logs, weather readings, and campus events are synthetic, generated by the seed script. The error figures on the dashboards show how the evaluation works, not how accurate the method is.
+  - Weather and events are shown as context but not used by the baseline.
+  - There is no interface for entering campus events and no weather service; both come from seed data.
+  - Forecast ranges are the spread of recent weeks, not calibrated intervals.
+  - The campus time zone (Asia/Shanghai) and the two meal services (lunch and dinner) are fixed.
 - An architecture conformance review (SAD §2.2.2, 2026-11-21) recorded deviations between the prototype and this specification. Deviations D-1 to D-11 were corrected on 2026-11-30, with test evidence in §4.1 and §4.2: the missing migration was added and CI now detects drift between the schema and the migrations, and the deviations affecting REQ-FUNC-005, REQ-FUNC-013, REQ-FUNC-017, REQ-FUNC-018, REQ-FUNC-025, REQ-NFR-02, and REQ-NFR-03 were fixed. D-12 to D-15 remain open as design debt or are accepted; SAD Table 12 gives the owner, target, and rationale of each.
 
 ## 5. Appendices
@@ -1221,16 +1365,18 @@ The following limitations are known and accepted for this phase; they are docume
 | `/orders` | Student workspace: available meals, reservations, and pickup codes |
 | `/merchant` | Staff Member dashboard for listing publication, pickup confirmation, and rescue routing |
 | `/impact` | Staff Member impact report (rescued meals, savings) |
+| `/forecast` | Staff Member surplus-forecast page: opt-in, the forecast of the own hall, and the daily production log |
+| `/admin` | Campus Administrator dashboard: the surplus forecast of every hall or one hall, read-only |
 | `/pay/[ref]` | Simulated payment page for a reservation |
 | `/api/chat` | Authenticated conversational-assistant endpoint |
 | `/api/food-image-match` | Staff-only image-to-food catalog suggestion endpoint |
 | `/api/voice-listing-assistant` | Staff-only voice transcription and listing-field extraction endpoint |
-| `/api/scheduler/tick` | Secret-protected scheduler endpoint (POST only), invoked by the local scheduler every minute: settlement, automatic discounts, reminders, impact records, and retention |
+| `/api/scheduler/tick` | Secret-protected scheduler endpoint (POST only), invoked by the local scheduler every minute: settlement, automatic discounts, reminders, impact records, retention, and surplus forecasts |
 
 ### Appendix B: Current Data Model Summary
 
-- User: identity, role, dining hall assignment, authentication, and session relationships.
-- DiningHall: dining location and associated staff members/listings.
+- User: identity, role (student, staff member, or campus administrator), dining hall assignment, authentication, and session relationships.
+- DiningHall: dining location and associated staff members/listings, and whether the hall uses surplus forecasting (off by default).
 - Food: catalog entry with name, description, allergens, category, and portion weight (the last two feed the impact estimator); allergen preferences are page filters only and are not stored on user accounts.
 - Listing: meal offer with price, quantity, discount, and pickup schedule, linked to a Food record; optional rule-based pricing stores opt-in, last review time, and the last decision reason.
 - Order: reservation with simulated payment state, refund fields, pickup confirmation state, and per-order reminder flags (`reminderOpenSent`, `reminderCloseSent`).
@@ -1241,7 +1387,11 @@ The following limitations are known and accepted for this phase; they are docume
 - ListingEvent: audit log of listing events, including the RESCUE_ROUTE_* recommendation and disposition records.
 - EmissionFactor: per-category conversion factors (CO₂e, water, and land per kilogram of food) with a source and a validity start date.
 - ImpactRecord: impact metrics of one picked-up order under one calculation method, each with its basis (measured, estimated, or unavailable) and the assumptions used.
-- Reserved for planned features (not used at runtime): ListingDraft, MediaAsset, PricingPolicy, PriceChange, ModelVersion, DailyProduction, WeatherObservation, CampaignEvent, SurplusForecast, and SimulationScenario.
+- DailyProduction: the production log of one hall, day, meal service, and food category: meals prepared, sold, and left over, the optional leftover weight, and the staff member who saved it.
+- SurplusForecast: the forecast of one hall, day, meal service, and food category under one model version: expected leftover meals and weight, range, prep suggestion, the inputs used, and links to the weather reading and campus event shown as context.
+- ModelVersion: the forecasting method and version that produced each forecast.
+- WeatherObservation and CampaignEvent: weather readings and campus events shown next to the forecast (seed data in this phase).
+- Reserved for planned features (not used at runtime): ListingDraft, MediaAsset, PricingPolicy, PriceChange, and SimulationScenario.
 
 ### Appendix C: Future AI Roadmap Summary
 
@@ -1261,7 +1411,7 @@ ollama pull qwen2:7b                  # local model for the chat assistant and v
 ollama pull qwen2.5vl:3b              # local vision model for meal photo matching
 ollama pull frozenlab/qwen3-asr:0.6b  # local voice transcription for listing input
 python3 -m pip install -r requirements.txt  # Pillow, used by the meal photo matcher
-pnpm dev                              # starts Next.js and the scheduler (settlement, discounts, reminders, retention)
+pnpm dev                              # starts Next.js and the scheduler (settlement, discounts, reminders, retention, forecasts)
 pnpm test                             # unit tests
 pnpm test:integration                 # integration tests (migrated, disposable database)
 pnpm db:check-drift                   # exit code 2 if the migrations do not produce the schema

@@ -2,6 +2,8 @@ import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import prisma from "@/lib/prisma";
+import { homePathFor } from "@/lib/access-scope";
+import type { Role } from "@/app/generated/prisma/client";
 
 const COOKIE_NAME = "secondhelping_session";
 const SESSION_DAYS = 7;
@@ -41,11 +43,11 @@ export async function getCurrentUser() {
   return session.user;
 }
 
-// Ensures the current user has the specified role, otherwise redirects them to the appropriate page
-export async function requireRole(role: "STUDENT" | "SUPERVISOR") {
+// Ensures the current user has the specified role, otherwise redirects them to their own workspace
+export async function requireRole(role: Role) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  if (user.role !== role) redirect(user.role === "SUPERVISOR" ? "/merchant" : "/orders");
+  if (user.role !== role) redirect(homePathFor(user.role));
   return user;
 }
 

@@ -1,7 +1,7 @@
 # Software Architecture Document
 ## For SecondHelping
 
-Version 1.4
+Version 1.5
 
 Prepared by Bianca Zavadisk, Geming Wu, Gabriel Silva, Marwen Jadlaoui and Zamo Rzgar
 
@@ -9,11 +9,11 @@ Beihang University · Software Engineering · Team: The Debuggers
 
 | Content owner | Document number | Release/Revision | Release/Revision date |
 |---------------|-----------------|------------------|-----------------------|
-| The Debuggers | SH-SAD-001 | 1.4 | 2026/12/08 |
+| The Debuggers | SH-SAD-001 | 1.5 | 2026/12/09 |
 
 *All future revisions to this document shall be approved by the content owner prior to release.*
 
-This document follows the SEI "Views and Beyond" Architecture Documentation Template of 05 February 2006 [SEI 2006]. It describes the architecture of the SecondHelping prototype on branch `main` at the revision baseline stated in Section 1.1, and traces it to the Software Requirements Specification v1.7 [SRS].
+This document follows the SEI "Views and Beyond" Architecture Documentation Template of 05 February 2006 [SEI 2006]. It describes the architecture of the SecondHelping prototype on branch `main` at the revision baseline stated in Section 1.1, and traces it to the Software Requirements Specification v1.8 [SRS].
 
 ## Table of Contents
 * [Revision History](#revision-history)
@@ -68,7 +68,7 @@ This document follows the SEI "Views and Beyond" Architecture Documentation Temp
       * [3.3.5.1 View Packet 3.3-A: Core Marketplace](#3351-view-packet-33-a-core-marketplace)
       * [3.3.5.2 View Packet 3.3-B: Rescue Routing and Audit](#3352-view-packet-33-b-rescue-routing-and-audit)
       * [3.3.5.3 View Packet 3.3-C: Impact Measurement](#3353-view-packet-33-c-impact-measurement)
-      * [3.3.5.4 View Packet 3.3-D: Forward-Provisioned Entities](#3354-view-packet-33-d-forward-provisioned-entities)
+      * [3.3.5.4 View Packet 3.3-D: Surplus Forecasting and Forward-Provisioned Entities](#3354-view-packet-33-d-surplus-forecasting-and-forward-provisioned-entities)
   * [3.4 Runtime Component-and-Connector View](#34-runtime-component-and-connector-view)
     * [3.4.1 View Description](#341-view-description)
     * [3.4.2 View Packet Overview](#342-view-packet-overview)
@@ -111,7 +111,7 @@ This document follows the SEI "Views and Beyond" Architecture Documentation Temp
 * [Figure 8: Rescue routing and audit data model. The dotted line is a logical link held in JSON metadata, not a foreign key](#33521-primary-presentation)
 * [Figure 9: Rescue dispatch lifecycle](#33522-element-catalog)
 * [Figure 10: Impact measurement data model](#33531-primary-presentation)
-* [Figure 11: Forward-provisioned entities and their associations (attributes omitted; see `prisma/schema.prisma`)](#33541-primary-presentation)
+* [Figure 11: Surplus-forecasting and forward-provisioned entities and their associations (attributes omitted; see `prisma/schema.prisma`)](#33541-primary-presentation)
 * [Figure 12: Runtime components and connectors. Boxes are components, cylinders are data stores, and arrows point from the initiator of each connector](#34511-primary-presentation)
 * [Figure 13: Reservation and simulated payment](#34521-primary-presentation)
 * [Figure 14: Pickup confirmation](#34521-primary-presentation)
@@ -143,7 +143,7 @@ This document follows the SEI "Views and Beyond" Architecture Documentation Temp
 * [Table 17: Top-level modules](#31512-element-catalog)
 * [Table 18: External software the modules depend on](#31513-context-diagram)
 * [Table 19: Leaf modules of M1 and M2](#31521-primary-presentation)
-* [Table 20: Server-action interface (M2.1, M2.2, M2.3)](#31522-element-catalog)
+* [Table 20: Server-action interface (M2.1, M2.2, M2.3, M2.8)](#31522-element-catalog)
 * [Table 21: HTTP API interface (M2.4 to M2.7)](#31522-element-catalog)
 * [Table 22: Leaf modules of M3 and M4](#31531-primary-presentation)
 * [Table 23: Exported interfaces of the library modules](#31532-element-catalog)
@@ -155,7 +155,7 @@ This document follows the SEI "Views and Beyond" Architecture Documentation Temp
 * [Table 29: Core marketplace invariants](#33512-element-catalog)
 * [Table 30: Personal data stored](#33512-element-catalog)
 * [Table 31: Rescue-routing events and their metadata](#33522-element-catalog)
-* [Table 32: Forward-provisioned entities](#33542-element-catalog)
+* [Table 32: Surplus-forecasting and forward-provisioned entities](#33542-element-catalog)
 * [Table 33: View packets of the Runtime C&C view](#342-view-packet-overview)
 * [Table 34: Runtime components](#34512-element-catalog)
 * [Table 35: Runtime connectors](#34512-element-catalog)
@@ -182,6 +182,7 @@ This document follows the SEI "Views and Beyond" Architecture Documentation Temp
 | Editorial changes | 2026/11/23 | Shortened the introduction of Section 1 and removed the commit reference from the front matter (Section 1.1 states the baseline). No change to the views or to the conformance review | 1.2 |
 | Peer-review response | 2026/11/30 | Responds to the 17 findings of Team E's review of version 1.2 (issue #11) and records the fixes of deviations D-1 to D-12. Added rescue partners and reference-data stewards as stakeholders; updated the standards references (ISO/IEC/IEEE 42010:2022); added status, owner, target, and closure evidence to the deviation register and applied one severity rule; documented the three test levels and the new CI steps, the new modules M3.9 to M3.12, the POST scheduler endpoint, exactly-once notifications, serialized listing creation, the rescue-dispatch foreign key, the AI time budgets, the retention schedule, and the deployment profiles. Traced to SRS v1.6. Section 2.2.4 maps each finding to its changes | 1.3 |
 | Documentation corrections and voice time limit | 2026/12/08 | Addresses the documentation findings raised in the week-12 peer review and records one small code change: the speech-recognition call of the voice-listing endpoint is now capped at 30 s (REQ-NFR-09, SRS v1.7), so a hung speech model answers with an explicit time-limit message instead of consuming the shared budget. Pins the implementation baseline to commit `1b59d6c`; allows and documents L4-to-L4 use with the session-to-data arrow; clarifies authorization for server-side reads and the scope of lazy settlement; adds `ListingEvent` and `RescueDispatch` to the personal-data table; and removes the unreachable refund-after-pickup example from the impact section. The remaining review documentation items (access-table reconciliation, P3 prerequisites, restricted-import assessment) stay open. No other architectural change | 1.4 |
+| Surplus forecasting and campus administrator | 2026/12/09 | Records the first slice of the predictive surplus engine (REQ-FUNC-021, partially implemented in SRS v1.8) and the read-only campus administrator (REQ-FUNC-003, 027, 028). Adds modules M1.9, M2.8, and M3.13 to M3.15; a sixth, isolated step of the scheduler tick; a fifth assistant tool; the `ADMIN` role; and the additive migration that brings five of the forward-provisioned tables into use. Evaluates QAS-9 against the change: the core transaction modules are unchanged. Traced to SRS v1.8 | 1.5 |
 
 ## 1. Documentation Roadmap
 
@@ -208,17 +209,17 @@ New readers should start with this Documentation Roadmap.
 
 ### 1.1 Document Management and Configuration Control Information
 
-- **Revision number:** 1.4
-- **Revision release date:** 2026/12/08
-- **Purpose of revision:** This revision closes most of the documentation findings left open by version 1.3 and records one small code change. The speech-recognition step of the voice-listing endpoint is now capped at 30 s, so a speech model that does not answer fails with an explicit time-limit message instead of consuming the budget reserved for field extraction (REQ-NFR-09, SRS v1.7). The revision also pins the implementation baseline to a commit, allows and documents L4-to-L4 use, clarifies authorization for server-side reads and the scope of lazy settlement, adds the rescue audit entities to the personal-data table, and removes an unreachable refund-after-pickup example. Version 1.3 was the response to Team E's peer review of version 1.2 (GitHub issue `bhsei/26C#11`, 17 findings) and recorded the corrections made to the code at the same time, which resolve deviations D-1 to D-12. Version 1.0 was the initial baseline: it recorded the as-built architecture of the prototype and stated the architectural rules the code is expected to follow, so that later deviations can be detected and tracked.
-- **Scope of revision:** The front matter and Sections 1.1, 3.2, 3.3, 3.4, 3.5, 4, and 6, plus the revision history. Version 1.3 covered Sections 1.1, 1.2, 1.4, 1.5, 1.7, 1.8, 2.1, 2.2, 3.1 to 3.5, 4, 5, 6, and Appendix A, and Section 2.2.4 maps each of its review findings to the sections it changed. The views keep their structure; modules M3.9 to M3.12 are new in 1.3.
-- **Baseline:** Source code on `main` at commit `1b59d6c` (2026-11-30, "SAD responses + fixes"), which is the implementation this revision describes; requirements in SRS v1.7 (2026/12/08). Earlier baselines follow. The conformance review of version 1.0 was made at commit `9bf5f5b` (2026-11-21); Section 2.2.2 states the scope of both reviews.
+- **Revision number:** 1.5
+- **Revision release date:** 2026/12/09
+- **Purpose of revision:** This revision records the first slice of the predictive surplus engine (REQ-FUNC-021, now partially implemented) and the read-only campus administrator (SRS v1.8: REQ-FUNC-003 AC5–6, REQ-FUNC-027, REQ-FUNC-028). Dining halls opt in to a statistical baseline forecast of tomorrow's leftovers, which staff see as a suggestion next to the production log they keep; a campus administrator sees every hall on one dashboard, with a filter by hall. The revision adds the new modules, the sixth step of the scheduler tick, the fifth assistant tool, and the `ADMIN` role to the views, brings five forward-provisioned tables into use, and evaluates QAS-9 against the change (Section 2.2.2). Version 1.4 closed most of the documentation findings left open by version 1.3 and records one small code change. The speech-recognition step of the voice-listing endpoint is now capped at 30 s, so a speech model that does not answer fails with an explicit time-limit message instead of consuming the budget reserved for field extraction (REQ-NFR-09, SRS v1.7). The revision also pins the implementation baseline to a commit, allows and documents L4-to-L4 use, clarifies authorization for server-side reads and the scope of lazy settlement, adds the rescue audit entities to the personal-data table, and removes an unreachable refund-after-pickup example. Version 1.3 was the response to Team E's peer review of version 1.2 (GitHub issue `bhsei/26C#11`, 17 findings) and recorded the corrections made to the code at the same time, which resolve deviations D-1 to D-12. Version 1.0 was the initial baseline: it recorded the as-built architecture of the prototype and stated the architectural rules the code is expected to follow, so that later deviations can be detected and tracked.
+- **Scope of revision:** The front matter and Sections 1.1, 1.2, 1.4, 2.1, 2.2, 3.1 to 3.4, 4, 5, 6, and Appendix A, plus the revision history; Section 2.2.4 summarizes the changes. Version 1.4 covered Sections 1.1, 3.2, 3.3, 3.4, 3.5, 4, and 6. Version 1.3 covered Sections 1.1, 1.2, 1.4, 1.5, 1.7, 1.8, 2.1, 2.2, 3.1 to 3.5, 4, 5, 6, and Appendix A, and Section 2.2.4 maps each of its review findings to the sections it changed. The views keep their structure; modules M3.9 to M3.12 are new in 1.3, and M1.9, M2.8, and M3.13 to M3.15 in 1.5.
+- **Baseline:** Source code on `main` at the commit that introduces this revision, which follows `d30b35f` (2026-12-08, the 30 s speech-recognition cap); requirements in SRS v1.8 (2026/12/09). Version 1.4 described commit `1b59d6c` (2026-11-30, "SAD responses + fixes") and SRS v1.7. Earlier baselines follow. The conformance review of version 1.0 was made at commit `9bf5f5b` (2026-11-21); Section 2.2.2 states the scope of both reviews.
 - **Location and control:** This SAD is stored as `docs/SAD.md` in the project repository (`bhsei/26C`) and is version-controlled with Git together with the code. All diagrams are embedded as Mermaid source, so diagrams and text are versioned and reviewed together. The file name carries no version; the version is the one stated here and on the cover.
 - **Status:** Baseline for course and peer review; responds to review issue #11.
 
 ### 1.2 Purpose and Scope of the SAD
 
-This SAD specifies the software architecture of **SecondHelping**, the campus surplus-food marketplace developed by The Debuggers. It covers the operational prototype: the web application, the scheduler, the persistent data model, and the local AI integrations. It also covers the architectural provisions already made for the planned AI roadmap (REQ-FUNC-021, REQ-FUNC-022, and REQ-FUNC-023) and for completing the partially implemented impact estimator (REQ-FUNC-025). All information about the software architecture can be found in this document, although much of it is incorporated by reference to other documents, chiefly the SRS v1.7 [SRS].
+This SAD specifies the software architecture of **SecondHelping**, the campus surplus-food marketplace developed by The Debuggers. It covers the operational prototype: the web application, the scheduler, the persistent data model, and the local AI integrations. It also covers the baseline surplus forecast, the first slice of the predictive surplus engine (REQ-FUNC-021), the architectural provisions already made for the rest of the AI roadmap (REQ-FUNC-021 to REQ-FUNC-023), and the completion of the partially implemented impact estimator (REQ-FUNC-025). All information about the software architecture can be found in this document, although much of it is incorporated by reference to other documents, chiefly the SRS v1.8 [SRS].
 
 **What is software architecture?** The software architecture of a system is the structure or structures of that system, which comprise software elements, the externally visible properties of those elements, and the relationships among them [Bass 2003]. "Externally visible" properties are the assumptions other elements can make about an element, such as its provided services, performance characteristics, fault handling, and shared resource usage. This definition is the basic test for deciding what is included in this SAD and what is left to the source code and other documents.
 
@@ -249,15 +250,15 @@ This SAD is organized into the following sections:
 
 ### 1.4 Stakeholder Representation
 
-This section lists the stakeholder roles considered in developing and documenting the architecture, and the concerns of each that this SAD can address. ANSI/IEEE 1471-2000, whose terms the template uses (Section 1.5), requires at least users, acquirers, developers, and maintainers to be considered. All four are represented below: students and staff members as users, course staff and campus operations as acquirers, the development team as developers, and future contributors as maintainers. Two more roles are included because the system depends on them: the external rescue partners that receive routed food, and the stewards who own the reference data that drives routing and impact figures (Section 3.3.4).
+This section lists the stakeholder roles considered in developing and documenting the architecture, and the concerns of each that this SAD can address. ANSI/IEEE 1471-2000, whose terms the template uses (Section 1.5), requires at least users, acquirers, developers, and maintainers to be considered. All four are represented below: students, staff members, and campus administrators as users, course staff and campus operations as acquirers, the development team as developers, and future contributors as maintainers. Two more roles are included because the system depends on them: the external rescue partners that receive routed food, and the stewards who own the reference data that drives routing and impact figures (Section 3.3.4).
 
 *Table 2: Stakeholder roles and their principal concerns.*
 
 | Stakeholder role | Description | Principal concerns addressed by this SAD |
 |------------------|-------------|------------------------------------------|
 | Students (end users) | Browse, reserve, pay for, and collect discounted meals | That reservations and refunds are never lost or duplicated; that personal data stays private; that the service stays available without the AI features |
-| Dining-hall staff members (end users) | Publish listings, confirm pickups, route unsold food, read reports | Correct inventory and settlement; reliable pickup confirmation; safe, explainable rescue routing; trustworthy metrics |
-| Campus operations and administrators (acquirers and operators) | Would run SecondHelping as a campus service and rely on its impact figures | Deployment requirements; data integrity; privacy compliance (PIPL); accuracy and provenance of impact metrics |
+| Dining-hall staff members (end users) | Publish listings, confirm pickups, route unsold food, read reports, log each service's production, and decide whether their hall uses surplus forecasting | Correct inventory and settlement; reliable pickup confirmation; safe, explainable rescue routing; trustworthy metrics; forecasts that stay suggestions, are explained, and can be turned off |
+| Campus operations and administrators (acquirers, operators, and end users) | Would run SecondHelping as a campus service and rely on its impact figures. Campus administrators sign in with role `ADMIN` to a read-only campus dashboard of every hall's forecast | Deployment requirements; data integrity; privacy compliance (PIPL); accuracy and provenance of impact metrics and forecasts; a campus-wide view that shows no individual student's orders |
 | Course instructors and teaching assistants (acquirers and evaluators) | Assess the project against the course's software-engineering criteria | Traceability from requirements to design; soundness of architectural decisions; evidence of analysis and verification |
 | Peer reviewers | Other course teams that review the SRS and SAD | Completeness and internal consistency of the documentation; clarity of rationale |
 | Development team (The Debuggers) | Implement new features and fixes | Module boundaries and interfaces; where new code belongs; data model; concurrency rules to follow |
@@ -539,7 +540,7 @@ This SAD relates to the following project documents:
 
 | Document | Relationship to this SAD |
 |----------|--------------------------|
-| Software Requirements Specification v1.7 (`docs/SRS.md`) | The requirements baseline. This SAD traces architectural elements to its requirement IDs (Section 2.2.3) and supplies the "detailed sequence and class diagrams" that SRS §3.4 assigns to a design document |
+| Software Requirements Specification v1.8 (`docs/SRS.md`) | The requirements baseline. This SAD traces architectural elements to its requirement IDs (Section 2.2.3) and supplies the "detailed sequence and class diagrams" that SRS §3.4 assigns to a design document |
 | `README.md` | Setup and operating instructions. Section 3.5 documents the same environment architecturally and notes where the README is incomplete |
 | `docs/TEAM_LOG.md` | Record of who implemented what. Used as evidence for the architecture evolution in Section 2.2.4 |
 | `docs/database/*.png`, `*.drawio` | Entity-relationship diagrams dated 2026-10-17. Superseded by Section 3.3 and `prisma/schema.prisma` (see deviation D-15) |
@@ -581,20 +582,22 @@ Time-based rules keep the marketplace consistent:
 - Paid orders that cannot be fulfilled receive a full simulated refund.
 - Students receive in-app reminders before their pickup window opens and closes.
 
-The prototype adds four capabilities to this core:
+The prototype adds five capabilities to this core:
 
 - **Local AI assistance.** A chat assistant answers questions over live data. Staff members can also use a meal photo or a short voice recording to pre-fill the listing form. All inference runs on a locally hosted Ollama server.
 - **Rule-based automatic discounts.** A deterministic policy can lower the price of opted-in listings in 5-point steps when demand lags.
 - **Rule-based rescue routing.** Unsold food is directed to a pantry, a shelter, the staff kitchen, or compost under food-safety, capacity, and timing rules, with staff approval for high-impact routes.
 - **Impact reporting.** Reports show rescued meals and student savings, and, through the Impact Estimator, estimated CO₂e, water, and land savings.
+- **Surplus forecasting (opt-in).** Staff log what each service prepared, sold, and had left over. For the halls that opt in, a transparent statistical baseline forecasts today's and tomorrow's leftovers with a range and suggests how much less to prepare; staff decide. A campus administrator sees every hall on one read-only dashboard.
 
-There are four actors: **Guest** (unauthenticated visitor), **Student**, **Staff Member** (stored as role `SUPERVISOR`), and the **local scheduler**, a system actor that triggers time-based processing every minute. Figure 1 shows the system in its context.
+There are five actors: **Guest** (unauthenticated visitor), **Student**, **Staff Member** (stored as role `SUPERVISOR`), **Campus Administrator** (role `ADMIN`, read-only and campus-wide), and the **local scheduler**, a system actor that triggers time-based processing every minute. Figure 1 shows the system in its context.
 
 ```mermaid
 flowchart LR
     guest(["Guest"])
     student(["Student"])
     staff(["Staff member"])
+    admin(["Campus administrator"])
     subgraph sys["SecondHelping system boundary"]
         web["Next.js web application<br/>pages, server actions, API routes"]
         cron["Scheduler sidecar<br/>cron.js"]
@@ -604,8 +607,9 @@ flowchart LR
     ollama["Ollama local model server<br/>chat, vision and speech models"]
     guest -->|browse overview and listings| web
     student -->|browse, filter, reserve, pay, chat| web
-    staff -->|publish, confirm pickup, route rescue, view reports| web
-    cron -->|every 60 s settle, reprice, remind, purge| web
+    staff -->|publish, confirm pickup, route rescue, view reports,<br/>log production, use forecast| web
+    admin -->|read campus dashboard| web
+    cron -->|every 60 s settle, reprice, remind, purge, forecast| web
     web -->|SQL| db
     web -->|inference requests| ollama
     web -->|spawns one process per image| clf
@@ -630,7 +634,7 @@ flowchart LR
 | G4 | Be buildable, testable, and operable by a five-person student team within one semester, on the mandated technology stack | Course context; SRS §2.3 |
 | G5 | Keep decisions that affect students or recipients (price, donation destination) deterministic, explainable, and under human oversight | SRS §2.3, §3.6 |
 
-**Role of the architecture in the life cycle.** The project followed evolutionary prototyping. The architecture grew with the code over roughly nine weeks (Section 2.2.4), while the SRS was baselined in parallel (v0.1 on 2026/10/12 to v1.7 on 2026/12/08). This SAD is therefore mainly *descriptive*: it documents the system as built. It is also *prescriptive* where it states rules the code must follow, such as the layering rules in Section 3.2 and the concurrency rules in Section 3.4. Where the code does not follow these rules, the deviation is recorded in Section 2.2.2 so that it can be resolved deliberately rather than silently.
+**Role of the architecture in the life cycle.** The project followed evolutionary prototyping. The architecture grew with the code over roughly nine weeks (Section 2.2.4), while the SRS was baselined in parallel (v0.1 on 2026/10/12 to v1.8 on 2026/12/09). This SAD is therefore mainly *descriptive*: it documents the system as built. It is also *prescriptive* where it states rules the code must follow, such as the layering rules in Section 3.2 and the concurrency rules in Section 3.4. Where the code does not follow these rules, the deviation is recorded in Section 2.2.2 so that it can be resolved deliberately rather than silently.
 
 **Technical constraints.** The following constraints were imposed rather than chosen.
 
@@ -667,14 +671,14 @@ flowchart LR
 | ID | Quality | Stimulus and environment | Response | Response measure | Traces to |
 |----|---------|--------------------------|----------|------------------|-----------|
 | QAS-1 | Integrity under concurrency | During normal operation, 20 students concurrently try to reserve the last unit of a listing through `claimListing` | Exactly one order is created; the other requests are rejected without changing inventory | `quantityRemaining` never becomes negative; the open orders of a listing never exceed `quantityTotal`; a student never has more than 2 open orders for the same listing | REQ-FUNC-010 AC2–3, AC10 |
-| QAS-2 | Idempotent state transitions | A student submits the payment twice, a page render and a scheduler tick settle the same order at the same time, or two scheduler ticks overlap | Each transition is applied once, together with its notifications; repeating it has no effect | One PENDING_PAYMENT to RESERVED transition per order; at most one refund per order; at most one successful pickup confirmation; each notification and reminder created exactly once (integration tests, Table 10) | REQ-FUNC-011 AC3, 012 AC4, 014 AC6, 018 AC3 |
+| QAS-2 | Idempotent state transitions | A student submits the payment twice, a page render and a scheduler tick settle the same order at the same time, or two scheduler ticks overlap | Each transition is applied once, together with its notifications; repeating it has no effect | One PENDING_PAYMENT to RESERVED transition per order; at most one refund per order; at most one successful pickup confirmation; each notification and reminder created exactly once; each surplus forecast and forecast alert written once (integration tests, Table 10) | REQ-FUNC-011 AC3, 012 AC4, 014 AC6, 018 AC3; REQ-FUNC-021 AC9 |
 | QAS-3 | Privacy | A user chats with the assistant, or a staff member uploads a meal photo or records a voice description | All inference is performed by the configured local Ollama server. Images and catalog files are deleted after processing; audio and transcripts are not persisted | Zero requests to external AI services; temporary directories removed on every code path, including errors | SRS §2.3, §3.4; REQ-FUNC-020 AC7, AC9 |
 | QAS-4 | Availability and graceful degradation | The Ollama process is stopped or unreachable while the marketplace is in use | AI endpoints answer with an "unavailable" error (HTTP 503) and the interface shows a fallback message; all marketplace workflows continue | 100% of listing, reservation, payment, and pickup workflows succeed with Ollama stopped | REQ-NFR-05; REQ-FUNC-019 AC7, 020 AC6 and AC14 |
-| QAS-5 | Security (authorization) | An authenticated student, or an unauthenticated client, sends a crafted POST request directly to a staff server action or a staff-only API route | The request is rejected (redirect, HTTP 401, or HTTP 403) before any data is read or written | Zero unauthorized state changes; staff actions affect only the staff member's own dining hall | REQ-FUNC-003 AC1–4 |
+| QAS-5 | Security (authorization) | An authenticated student or campus administrator, or an unauthenticated client, sends a crafted POST request directly to a staff server action or a staff-only API route | The request is rejected (redirect, HTTP 401, or HTTP 403) before any data is read or written | Zero unauthorized state changes; staff actions affect only the staff member's own dining hall; a campus administrator changes nothing | REQ-FUNC-003 AC1–5 |
 | QAS-6 | Timeliness | A pickup window ends, a payment hold expires, or a reminder or price review falls due while the scheduler is running and nobody is using the application | Listings expire, orders are settled and refunded, stock is released, reminders are created, and opted-in prices are reviewed | Within 2 minutes of the due time | REQ-NFR-04; REQ-FUNC-012 AC5, 018 AC1 |
 | QAS-7 | Auditability and safety of rescue routing | A staff member requests a route for unsold food | A deterministic recommendation is produced with its safety, capacity, and timing factors, and is recorded together with its final disposition. High-impact routes wait for approval | The same input always gives the same output (unit tests); 100% of created routes are recorded in `ListingEvent`; no route that requires approval reaches DISPATCHED without approval | REQ-FUNC-024 |
 | QAS-8 | Pricing fairness | The scheduler reviews an opted-in listing with weak paid demand | The discount increases by at most 5 points, at most once every 10 minutes. Every shopper sees the same price, and prices already captured by orders do not change | Discount at most 80%; price never increases; concurrent reviews never apply the same change twice | REQ-FUNC-026 |
-| QAS-9 | Modifiability | At design time, a developer adds the predictive surplus engine (REQ-FUNC-021) | The engine is added as a new domain module with its own entry point, using the forward-provisioned forecasting tables | No change to the reservation, payment, settlement, or pickup modules; no destructive migration | SRS §2.1; REQ-FUNC-021 |
+| QAS-9 | Modifiability | At design time, a developer adds the predictive surplus engine (REQ-FUNC-021) | The engine is added as a new domain module with its own entry point, using the forward-provisioned forecasting tables | No change to the reservation, payment, settlement, or pickup modules; no destructive migration. Met in version 1.5 (Section 2.2.2) | SRS §2.1; REQ-FUNC-021 |
 | QAS-10 | Performance | 20 concurrent users browse, reserve, pay, and confirm pickups on the reference local setup, with 50 listings, 500 orders, and 200 users | Pages and actions are served | p95 response time of at most 1.0 s (not yet measured) | REQ-NFR-01 |
 | QAS-11 | Honest metrics | The impact estimator processes an order whose food has no category or weight | The affected metric is reported as UNAVAILABLE with a note, or as ESTIMATED with a recorded assumption | Never silently reported as 0; each order counted at most once (unit tests) | REQ-FUNC-025 AC5–7 |
 
@@ -733,7 +737,7 @@ Table 9 summarizes the approaches whose scope is the whole system. Each one is t
 
 **AA-4 Layered architecture with a functional core.**
 
-- **Decision.** Modules are organized in four layers (Section 3.2). The highest-risk business rules, food-safety routing (`lib/rescue-routing.ts`) and environmental estimation (`lib/estimator.ts`), are written as pure functions that perform no I/O. Thin persistence modules (`lib/rescue-dispatch.ts`, `lib/sync.ts`) wrap them and receive the database client as a parameter.
+- **Decision.** Modules are organized in four layers (Section 3.2). The highest-risk business rules, food-safety routing (`lib/rescue-routing.ts`), environmental estimation (`lib/estimator.ts`), and the surplus forecast (`lib/surplus-forecast.ts`, since version 1.5), are written as pure functions that perform no I/O. Thin persistence modules (`lib/rescue-dispatch.ts`, `lib/sync.ts`, `lib/surplus-engine.ts`, `lib/surplus-dashboard.ts`) wrap them and receive the database client as a parameter.
 - **Rationale.**
   - Deterministic, unit-testable rules (QAS-7, QAS-11).
   - Satisfies the separation of user interface, service logic, and persistence required by SRS §3.5.
@@ -763,19 +767,19 @@ Table 9 summarizes the approaches whose scope is the whole system. Each one is t
 
 **AA-7 Sidecar scheduler calling a secret-protected HTTP endpoint.**
 
-- **Decision.** `cron.js` runs as a separate Node.js process, launched together with the server by `concurrently` (`pnpm dev` and `pnpm start`). Every 60 seconds it sends `POST /api/scheduler/tick` to `APP_BASE_URL` with an `x-cron-secret` header. The endpoint runs settlement, the automatic-pricing review, the reminder sweeps, the impact-record sync, and the retention sweep.
+- **Decision.** `cron.js` runs as a separate Node.js process, launched together with the server by `concurrently` (`pnpm dev` and `pnpm start`). Every 60 seconds it sends `POST /api/scheduler/tick` to `APP_BASE_URL` with an `x-cron-secret` header. The endpoint runs settlement, the automatic-pricing review, the reminder sweeps, the impact-record sync, the retention sweep, and, since version 1.5, surplus-forecast generation for the halls that opted in.
 - **Rationale.** All business logic stays in the Next.js code base and shares the same modules and database client. No operating-system cron configuration is needed, and the setup works the same way on Windows, macOS, and Linux development machines.
 - **Consequences.**
   - The scheduler and the server must share `CRON_SECRET`. The endpoint compares it in constant time.
   - The target URL comes from `APP_BASE_URL` (default `http://localhost:3000`), so the scheduler can run on another host (D-11 resolved).
   - The endpoint changes state, so it accepts only POST; Next.js answers any other method with HTTP 405. Its name says what it does: reading notifications is a separate server action (M2.3). Until version 1.3 it was `GET /api/notifications` (review finding 8).
-  - A replayed request can only start another tick. Every step of a tick is idempotent (conditional updates, atomic reminder claims, upserts, and deletes by age), so a replay cannot repeat a transition, a markdown, or a reminder.
+  - A replayed request can only start another tick. Every step of a tick is idempotent (conditional updates, atomic reminder claims, upserts, deletes by age, and forecast rows protected by a unique key), so a replay cannot repeat a transition, a markdown, a reminder, a forecast, or a forecast alert.
   - `cron.js` does not start a tick while the previous request is still pending, and stops waiting for one after 5 minutes. Overlapping ticks, for example from two scheduler processes, remain safe for the same reason as replays.
 
 **AA-8 Local-first AI with bounded capabilities.**
 
 - **Decision.** All inference goes to a local Ollama server, whose base URL is configurable. Three integration patterns are used:
-  1. A tool-calling loop over four read-only tools whose queries run on the server with the caller's identity (the assistant).
+  1. A tool-calling loop over five read-only tools whose queries run on the server with the caller's identity (the assistant). The fifth, the surplus-forecast tool (version 1.5), is offered only to staff members and administrators.
   2. JSON output constrained by a schema, with temperature 0, followed by server-side validation against the food catalog (image and voice input).
   3. Prompts that declare their inputs, such as transcripts and text in images, to be untrusted data rather than instructions.
 
@@ -802,6 +806,7 @@ Table 9 summarizes the approaches whose scope is the whole system. Each one is t
   - only an unchecked fallback is available.
 - **Rationale.** Human oversight (CON-7, G5), explainability, and testability. Future AI components may rank options or generate explanations, but they must not override the rule filters (SRS §3.6).
 - **Consequences.** The rules are less adaptive than a learned policy. That trade-off is accepted until the planned AI modules (REQ-FUNC-021 and REQ-FUNC-023) are designed and evaluated.
+- **Application to surplus forecasting (version 1.5).** The first slice of REQ-FUNC-021 follows the same rule. Its method is a transparent statistical baseline (the mean of the same weekday over the previous four weeks, with the lowest and highest of those weeks as the range), not a trained model, because the only data available is synthetic. Each hall opts in, and the setting is off by default. Forecasts are suggestions shown to staff: no code changes a listing, a price, or a preparation quantity from them. The baseline is evaluated against the seasonal naive forecast (same weekday last week) on the last 28 days, and the dashboards show both errors, so a future learned model has a measured bar to beat.
 
 **AA-10 Database-backed opaque sessions and scrypt password hashing.**
 
@@ -814,10 +819,10 @@ Table 9 summarizes the approaches whose scope is the whole system. Each one is t
 
 **AA-11 Forward-provisioned schema and an append-only event log.**
 
-- **Decision.** The schema already defines ten tables for planned capabilities: forecasting inputs and outputs, model versions, pricing policies, price history, listing drafts, media assets, and simulation scenarios. The seed populates them for demonstrations, but no runtime code reads or writes them yet. Separately, rescue routing records its audit trail in `ListingEvent`, an append-only log whose metadata is stored as JSON.
+- **Decision.** The schema defines ten tables for planned capabilities: forecasting inputs and outputs, model versions, pricing policies, price history, listing drafts, media assets, and simulation scenarios. The seed populates them for demonstrations. Since version 1.5, the five forecasting tables (`DailyProduction`, `SurplusForecast`, `ModelVersion`, `WeatherObservation`, `CampaignEvent`) are used at runtime by the surplus-forecasting modules; the other five are still unused (packet 3.3-D). Separately, rescue routing records its audit trail in `ListingEvent`, an append-only log whose metadata is stored as JSON.
 - **Rationale.** Future modules can be added without restructuring the core tables (QAS-9). The event log provides a complete record of each rescue decision (QAS-7).
 - **Consequences.**
-  - The unused tables enlarge the schema and may drift from the eventual design.
+  - The unused tables enlarge the schema and may drift from the eventual design. The forecasting tables did: adopting them needed new columns (meal service, range, preparation suggestion, inputs, who logged a row, a per-hall opt-in) and a wider unique key. All were added by the additive migration `20261209120000_add_surplus_forecasting`, with no destructive change and no change to the core tables (QAS-9, Section 2.2.2).
   - A rescue dispatch references its listing through the nullable foreign key `listingId`, which the database enforces; the event log keeps the audit record of the decision. Before version 1.3 the link lived only in the JSON metadata of the event (review finding 16).
   - All of these tables are created by the committed migrations (D-1 resolved).
 
@@ -832,7 +837,7 @@ Table 9 summarizes the approaches whose scope is the whole system. Each one is t
 
 #### 2.2.2 Analysis Results
 
-**Automated tests.** The automated tests are organized in three levels, and continuous integration runs all of them on every push and pull request (Section 3.5.5.2). The results below were recorded on 2026-11-30 against this revision, with Node's built-in test runner through `tsx` and PostgreSQL 16.
+**Automated tests.** The automated tests are organized in three levels, and continuous integration runs all of them on every push and pull request (Section 3.5.5.2). The results below were recorded on 2026-11-30 for version 1.3, with Node's built-in test runner through `tsx` and PostgreSQL 16, and recorded again on 2026-12-09 for this revision, locally, on a PostgreSQL 18 database built from the migrations alone and then seeded. CI (PostgreSQL 16) runs the same suites again when this revision is pushed. The *Cases* column gives the current counts.
 
 *Table 10: Automated test evidence.*
 
@@ -840,11 +845,13 @@ Table 9 summarizes the approaches whose scope is the whole system. Each one is t
 |-------|-------|-------|-------|--------|---------|
 | Unit (no database) | `lib/rescue-routing.test.ts` | Priority, safety, allergen, deadline, capacity, fallback, and approval rules; listing-quantity helpers; two end-to-end listing scenarios | 15 | 15 passed | `pnpm test` |
 | Unit | `estimator.test.ts` | Metric calculation, emission-factor versioning, UNAVAILABLE and fallback handling, non-negative savings, countable orders, deduplication, aggregation | 9 | 9 passed | `pnpm test` |
-| Unit | `lib/access-scope.test.ts` | Order and notification scopes of guests, students, and staff members (M3.9) | 7 | 7 passed | `pnpm test` |
+| Unit | `lib/access-scope.test.ts` | Order and notification scopes of guests, students, staff members, and campus administrators; each role's home page and the post-login redirect; the forecast scope of each role (M3.9) | 13 | 13 passed | `pnpm test` |
+| Unit | `lib/surplus-forecast.test.ts` | Campus day and day keys; the baseline forecast, its range, minimum history, and look-ahead exclusion; kilogram basis; risk; seasonal naive comparison and backtest; production-entry rules (M3.13) | 11 | 11 passed | `pnpm test` |
 | Integration (database) | `tests/integration/access-control.test.ts` | The scopes of M3.9 against real queries: overview orders by role (D-2), payment-page ownership (D-4), notification ownership (D-3) | 5 | 5 passed | `pnpm test:integration` |
 | Integration | `tests/integration/concurrency.test.ts` | Simultaneous and interleaved listing creation (I-4); overlapping reminder claims and sweeps, and rollback after a simulated crash (D-9); concurrent settlement of a missed paid order | 6 | 6 passed | `pnpm test:integration` |
 | Integration | `tests/integration/data-lifecycle.test.ts` | Impact record after a pickup and the shared report (D-5, D-6); empty report without a dining hall; retention sweep (Table 30); dispatch-to-listing foreign key | 4 | 4 passed | `pnpm test:integration` |
-| End-to-end (HTTP, built app) | `tests/e2e/smoke.test.ts` | Overview as a guest, a student, and staff of another hall (D-2); payment page as a visitor, another student, and the owner (D-4); scheduler endpoint method, secret, and tick (review finding 8) | 8 | 8 passed | `pnpm test:e2e` |
+| Integration | `tests/integration/surplus-forecast.test.ts` | A hall that has not opted in gets no forecast; overlapping generations write each forecast and its alert once; stored range, suggestion, and inputs; the read model's hall scope; production-log upsert and correction; the assistant's forecast tool by role (M3.14, M3.15, M3.8) | 6 | 6 passed | `pnpm test:integration` |
+| End-to-end (HTTP, built app) | `tests/e2e/smoke.test.ts` | Overview as a guest, a student, staff of another hall, and the campus administrator (D-2); the campus dashboard by role and its hall filter, and the forecast page by role (REQ-FUNC-027, 028); payment page as a visitor, another student, and the owner (D-4); scheduler endpoint method, secret, and tick (review finding 8) | 12 | 12 passed | `pnpm test:e2e` |
 | Database setup | CI steps `db:migrate`, `db:check-drift`, `db:seed` | The clean-install procedure on an empty database, and drift between the migrations and the schema (D-1) | — | Passed. The drift check exits with code 2 on the migrations of `9bf5f5b` and with 0 now | `pnpm db:check-drift` |
 
 The integration and end-to-end suites create their own uniquely named records and delete them afterwards. The concurrency tests force the interleaving they check, by holding a transaction open while the competing call runs, so their result does not depend on timing. Run with the logic of version 1.2, the same interleavings produced two active listings of one dish and two reminders for one order; the tests therefore detect the defects they guard against.
@@ -873,7 +880,8 @@ The tests do not cover:
 | Ollama unreachable | Chat, image, and voice endpoints return HTTP 503 and the interface shows a fallback message. All marketplace workflows continue | No transaction path calls Ollama (AA-8). Satisfies QAS-4 |
 | Ollama slow or hung | Every AI request ends within 55 s. Chat and voice input answer HTTP 503 with a fallback message; image matching answers HTTP 503 and staff select the food manually. Speech recognition has its own 30 s cap, so a hung speech model answers HTTP 504 with a message that the model could not answer within the preset time limit, and the manual form stays available. The first image after the vision model loads can time out on a CPU-only host | One time budget per request (`AI_REQUEST_BUDGET_MS` in M4.4), with a shorter cap for speech recognition (`ASR_TIMEOUT_MS` in M2.6); the classifier process is killed when it runs out (D-7 and D-8 resolved) |
 | Python or Pillow missing | The image endpoint returns HTTP 503; staff select the food manually | `execFile` failure is caught; temporary files are still removed |
-| Scheduler stopped or `CRON_SECRET` unset | Settlement still happens lazily on page views and actions, and impact records are still written after each pickup. Reminders, automatic pricing, and the retention sweep stop. Orders of listings that nobody views are settled late | AA-6; the endpoint returns HTTP 401 when the secret is unset |
+| Scheduler stopped or `CRON_SECRET` unset | Settlement still happens lazily on page views and actions, and impact records are still written after each pickup. Reminders, automatic pricing, the retention sweep, and forecast generation stop; a hall that turns forecasting on still gets its forecasts at once, because M2.8 generates them | AA-6; the endpoint returns HTTP 401 when the secret is unset |
+| Surplus-forecast step fails | The rest of the tick completes, and the response reports `surplusForecastFailed: true`. Dashboards keep showing the forecasts already written; the step runs again on the next tick | The step runs last, in its own `try`/`catch` (Section 3.4.5.3); forecasts are suggestions, so no transaction depends on them |
 | PostgreSQL unavailable | The whole application is unavailable | Single point of failure; no cache or read replica (accepted for the prototype) |
 
 **Performance.** REQ-NFR-01 to REQ-NFR-04 have not been measured yet. An architectural review identifies the following factors:
@@ -882,12 +890,24 @@ The tests do not cover:
 - `/merchant` loads every listing of the dining hall with all of its orders, and the overview loads every paid order and aggregates them in memory. Both grow with history and will eventually need pagination or SQL aggregation.
 - The main access paths are indexed (for example, `Listing(diningHallId, status, pickupWindowStart)`, `Order(listingId, status)`, `Order(pickupWindowEnd, status)`, and `Notification(userId, createdAt)`).
 - No AI call is on a transaction path.
+- Forecast generation runs on the scheduler, not on page renders: a tick that finds today's and tomorrow's forecasts already written makes one query for them and stops. The dashboards read at most 28 days of production logs per series for the backtest.
 
-**Conformance review.** The architecture has been compared with the implementation and with the SRS twice.
+**Modifiability (QAS-9).** Version 1.5 is the first test of QAS-9, because it adds the first slice of the predictive surplus engine (REQ-FUNC-021). The result:
+
+- **New modules only, for the engine itself.** The engine is M3.13 (pure method), M3.14 (persistence and generation), M3.15 (read model), M2.8 (server actions), and M1.9 (pages and the chart). The assistant's forecast tool was added to M3.8, which is not a transaction module. The scheduler endpoint (M2.7) gained one isolated step that calls M3.14, and the staff dashboard (M1.5) a banner with today's forecast, read through M3.15.
+- **No change to the core transaction modules.** `git diff d30b35f` is empty for `app/actions.ts` (M2.1), `lib/order-lifecycle.ts` (M3.1), `lib/dynamic-pricing.ts` (M3.2), the reminder module (M3.11), `lib/rescue-routing.ts`, `lib/rescue-dispatch.ts`, `lib/estimator.ts`, `lib/sync.ts`, and the notification module.
+- **No destructive migration.** Migration `20261209120000_add_surplus_forecasting` adds an enumeration, an enumeration value, columns that are nullable or have defaults, a foreign key, and a unique index on the forecasts, and replaces the unique index of the production log with a wider one; it drops no table, column, or row. It was replayed on a database that had been migrated and seeded at `d30b35f`: it applied without errors, the drift check then passed, existing production rows received service DINNER, and every hall started opted out.
+- **Finding: the forward-provisioned shapes were not enough.** The forecasting tables needed a meal service, a range, a preparation suggestion, the inputs used, the staff member who logged a row, an opt-in flag, and wider unique keys (packet 3.3-D). AA-11's warning that the shapes may drift held; the additive migration absorbed the difference.
+- **Changes elsewhere came from the new role, not from the engine.** The read-only campus administrator (`ADMIN`, REQ-FUNC-003 AC5–6, REQ-FUNC-028) required changes to the session module (M4.1, `requireRole` and the home page of each role), the access-scope module (M3.9), the authentication actions (M2.2, post-login redirect), the overview (M1.1, no individual orders for administrators), the sign-in and sign-up pages (M1.2, the home page of each role), the shared layout (M1.7, navigation), and the assistant (M2.4 and M3.8, the tool list of each role, which the forecast tool needed). Each is a small, tested change (Table 10).
+
+The scenario's response measure is therefore met.
+
+**Conformance review.** The architecture has been compared with the implementation and with the SRS three times.
 
 - **Review of version 1.0** (2026-11-21, commit `9bf5f5b`). Every source file was read against the views. The two unit-test suites were run, and the committed migrations were applied to an empty PostgreSQL 16 database before the seed was run on it. The review found D-1 to D-15.
-- **Review of version 1.3** (2026-11-30, the commit that introduces this revision). Each deviation was checked again after its fix, with the tests of Table 10 as evidence, and the full CI sequence (migrations, drift check, seed, and all three test levels) was run on an empty database.
-- **Not covered by either review:** load and performance testing, penetration testing, the browser user interface, and the AI integrations with real models.
+- **Review of version 1.3** (2026-11-30). Each deviation was checked again after its fix, with the tests of Table 10 as evidence, and the full CI sequence (migrations, drift check, seed, and all three test levels) was run on an empty database.
+- **Review of version 1.5** (2026-12-09, the commit that introduces this revision). The new modules were checked against the layer rules and the access matrix (Sections 3.2 and 4.2), the migrations were replayed on an upgraded database (see *Modifiability* below), and all three test levels were run again (Table 10). No new deviation was found.
+- **Not covered by any review:** load and performance testing, penetration testing, the browser user interface, and the AI integrations with real models.
 
 Severity levels:
 
@@ -935,9 +955,9 @@ The table maps each requirement to the architectural elements that address it. E
 
 | Requirement | Addressed by (elements) | Views | Notes |
 |-------------|-------------------------|-------|-------|
-| REQ-FUNC-001 User login | M2.2 `login`, M4.1 `createSession`, M4.2 `verifyPassword`, M1.2 | 3.1, 3.4 | Redirects only to safe internal paths; students cannot be redirected to `/merchant` or `/impact` |
+| REQ-FUNC-001 User login | M2.2 `login`, M4.1 `createSession`, M4.2 `verifyPassword`, M3.9 `postLoginPath`, M1.2 | 3.1, 3.4 | Redirects only to safe internal paths that the role may open (`/merchant`, `/impact`, and `/forecast` for staff; `/admin` for administrators); otherwise to the role's home page |
 | REQ-FUNC-002 Student registration | M2.2 `signUp`, M4.2 `hashPassword` | 3.1 | Students have no dining hall (D-12 resolved) |
-| REQ-FUNC-003 Role-based access control | M4.1 `requireRole` and `getCurrentUser`, called at every page, action, and route; dining-hall predicates in queries; owner scopes of M3.9 | 3.1, 3.2, 3.4 | AA-2 (D-3 and D-4 resolved) |
+| REQ-FUNC-003 Role-based access control | M4.1 `requireRole` and `getCurrentUser`, called at every page, action, and route; dining-hall predicates in queries; owner, forecast, and home-page scopes of M3.9 | 3.1, 3.2, 3.4 | AA-2 (D-3 and D-4 resolved). Three roles; `ADMIN` is read-only and sees no individual orders (AC5–6) |
 | REQ-FUNC-004 Session management | M4.1; entity `AuthSession` | 3.3, 3.4 | AA-10 |
 | REQ-FUNC-005 Guest browsing | M1.1 (aggregate figures only for guests, through M3.9), M1.3; M1.7 guest mode | 3.1 | D-2 resolved |
 | REQ-FUNC-006 Listing publication | M2.1 `createListing`, M3.10, M1.5; entities `Listing` and `Food` | 3.1, 3.3 | Invariants I-1 to I-4; I-4 under a lock on the dining hall |
@@ -953,12 +973,14 @@ The table maps each requirement to the architectural elements that address it. E
 | REQ-FUNC-016 Impact reporting | M1.6, M3.6 | 3.1, 3.3 | Same report as M1.1 (D-6 resolved) |
 | REQ-FUNC-017 In-app notifications | M3.7, M3.11, M2.1, M3.1, M2.3, M1.8 `Notifications` | 3.1, 3.4 | Notifications are rows written in the same transaction as the event that causes them (D-3 and D-9 resolved) |
 | REQ-FUNC-018 Timed reminders | M3.11, through M2.7 and M5 | 3.4 | Each reminder exactly once (D-9 resolved) |
-| REQ-FUNC-019 Conversational assistant | M2.4, M4.4, M3.8, M1.8 `ChatWidget` | 3.4 | AA-8 (D-7 resolved) |
+| REQ-FUNC-019 Conversational assistant | M2.4, M4.4, M3.8 (`chatToolsFor`), M1.8 `ChatWidget` | 3.4 | AA-8 (D-7 resolved). The forecast tool is offered to staff and administrators only, scoped by M3.9 (AC8) |
 | REQ-FUNC-020 Multimodal listing assistant | M2.5, M4.5, M2.6, M1.8 `FoodImageMatcher` and `VoiceListingAssistant` | 3.4 | AA-8 (D-8 and D-10 resolved) |
 | REQ-FUNC-024 Rescue routing | M3.3, M3.4, M2.1 rescue actions, M1.5 rescue panel; entities `RescueDestination`, `RescueDispatch`, `ListingEvent` | 3.3, 3.4 | AA-4, AA-9, AA-11 (D-1 resolved) |
 | REQ-FUNC-026 Automatic discounts | M3.2 (through M2.7 and M5); opt-in in M2.1 `createListing` | 3.4 | QAS-8. See D-13 |
-| REQ-FUNC-021 Predictive surplus engine (planned) | Forward-provisioned entities `DailyProduction`, `WeatherObservation`, `CampaignEvent`, `SurplusForecast`, `ModelVersion` | 3.3 | Future domain module in L3 (QAS-9) |
-| REQ-FUNC-022 Prep copilot (planned) | Forward-provisioned entity `SimulationScenario` | 3.3 | Future domain module in L3 |
+| REQ-FUNC-021 Predictive surplus engine (partially implemented) | M3.13 (baseline method), M3.14 (generation), M3.15 (read model), M2.8 `setSurplusForecasting`, M2.7 (sixth tick step), M1.9, M1.5 banner, M3.8 forecast tool; entities `SurplusForecast`, `ModelVersion`, `DailyProduction`, `WeatherObservation`, `CampaignEvent`; `DiningHall.surplusForecastEnabled` | 3.1, 3.3, 3.4 | AA-4, AA-9; QAS-2, QAS-9 (met). Opt-in per hall, suggestions only. Planned: a learned model with weather, event, and timetable features |
+| REQ-FUNC-027 Production log | M2.8 `logDailyProduction`, M3.13 `parseProductionEntry`, M3.14 `recordDailyProduction`, M1.9 (`/forecast` form and recent logs); entity `DailyProduction` | 3.1, 3.3, 3.4 | Upsert on the hall, day, service, and category; records who logged the row |
+| REQ-FUNC-028 Campus dashboard | M1.9 (`/admin`, hall filter), M3.15, M3.9 `forecastHallScope`, M4.1 `requireRole("ADMIN")`, M1.7 navigation | 3.1, 3.2 | Read-only; aggregates only (no individual orders); unknown hall filter redirects to `/admin` |
+| REQ-FUNC-022 Prep copilot (planned) | Forward-provisioned entity `SimulationScenario`; would build on M3.13 and M3.14 | 3.3 | Future domain module in L3 |
 | REQ-FUNC-023 Dynamic pricing agent (planned) | Forward-provisioned entities `PricingPolicy`, `PriceChange`; would sit behind the interface of M3.2 | 3.3 | Must keep the fairness constraints of AA-9 |
 | REQ-FUNC-025 Impact estimator (partially implemented) | M3.5, M3.6; entities `EmissionFactor` and `ImpactRecord`; display in M1.1 and M1.6 | 3.3 | D-5 and D-6 resolved; the emission factors are still illustrative |
 | REQ-NFR-01 Performance | AA-2; database indexes; no AI on transaction paths | 3.4 | Not yet measured |
@@ -974,6 +996,17 @@ The table maps each requirement to the architectural elements that address it. E
 | SRS §3.4 Compliance (PIPL) | AA-8; personal-data classification and retention schedule (Table 30); M3.12 | 3.3, 3.4 | D-2 resolved; session and notification retention enforced; account deletion and order anonymization still open |
 
 #### 2.2.4 Summary of Background Changes Reflected in Current Version
+
+**Version 1.5** records the first slice of the predictive surplus engine and the campus administrator (SRS v1.8):
+
+1. **Surplus forecasting** (REQ-FUNC-021): modules M3.13 to M3.15 and M2.8; a sixth, isolated step of the scheduler tick (Figure 15, Table 11); opt-in per hall; idempotent generation (Table 36); AA-4 and AA-9 extended to the forecast.
+2. **Production log** (REQ-FUNC-027): staff log each service on `/forecast` (M1.9, M2.8); validation rules in M3.13 (Appendix A.2).
+3. **Campus administrator** (REQ-FUNC-003 AC5–6, REQ-FUNC-028): role `ADMIN`, the read-only campus dashboard `/admin` with a hall filter, and the home page of each role (M3.9, M4.1, M2.2, M1.1, M1.2, M1.7).
+4. **Assistant** (REQ-FUNC-019 AC8): a fifth, read-only tool for forecasts, offered by role (M3.8, M2.4, Table 37).
+5. **Data model**: five forward-provisioned tables come into use, with the additive migration `20261209120000_add_surplus_forecasting` (packet 3.3-D, AA-11); new personal-data item `DailyProduction.recordedById` (Table 30); new data stewards (Section 3.3.4).
+6. **Analysis**: QAS-9 evaluated and met; test evidence and the conformance review updated (Section 2.2.2).
+
+**Version 1.4** corrected documentation found in the week-12 peer review and recorded the 30 s speech-recognition cap (revision history).
 
 **Version 1.1** traced the SAD to SRS v1.5, and **version 1.2** made editorial changes to Section 1. Neither changed the architecture.
 
@@ -1102,9 +1135,12 @@ SecondHelping
 │   ├── M1.6  Impact report page .................. app/impact/page.tsx
 │   ├── M1.7  Layout and dashboard shell .......... app/layout.tsx, app/globals.css,
 │   │                                               app/components/DashboardShell.tsx
-│   └── M1.8  Interactive client components ....... app/components/ChatWidget.tsx, Notifications.tsx,
-│                                                   FoodImageMatcher.tsx, VoiceListingAssistant.tsx,
-│                                                   ClearFiltersLink.tsx, FakeQR.tsx, LocalClock.tsx
+│   ├── M1.8  Interactive client components ....... app/components/ChatWidget.tsx, Notifications.tsx,
+│   │                                               FoodImageMatcher.tsx, VoiceListingAssistant.tsx,
+│   │                                               ClearFiltersLink.tsx, FakeQR.tsx, LocalClock.tsx,
+│   │                                               SurplusChart.tsx
+│   └── M1.9  Surplus forecast pages .............. app/forecast/page.tsx, app/admin/page.tsx,
+│                                                   app/components/SurplusDashboardView.tsx
 ├── M2  Application entry points
 │   ├── M2.1  Marketplace server actions .......... app/actions.ts
 │   ├── M2.2  Authentication server actions ....... app/auth-actions.ts
@@ -1112,7 +1148,8 @@ SecondHelping
 │   ├── M2.4  Assistant API ....................... app/api/chat/route.ts
 │   ├── M2.5  Image-matching API .................. app/api/food-image-match/route.ts
 │   ├── M2.6  Voice-listing API ................... app/api/voice-listing-assistant/route.ts
-│   └── M2.7  Scheduler API ....................... app/api/scheduler/tick/route.ts
+│   ├── M2.7  Scheduler API ....................... app/api/scheduler/tick/route.ts
+│   └── M2.8  Forecast server actions ............. app/forecast-actions.ts
 ├── M3  Domain logic .............................. lib/
 │   ├── M3.1  Order lifecycle and settlement ...... lib/order-lifecycle.ts
 │   ├── M3.2  Automatic pricing policy ............ lib/dynamic-pricing.ts
@@ -1125,7 +1162,10 @@ SecondHelping
 │   ├── M3.9  Access scopes (pure) ................ lib/access-scope.ts
 │   ├── M3.10 Listing publication ................. lib/listings.ts
 │   ├── M3.11 Pickup reminders .................... lib/reminders.ts
-│   └── M3.12 Data retention ...................... lib/retention.ts
+│   ├── M3.12 Data retention ...................... lib/retention.ts
+│   ├── M3.13 Surplus forecast method (pure) ...... lib/surplus-forecast.ts
+│   ├── M3.14 Surplus forecast engine ............. lib/surplus-engine.ts
+│   └── M3.15 Surplus dashboard read model ........ lib/surplus-dashboard.ts
 ├── M4  Infrastructure
 │   ├── M4.1  Session and access control .......... lib/auth.ts
 │   ├── M4.2  Password hashing .................... lib/password.ts
@@ -1141,7 +1181,7 @@ SecondHelping
                                                     postcss.config.mjs, docker-compose.yml, .env.example,
                                                     requirements.txt, .github/workflows/,
                                                     lib/rescue-routing.test.ts, lib/access-scope.test.ts,
-                                                    estimator.test.ts, tests/
+                                                    lib/surplus-forecast.test.ts, estimator.test.ts, tests/
 ```
 
 *Figure 2: Module decomposition of SecondHelping (outline notation; each leaf shows its source location).*
@@ -1154,9 +1194,9 @@ SecondHelping
 
 | Module | Responsibility | Principal requirements |
 |--------|----------------|------------------------|
-| M1 Presentation | Renders every page on the server from live data and provides the few interactive widgets that need browser APIs. Contains no authorization logic of its own beyond calling M4.1 guards before rendering | REQ-FUNC-005, 008, 009, 015, 016; REQ-NFR-06 |
-| M2 Application entry points | The only places where requests from outside can change state. Each entry point authenticates and authorizes the caller, validates input, invokes domain logic or data access, and revalidates the affected pages | REQ-FUNC-001 to 014, 017 to 020, 024, 026 |
-| M3 Domain logic | Business rules and the services that apply them: settlement, pricing, rescue routing, impact estimation, notification composition, assistant tools, access scopes, listing publication, reminders, and data retention | REQ-FUNC-003, 005 to 007, 012, 013, 017 to 019, 024 to 026; SRS §3.4 |
+| M1 Presentation | Renders every page on the server from live data and provides the few interactive widgets that need browser APIs. Contains no authorization logic of its own beyond calling M4.1 guards before rendering | REQ-FUNC-005, 008, 009, 015, 016, 021, 027, 028; REQ-NFR-06 |
+| M2 Application entry points | The only places where requests from outside can change state. Each entry point authenticates and authorizes the caller, validates input, invokes domain logic or data access, and revalidates the affected pages | REQ-FUNC-001 to 014, 017 to 021, 024, 026, 027 |
+| M3 Domain logic | Business rules and the services that apply them: settlement, pricing, rescue routing, impact estimation, notification composition, assistant tools, access scopes, listing publication, reminders, data retention, and surplus forecasting | REQ-FUNC-003, 005 to 007, 012, 013, 017 to 019, 021, 024 to 028; SRS §3.4 |
 | M4 Infrastructure | Technical services used by the layers above: sessions, password hashing, the database client, and the Ollama adapters | REQ-FUNC-001, 004, 019, 020; CON-2, CON-3, CON-5 |
 | M5 Scheduler | A separate process that triggers time-based processing every 60 seconds | REQ-FUNC-012, 018, 026; REQ-NFR-04 |
 | M6 Persistence definition and data tooling | The authoritative data model, its migration history, the demonstration seed (which is destructive), and the one-off password-migration script | All data-bearing requirements; SRS §3.3.2 |
@@ -1177,7 +1217,7 @@ SecondHelping
 
 - The generated client in `app/generated/prisma/` is regenerated, never edited by hand.
 - `prisma/seed.ts` deletes all application data before recreating the demonstration records, so it must never be run against data that must be kept.
-- Pure modules (M3.3, M3.5, and M3.9) must not import the database client or perform I/O.
+- Pure modules (M3.3, M3.5, M3.9, and M3.13) must not import the database client or perform I/O.
 
 ###### 3.1.5.1.3 Context Diagram
 
@@ -1220,21 +1260,23 @@ The leaf modules of M1 and M2 are shown in Figure 2. Table 19 lists them with th
 
 | Module | Route or trigger | Access rule enforced | Responsibility | Requirements |
 |--------|------------------|----------------------|----------------|--------------|
-| M1.1 Overview page | `GET /` | Public. Recent orders: none for guests (aggregate figures only), own orders for students, own dining hall for staff (M3.9) | Marketplace statistics, sales chart, community-impact panel (from M3.6, with the method version), recent orders within the caller's scope | REQ-FUNC-005, 015, 025 |
-| M1.2 Authentication pages | `GET /login`, `GET /signup` | Public; signed-in users are redirected to their workspace | Login and signup forms; error messages from `?error=` | REQ-FUNC-001, 002 |
+| M1.1 Overview page | `GET /` | Public. Recent orders: none for guests and campus administrators (aggregate figures only), own orders for students, own dining hall for staff (M3.9) | Marketplace statistics, sales chart, community-impact panel (from M3.6, with the method version), recent orders within the caller's scope | REQ-FUNC-005, 015, 025 |
+| M1.2 Authentication pages | `GET /login`, `GET /signup` | Public; signed-in users are redirected to their role's home page (`homePathFor`, M3.9) | Login and signup forms; error messages from `?error=` | REQ-FUNC-001, 002 |
 | M1.3 Student marketplace | `GET /orders` (`/student` redirects here) | Public browsing; reserving requires a signed-in user | Available listings with the dining-hall filter (`?hall=`) and allergen exclusions (`?avoid=`); the signed-in user's five most recent orders and pickup codes | REQ-FUNC-005, 008, 009, 013 |
 | M1.4 Simulated payment page | `GET /pay/[ref]` | Signed-in student who owns the order (M3.9); any other order gets 404, like an unknown one | Order summary, total with fees, simulated QR code, pay button; result pages for paid, picked-up, expired, and cancelled orders | REQ-FUNC-011, 013 |
-| M1.5 Staff dashboard | `GET /merchant` | `SUPERVISOR` with an assigned dining hall | Term metrics, listing form, image and voice assistants, listings with their orders, pickup confirmation, rescue-routing panel, recent dispatches | REQ-FUNC-006, 007, 014, 015, 020, 024, 026 |
+| M1.5 Staff dashboard | `GET /merchant` | `SUPERVISOR` with an assigned dining hall | Term metrics, today's surplus-forecast banner when the hall opted in (from M3.15), listing form, image and voice assistants, listings with their orders, pickup confirmation, rescue-routing panel, recent dispatches | REQ-FUNC-006, 007, 014, 015, 020, 021, 024, 026 |
 | M1.6 Impact report page | `GET /impact` | `SUPERVISOR` | Seven-day rescued-meal chart; meals, savings, and estimated CO₂e from the impact report of M3.6 (the same report as M1.1), and recovered value, for the staff member's dining hall | REQ-FUNC-016, 025 |
-| M1.7 Layout and dashboard shell | Wraps every workspace page | Shows navigation by role and a guest mode | Sidebar navigation, top bar, notifications bell, chat bubble for signed-in users, logout | REQ-FUNC-003, 017, 019 |
-| M1.8 Client components | Run in the browser | n/a (they call M2) | `ChatWidget` (calls M2.4), `Notifications` (calls M2.3), `FoodImageMatcher` (calls M2.5), `VoiceListingAssistant` (calls M2.6 and converts audio to 16 kHz mono WAV in the browser), `ClearFiltersLink`, `FakeQR` (deterministic placeholder QR code). `LocalClock` is not used by any page | REQ-FUNC-011, 017, 019, 020 |
+| M1.7 Layout and dashboard shell | Wraps every workspace page | Shows navigation by role and a guest mode | Sidebar navigation (Surplus Forecast for staff, Campus Dashboard for administrators), role label, top bar, notifications bell, chat bubble for signed-in users, logout | REQ-FUNC-003, 017, 019, 028 |
+| M1.8 Client components | Run in the browser | n/a (they call M2) | `ChatWidget` (calls M2.4), `Notifications` (calls M2.3), `FoodImageMatcher` (calls M2.5), `VoiceListingAssistant` (calls M2.6 and converts audio to 16 kHz mono WAV in the browser), `ClearFiltersLink`, `FakeQR` (deterministic placeholder QR code), `SurplusChart` (forecast-versus-actual chart of M1.9, drawn at the measured width of its container). `LocalClock` is not used by any page | REQ-FUNC-011, 017, 019, 020, 021 |
+| M1.9 Surplus forecast pages | `GET /forecast`; `GET /admin` (filter `?hall=`) | `/forecast`: `SUPERVISOR` with a dining hall, own hall only. `/admin`: `ADMIN`, every hall or the one in the filter (M3.9 `forecastHallScope`); an unknown hall redirects to `/admin`. Other roles are redirected to their home page | `/forecast`: opt-in switch, the hall's forecast dashboard, production-log form, recent logs. `/admin`: the campus dashboard: totals, forecasts with ranges, risk, preparation suggestions, chart, accuracy against the naive baseline, links to listings, rescue capacity, and impact. Both share `SurplusDashboardView`, read through M3.15, and are read-only except the forms of M2.8 | REQ-FUNC-021, 027, 028 |
 | M2.1 Marketplace server actions | Form submissions from M1.3, M1.4, M1.5 | Per action (Table 20) | Listing, reservation, payment, pickup, withdrawal, and rescue-routing mutations | REQ-FUNC-006, 007, 010, 011, 013, 014, 024, 026 |
 | M2.2 Authentication server actions | Form submissions from M1.2 and M1.7 | Public (`login`, `signUp`); any user (`logout`) | Credential verification, account creation, session start and end | REQ-FUNC-001, 002, 004 |
 | M2.3 Notification server actions | Called by M1.8 `Notifications` | Signed-in user; changes only the caller's own notifications (M3.7 with M3.9) | List own notifications; mark one of them as read | REQ-FUNC-017 |
 | M2.4 Assistant API | `POST /api/chat` | Signed-in user | Validates the conversation, builds the system prompt, runs the tool loop | REQ-FUNC-019 |
 | M2.5 Image-matching API | `POST /api/food-image-match` | `SUPERVISOR` | Validates the upload, stages files in a temporary directory, runs M4.5, checks the result against the catalog | REQ-FUNC-020 |
 | M2.6 Voice-listing API | `POST /api/voice-listing-assistant` | `SUPERVISOR` | Validates the WAV recording, transcribes it, extracts listing fields with a constrained schema, validates them | REQ-FUNC-020 |
-| M2.7 Scheduler API | `POST /api/scheduler/tick` | Shared secret in the `x-cron-secret` header, compared in constant time | One scheduler tick: settlement, automatic-pricing review, three reminder sweeps (M3.11), missing impact records (M3.6), retention sweep (M3.12) | REQ-FUNC-012, 018, 025, 026; SRS §3.4 |
+| M2.7 Scheduler API | `POST /api/scheduler/tick` | Shared secret in the `x-cron-secret` header, compared in constant time | One scheduler tick: settlement, automatic-pricing review, three reminder sweeps (M3.11), missing impact records (M3.6), retention sweep (M3.12), and, last and isolated, surplus forecasts for the opted-in halls (M3.14) | REQ-FUNC-012, 018, 021, 025, 026; SRS §3.4 |
+| M2.8 Forecast server actions | Form submissions from M1.9 (`/forecast`) | `SUPERVISOR` with a dining hall; acts on the caller's own hall only | Turn forecasting on or off for the hall (and generate at once when turned on); log or correct one service's production | REQ-FUNC-021, 027 |
 
 ###### 3.1.5.2.2 Element Catalog
 
@@ -1242,14 +1284,14 @@ The leaf modules of M1 and M2 are shown in Figure 2. Table 19 lists them with th
 
 **Relations.**
 
-- The M1 pages *use* M2.1 and M2.2 by binding server actions to `<form action>`.
+- The M1 pages *use* M2.1, M2.2, and M2.8 by binding server actions to `<form action>`.
 - The M1.8 components *call* M2.3 through server-action RPC, and M2.4 to M2.6 through `fetch`.
 - M5 *calls* M2.7 over HTTP.
 - No M2 module uses an M1 module.
 
 **Interfaces.** The interfaces that other elements and external callers rely on are listed below.
 
-*Table 20: Server-action interface (M2.1, M2.2, M2.3).*
+*Table 20: Server-action interface (M2.1, M2.2, M2.3, M2.8).*
 
 | Action | Required caller | Inputs (form fields) | Effect when the preconditions hold | Result, and behavior on rejection |
 |--------|-----------------|----------------------|------------------------------------|-----------------------------------|
@@ -1263,11 +1305,13 @@ The leaf modules of M1 and M2 are shown in Figure 2. Table 19 lists them with th
 | `completeRescueRoute` | Same | `dispatchId`, optional `deliveredKg` (at least 0) | DISPATCHED changes to COMPLETED, with the delivered weight | Revalidates |
 | `cancelRescueRoute` | Same | `dispatchId` | PLANNED (rejected) or DISPATCHED (cancelled) changes to CANCELLED; units are returned to sale if the window is still open | Revalidates |
 | `changePage` | `SUPERVISOR` | `from` | Redirects between `/merchant` and `/orders` | Not referenced by any page at this baseline |
-| `login` | Anyone | `email`, `password`, `next` | Verifies the scrypt hash; rejects stored values that are not scrypt hashes; creates a session | Redirects to `next` if it is a safe internal path, otherwise to `/merchant` or `/orders`. Failure redirects to `/login?error=invalid` |
+| `login` | Anyone | `email`, `password`, `next` | Verifies the scrypt hash; rejects stored values that are not scrypt hashes; creates a session | Redirects to `next` if it is a safe internal path that the role may open, otherwise to the role's home page: `/orders`, `/merchant`, or `/admin` (M3.9 `postLoginPath`). Failure redirects to `/login?error=invalid` |
 | `signUp` | Anyone | `name`, `email`, `password`, `confirmPassword` | Creates a `STUDENT` account with a hashed password and starts a session | Redirects to `/orders`. Errors redirect to `/signup?error=details`, `password`, `match`, or `exists` |
 | `logout` | Any user | none | Deletes the session record and clears the cookie | Redirects to `/` |
 | `getUserNotifications` | Signed-in user | none | Returns the caller's notifications, newest first | Returns an empty list when not signed in |
 | `markNotificationAsRead` | Signed-in owner of the notification | `id` | Sets `isRead` on the caller's own notification only | `{ success: true }`. Not signed in, another user's notification, or an unknown ID: `{ success: false }` and no change |
+| `setSurplusForecasting` | `SUPERVISOR` with a dining hall | `enabled` (checkbox) | Sets `surplusForecastEnabled` of the caller's own hall. When it is turned on, generates the hall's forecasts at once (M3.14); a failure there is logged and left to the next tick | Revalidates `/forecast`, `/admin`, `/merchant`; redirects to `/forecast?forecasting=on` or `off`. Without a hall, nothing changes |
+| `logDailyProduction` | `SUPERVISOR` with a dining hall | `producedOn`, `service`, `category`, `preparedMeals`, `soldMeals`, optional `leftoverMeals` (blank means prepared minus sold), optional `leftoverKg` | Validates the entry (M3.13 `parseProductionEntry`, rules in Appendix A.2), then upserts the row of the caller's hall for that day, service, and category, recording the caller (M3.14) | Revalidates the forecast views; redirects to `/forecast?logged=<day>`. Invalid input redirects to `/forecast?error=<field>` with a message |
 
 *Table 21: HTTP API interface (M2.4 to M2.7).*
 
@@ -1276,7 +1320,7 @@ The leaf modules of M1 and M2 are shown in Figure 2. Table 19 lists them with th
 | `POST /api/chat` | Session cookie (otherwise 401) | JSON `{ messages: [{ role: "user" or "assistant", content }] }`. Only the last 12 messages are kept; each content is 1 to 2000 characters; the last message must come from the user | `200 { reply }` | 400 (invalid body), 401, 503 (Ollama unreachable, returned an error, or exceeded the time budget), 500 | 55 s budget for all rounds; cancelled when the client disconnects |
 | `POST /api/food-image-match` | Session and `SUPERVISOR` (401 or 403) | `multipart/form-data` with field `image`: JPEG, PNG, WebP, or GIF; at most 10 MiB; file signature checked | `200 { foodId, foodName }` | 400, 401, 403, 413 (too large), 415 (bad type or signature), 422 (empty catalog or no confident match), 502 (ID outside the catalog), 503 (Python or model unavailable, or time budget exceeded) | Model call 45 s; the classifier process is killed at 55 s |
 | `POST /api/voice-listing-assistant` | Session and `SUPERVISOR` | `multipart/form-data` with field `audio`: WAV, mono, 16 kHz, 16-bit, at most 60 s (16 MiB) | `200 { transcript, fields: { foodId, quantityTotal, originalPriceCents, discountRate, pickupWindowStart, pickupWindowEnd }, foodName }`; each field may be `null` | 400, 401, 403, 413, 415, 422 (no speech or empty catalog), 503 (also when the time budget is exceeded) | 55 s, shared by transcription and extraction |
-| `POST /api/scheduler/tick` | Header `x-cron-secret` equal to `CRON_SECRET`, compared in constant time (otherwise 401) | none | `200 { success, automaticPricesReviewed, automaticPricesAdjusted, openingRemindersSent, alreadyOpenRemindersSent, closingRemindersSent, impactRecordsAdded, expiredSessionsDeleted, oldNotificationsDeleted }` | 401; 405 for any other method | Not applicable |
+| `POST /api/scheduler/tick` | Header `x-cron-secret` equal to `CRON_SECRET`, compared in constant time (otherwise 401) | none | `200 { success, automaticPricesReviewed, automaticPricesAdjusted, openingRemindersSent, alreadyOpenRemindersSent, closingRemindersSent, impactRecordsAdded, expiredSessionsDeleted, oldNotificationsDeleted, surplusForecastsCreated, surplusAlertsSent, surplusForecastFailed }` | 401; 405 for any other method | Not applicable |
 
 **Behavior.** The behavior of these entry points is documented with sequence diagrams in Section 3.4: reservation and payment (Figure 13), pickup (Figure 14), the scheduler tick (Figure 15), the assistant (Figure 16), image matching (Figure 17), voice input (Figure 18), and rescue routing (Figure 19).
 
@@ -1343,11 +1387,14 @@ The leaf modules of M3 and M4 are shown in Figure 2. Table 22 gives their respon
 | M3.5 Impact estimator | Pure calculation of per-order impact metrics, each with a basis (MEASURED, ESTIMATED, UNAVAILABLE) and notes; emission-factor lookup by category and date; aggregation by dining hall with deduplication and coverage | None | 9 unit cases, all passing | REQ-FUNC-025 |
 | M3.6 Impact sync and reporting | Turns countable orders into `ImpactRecord` rows (upsert keyed by order and method version; removes rows whose order no longer counts), after each pickup and on every scheduler tick; builds the aggregate report that M1.1 and M1.6 both show | Database (client passed as a parameter) | Integration: sync after a pickup, report scope | REQ-FUNC-016, 025 |
 | M3.7 Order notifications | Composes and stores the notifications sent when a reservation is paid, to the student and to the listing's creator, inside the payment's transaction; marks a user's own notification as read | Database (singleton, or the client passed in) | Integration: notification ownership | REQ-FUNC-017 |
-| M3.8 Assistant tools | Definitions of the four assistant tools, and their execution with the caller's identity | Database (reads; runs settlement first) | None | REQ-FUNC-019 |
-| M3.9 Access scopes | Pure functions that return the order and notification filters a caller may use: the overview's recent orders by role, the payment page's owner lookup, and notification ownership | None (type-only imports) | 7 unit cases; integration and HTTP tests | REQ-FUNC-003, 005, 013, 017 |
+| M3.8 Assistant tools | Definitions of the five assistant tools and the tool list offered to each role (the forecast tool for staff and administrators only), and their execution with the caller's identity | Database (reads; runs settlement first) | Integration: forecast tool by role | REQ-FUNC-019, 021, 028 |
+| M3.9 Access scopes | Pure functions that return the filters and pages a caller may use: the overview's recent orders by role, the payment page's owner lookup, notification ownership, the dining halls whose forecasts the caller may see, each role's home page, and the post-login redirect | None (type-only imports) | 13 unit cases; integration and HTTP tests | REQ-FUNC-001, 003, 005, 013, 017, 028 |
 | M3.10 Listing publication | Creates a listing unless the hall has an active listing of the same food, checking under a lock on the dining hall's row | Database (client passed as a parameter) | Integration: simultaneous and interleaved creation | REQ-FUNC-006 |
 | M3.11 Pickup reminders | The three reminder sweeps; claims each reminder flag and writes its notification in one transaction | Database (client passed as a parameter) | Integration: overlapping claims and sweeps, rollback after a crash | REQ-FUNC-018 |
 | M3.12 Data retention | Deletes expired sessions and notifications older than 90 days | Database (client passed as a parameter) | Integration: retention sweep | SRS §3.4 |
+| M3.13 Surplus forecast method | Pure functions: campus day and day keys (Asia/Shanghai); the baseline forecast (mean of the same weekday over the previous four weeks, range, preparation suggestion, kilograms, risk); the seasonal naive comparison, walk-forward backtest, and accuracy summary; validation of a production-log entry; labels and constants | None (type-only imports, and one constant of M3.3) | 11 unit cases, all passing | REQ-FUNC-021, 027 |
+| M3.14 Surplus forecast engine | Loads production series; creates the model-version row on first use; generates today's and tomorrow's forecasts for the opted-in halls, each hall and day in one transaction with its high-risk alert to the hall's staff; upserts a production-log entry | Database (client passed as a parameter) | Integration: opt-out, overlapping generation, stored inputs, production-log upsert | REQ-FUNC-021, 027 |
+| M3.15 Surplus dashboard read model | Builds the dashboard of a set of halls (totals, forecasts, chart series, backtest accuracy, events, today's listings, rescue capacity, avoided weight and CO₂e of the preparation suggestion, demo-data notice); the forecasts of one day for the assistant; the staff banner of M1.5; recent production logs | Database reads (client passed as a parameter) | Integration: hall scope | REQ-FUNC-021, 027, 028 |
 | M4.1 Session and access control | Creates, resolves, and deletes database-backed sessions; route guards | Database, cookies | None | REQ-FUNC-001, 003, 004 |
 | M4.2 Password hashing | scrypt hashing and timing-safe verification | CPU only | None | CON-3 |
 | M4.3 Data access | Single Prisma client per process, using the PostgreSQL driver adapter; generated, typed model API | Database | n/a | All |
@@ -1360,7 +1407,8 @@ The leaf modules of M3 and M4 are shown in Figure 2. Table 22 gives their respon
 
 **Relations.**
 
-- M3.6 uses M3.5; M3.8 uses M3.1; M3.7 uses M3.9; M3.4 uses the types of M3.3.
+- M3.6 uses M3.5; M3.8 uses M3.1, M3.9, M3.13, and M3.15; M3.7 uses M3.9; M3.4 uses the types of M3.3.
+- M3.13 uses one constant of M3.3 (`DEFAULT_UNIT_WEIGHT_KG`); M3.14 uses M3.13; M3.15 uses M3.13, M3.14 (`loadProductionSeries`), M3.4 (`loadRescueDestinations`), M3.5 (`ImpactEstimator`), and the constant of M3.3.
 - Every database-bound module uses M4.3.
 - M4.1 uses M4.3.
 - The uses relation among library modules has no cycles.
@@ -1379,12 +1427,15 @@ The leaf modules of M3 and M4 are shown in Figure 2. Table 22 gives their respon
 | M3.5 | `class ImpactEstimator(factors, { allowFallback?, fallbackCategory? })` with `estimateOrder(input)`, `estimateOrders(inputs)` (returns `{ impacts, duplicates }`), and `lookupFactor(category, at)`; `aggregateImpacts(items, groupBy)`; `isCountableOrder(order)`; `METHOD_VERSION = "impact-v1.0"` | Only PICKED_UP, non-refunded orders count. Meals are MEASURED; weight and environmental metrics are ESTIMATED or UNAVAILABLE, never silently 0. Savings = (original − paid) × quantity, never negative, excluding fees. Each order is counted at most once |
 | M3.6 | `syncImpactRecords(prisma, { from?, to?, allowFallback?, orderIds?, onlyMissing? })` (returns `{ upserted, removed }`); `getImpactReport(prisma, { from?, to?, diningHallId? })` (returns `{ methodVersion, aggregates }`) | Idempotent upsert in chunks of 50; deletes records whose order stopped counting. `orderIds` limits the sync to the given orders (after a pickup); `onlyMissing` to orders that have no record yet (scheduler tick). The report always contains an `ALL` group; `diningHallId: ""` matches no hall |
 | M3.7 | `sendOrderPlacedNotifications(orderId, db?)`; `markNotificationAsReadFor(db, userId, notificationId): Promise<boolean>` | Creates the student confirmation notification, and a staff notification containing the pickup code if the listing has a creator; pass the payment's transaction client so they commit with it. `markNotificationAsReadFor` changes only the user's own notification and returns false otherwise |
-| M3.8 | `chatTools: ToolDefinition[]` (`get_current_time`, `list_dining_halls`, `get_available_listings { dining_hall?, exclude_allergens? }`, `get_my_orders`); `executeChatTool(name, args, user): Promise<string>` | Results are compact JSON strings (at most 12 listings and 8 orders). Unknown allergen names return an error rather than being ignored. Pickup codes are returned only for the caller's RESERVED orders |
-| M3.9 | `recentOrdersScope(caller)`, `ownOrderByPaymentRef(userId, ref)`, `ownNotification(userId, id)`; type `Caller` | Pure; return Prisma filters. Guests, and staff members without a dining hall, get `null`, which means no orders |
+| M3.8 | `chatTools: ToolDefinition[]` (`get_current_time`, `list_dining_halls`, `get_available_listings { dining_hall?, exclude_allergens? }`, `get_my_orders`); `chatToolsFor(role): ToolDefinition[]` (adds `get_surplus_forecast { day?: "today" or "tomorrow", dining_hall? }` for staff and administrators); `executeChatTool(name, args, user): Promise<string>` | Results are compact JSON strings (at most 12 listings and 8 orders). Unknown allergen names return an error rather than being ignored. Pickup codes are returned only for the caller's RESERVED orders. The forecast tool returns only the halls of `forecastHallScope`, states that forecasts are suggestions, refuses students, and reports an unknown hall name |
+| M3.9 | `recentOrdersScope(caller)`, `ownOrderByPaymentRef(userId, ref)`, `ownNotification(userId, id)`, `forecastHallScope(caller, requestedHallId?)`, `homePathFor(role)`, `postLoginPath(role, requested)`; `HOME_PATH`, `ROLE_ONLY_PATHS`; type `Caller` | Pure. The scopes return Prisma filters; guests, staff members without a dining hall, and campus administrators get `null` from `recentOrdersScope`, which means no orders. `forecastHallScope` returns `"ALL"` or the one requested hall for administrators, the own hall for staff (whatever was requested), and `null` for students and guests. `postLoginPath` keeps a requested local page only if the role may open it |
 | M3.10 | `createListingUnlessDuplicate(db, input, now?)` | Returns the new ACTIVE listing, or `null` if the hall has an ACTIVE listing of the same food whose window has not ended. Runs its own transaction, starting with `SELECT … FOR UPDATE` on the dining hall's row |
 | M3.11 | `sendDueReminders(db, now?)` (returns `{ opening, alreadyOpen, closing }`); `claimReminder(tx, order, flag, message): Promise<boolean>`; `reminderMessages`; `OPENING_REMINDER_LEAD_MINUTES = 10`, `CLOSING_REMINDER_LEAD_MINUTES = 30` | `claimReminder` runs inside the caller's transaction: it sets the flag with a conditional update and writes the notification only if that update changed one row. The counts are reminders actually sent |
 | M3.12 | `purgeExpiredPersonalData(db, now?)` (returns `{ expiredSessionsDeleted, oldNotificationsDeleted }`); `NOTIFICATION_RETENTION_DAYS = 90` | Idempotent deletes |
-| M4.1 | `createSession(userId)`, `getCurrentUser(): User or null`, `requireRole("STUDENT" or "SUPERVISOR"): User`, `signOutCurrentUser()` | `requireRole` redirects unauthenticated callers to `/login` and callers with the wrong role to their own workspace, so it returns only an authorized user. Expired sessions are deleted when they are encountered |
+| M3.13 | `forecastSurplus(points, targetDay): SurplusForecastResult or null`; `seasonalNaive(points, targetDay)`; `backtestSeries(points, days)`; `summarizeAccuracy(points)`; `surplusRisk(predicted, prepared)`; `parseProductionEntry(input, today)`; `campusDay(instant)`, `campusDayStart(day)`, `dayKey(day)`, `parseDayKey(value)`, `addDays`, `formatDay`; constants of Appendix A.2 and the model identity (`SURPLUS_MODEL_NAME = "surplus-baseline-v1"`, label `v1.0`) | Pure and deterministic. A forecast uses only records strictly before the target day, needs at least 2 of the previous 4 same-weekday records, and returns the mean (rounded), the range (minimum and maximum), the preparation suggestion (the minimum), kilograms, risk, and the history used. A day is a campus calendar date stored as 00:00 UTC. `parseProductionEntry` returns the entry or the name of the first invalid field |
+| M3.14 | `generateSurplusForecasts(db, { now?, diningHallIds? })` (returns `{ created, alerts }`); `recordDailyProduction(db, hallId, recordedById, entry)`; `loadProductionSeries(db, hallIds, from, to)`; `ensureSurplusModelVersion(db)`; `forecastInputs(result)`; `eventForDay(events, hallId, day)` | Generation is idempotent: it skips forecasts already written, and writes each hall's forecasts for one day, with the hall's alert for tomorrow's HIGH-risk series, in one transaction; a unique-key conflict from a concurrent run means the work is done and is skipped. Forecast rows are never updated. Halls that have not opted in are ignored |
+| M3.15 | `loadSurplusDashboard(db, { hallIds: "ALL" or ids, now? }): SurplusDashboard`; `loadForecastDay(db, hallIds, day)`; `loadTodaySurplusSummary(db, hallId, now?)`; `loadRecentProductionLogs(db, hallId, today, days)` | Read-only. The caller passes the halls in scope (from M3.9); halls that have not opted in are listed as off and left out of the totals. No result contains individual orders or users |
+| M4.1 | `createSession(userId)`, `getCurrentUser(): User or null`, `requireRole(role: Role): User` (`STUDENT`, `SUPERVISOR`, or `ADMIN`), `signOutCurrentUser()` | `requireRole` redirects unauthenticated callers to `/login` and callers with the wrong role to their own home page (M3.9 `homePathFor`), so it returns only an authorized user. Expired sessions are deleted when they are encountered |
 | M4.2 | `hashPassword(pw)` (returns `"scrypt$salt$key"`); `verifyPassword(pw, stored): boolean` | Values that are not scrypt hashes are rejected |
 | M4.3 | Default export `prisma` (a `PrismaClient`) | One instance per process. In development it is cached on `globalThis` to survive hot reloads. Connects with `DATABASE_URL` |
 | M4.4 | `runChatWithTools(messages, tools, executeTool, { signal?, budgetMs? }): Promise<string>`; `AI_REQUEST_BUDGET_MS = 55000`; `OllamaUnavailableError`; `deadlineSignal(deadline, outer?)`; `isAbortError(error)`; types `ChatMessage`, `ToolCall`, `ToolDefinition` | At most 5 tool rounds, which share one time budget. Tool errors are returned to the model as text. Raises `OllamaUnavailableError` when Ollama is unreachable, returns an error, or exceeds the budget; the caller maps it to HTTP 503. `signal` (the client's request) cancels the model call |
@@ -1394,8 +1445,9 @@ The leaf modules of M3 and M4 are shown in Figure 2. Table 22 gives their respon
 
 **Constraints.**
 
-- M3.3, M3.5, and M3.9 must remain pure, so that their rules can be unit-tested and reused by previews and pages.
-- Every write in M3.1, M3.2, M3.4, M3.10, and M3.11 must be a conditional update or run under a row lock (Section 3.4.5.2).
+- M3.3, M3.5, M3.9, and M3.13 must remain pure, so that their rules can be unit-tested and reused by previews and pages.
+- Every write in M3.1, M3.2, M3.4, M3.10, and M3.11 must be a conditional update or run under a row lock (Section 3.4.5.2). Every write in M3.14 must be protected by a unique key (Table 36).
+- M3.14 is the only writer of `SurplusForecast`; M3.15 performs no writes.
 - M3.8 tools must expose only data the caller may see. Their only write is the idempotent settlement call, which is system maintenance rather than a change requested by the user.
 
 ###### 3.1.5.3.3 Context Diagram
@@ -1411,7 +1463,7 @@ M3 and M4 are used by M1 (through bridges) and M2. M4 is the only part of the sy
 
 ###### 3.1.5.3.5 Architecture Background
 
-The database-bound modules handle the client in two ways. M3.4, M3.6, and M3.10 to M3.12 receive it as a parameter (dependency injection), so they can join the caller's transaction and be tested against a test database; M3.7 accepts it optionally. M3.1, M3.2, and M3.8 import the shared singleton instead. Adopting the parameter style everywhere would let settlement and pricing run inside a caller's transaction and be tested without a live database.
+The database-bound modules handle the client in two ways. M3.4, M3.6, M3.10 to M3.12, M3.14, and M3.15 receive it as a parameter (dependency injection), so they can join the caller's transaction and be tested against a test database; M3.7 accepts it optionally. M3.1, M3.2, and M3.8 import the shared singleton instead. Adopting the parameter style everywhere would let settlement and pricing run inside a caller's transaction and be tested without a live database.
 
 ###### 3.1.5.3.6 Related View Packets
 
@@ -1448,18 +1500,18 @@ None.
 flowchart TB
     subgraph L1["L1 Presentation - M1"]
         direction LR
-        pages["Pages, React Server Components<br/>M1.1 to M1.7"]
+        pages["Pages, React Server Components<br/>M1.1 to M1.7, M1.9"]
         comps["Client components<br/>M1.8"]
     end
     subgraph L2["L2 Application entry points - M2"]
         direction LR
-        sa["Server actions<br/>M2.1, M2.2, M2.3"]
+        sa["Server actions<br/>M2.1, M2.2, M2.3, M2.8"]
         rh["Route handlers<br/>M2.4 to M2.7"]
     end
     subgraph L3["L3 Domain logic - M3"]
         direction LR
-        svc["Domain services<br/>M3.1, M3.2, M3.4, M3.6 to M3.8, M3.10 to M3.12"]
-        pure["Pure rule modules<br/>M3.3, M3.5, M3.9"]
+        svc["Domain services<br/>M3.1, M3.2, M3.4, M3.6 to M3.8, M3.10 to M3.12, M3.14, M3.15"]
+        pure["Pure rule modules<br/>M3.3, M3.5, M3.9, M3.13"]
     end
     subgraph L4["L4 Infrastructure - M4"]
         direction LR
@@ -1504,9 +1556,9 @@ flowchart TB
 
 | Layer | Modules | Responsibility | Allowed to use |
 |-------|---------|----------------|----------------|
-| L1 Presentation | M1.1 to M1.8 | Render data and collect user input | L1 and L2 only; any other use must be a documented bridge |
-| L2 Application entry points | M2.1 to M2.7 | Authenticate and authorize; validate input; orchestrate domain logic; revalidate pages | L3, L4 |
-| L3 Domain logic | M3.1 to M3.12 | Business rules and the services that apply them | L3 (no cycles), L4 |
+| L1 Presentation | M1.1 to M1.9 | Render data and collect user input | L1 and L2 only; any other use must be a documented bridge |
+| L2 Application entry points | M2.1 to M2.8 | Authenticate and authorize; validate input; orchestrate domain logic; revalidate pages | L3, L4 |
+| L3 Domain logic | M3.1 to M3.15 | Business rules and the services that apply them | L3 (no cycles), L4 |
 | L4 Infrastructure | M4.1 to M4.5 | Sessions, passwords, database client, AI adapters | L4 without cycles, and external libraries and services only. For example, the session adapter (M4.1) uses the database client (M4.3), shown as `acc --> dal` in Figure 4 and as the M4.1 row of Table 25 |
 | Outside the layers | M5 (scheduler process); M6 and M7 (build-time) | M5 triggers L2 over HTTP; M6 defines the data model consumed by L4; M7 builds and checks | M5 may use L2 only, through its HTTP interface |
 
@@ -1517,20 +1569,22 @@ flowchart TB
 | Using module | Uses (allowed) | Uses (bridge or deviation) |
 |--------------|----------------|----------------------------|
 | M1.1 Overview | M1.7 | M4.3 (B-1), M4.1 (B-3), M3.1, M3.6, and M3.9 (B-2) |
-| M1.2 Authentication pages | M2.2 | M4.1 (B-3) |
+| M1.2 Authentication pages | M2.2 | M4.1 (B-3), M3.9 (B-2, home page of each role) |
 | M1.3 Student marketplace | M2.1, M1.7, M1.8 | M4.3 (B-1), M4.1 (B-3), M3.1 (B-2) |
 | M1.4 Payment page | M2.1, M1.7, M1.8 | M4.3 (B-1), M4.1 (B-3), M3.1 and M3.9 (B-2) |
-| M1.5 Staff dashboard | M2.1, M1.7, M1.8 | M4.3 (B-1), M4.1 (B-3), M3.1, M3.2 (constant only), M3.3, M3.4 (B-2) |
+| M1.5 Staff dashboard | M2.1, M1.7, M1.8 | M4.3 (B-1), M4.1 (B-3), M3.1, M3.2 (constant only), M3.3, M3.4, M3.13 (labels), M3.15 (forecast banner) (B-2) |
 | M1.6 Impact report | M1.7 | M4.3 (B-1), M4.1 (B-3), M3.1 and M3.6 (B-2) |
 | M1.7 Dashboard shell | M2.2 (`logout`), M1.8 | M4.3 (B-1, dining-hall name) |
-| M1.8 Client components | M2.3 (RPC), M2.4, M2.5, M2.6 (HTTP) | None |
+| M1.8 Client components | M2.3 (RPC), M2.4, M2.5, M2.6 (HTTP); `SurplusChart` uses nothing but React | None |
+| M1.9 Surplus forecast pages | M2.8, M1.7, M1.8 (`SurplusChart`) | M4.3 (B-1, the hall and its opt-in flag), M4.1 (B-3), M3.9, M3.13, and M3.15 (B-2) |
 | M2.1 Marketplace actions | M3.1, M3.3, M3.4, M3.6, M3.7, M3.9, M3.10, M3.11, M4.1, M4.3 | None |
 | M2.2 Authentication actions | M4.1, M4.2, M4.3 | None |
 | M2.3 Notification actions | M3.7, M4.1, M4.3 | None |
-| M2.4 Assistant API | M3.8, M4.1, M4.3, M4.4 | None |
+| M2.4 Assistant API | M3.8 (including `chatToolsFor`), M4.1, M4.3, M4.4 | None |
 | M2.5 Image-matching API | M4.1, M4.3, M4.4 (time budget), M4.5 (child process) | None |
 | M2.6 Voice-listing API | M4.1, M4.3, M4.4 (time budget and deadline helpers) | Sends its requests to Ollama itself, outside L4 (D-14) |
-| M2.7 Scheduler API | M3.1, M3.2, M3.6, M3.11, M3.12, M4.3 | None |
+| M2.7 Scheduler API | M3.1, M3.2, M3.6, M3.11, M3.12, M3.14, M4.3 | None |
+| M2.8 Forecast actions | M3.13, M3.14, M4.1, M4.3 | None |
 | M3.1, M3.2 | M4.3 | None |
 | M3.7 | M3.9, M4.3 | None |
 | M3.9 | Generated types only | None |
@@ -1539,7 +1593,10 @@ flowchart TB
 | M3.4 | M3.3 (types), M4.3 (types; client passed in) | None |
 | M3.5 | Nothing | None |
 | M3.6 | M3.5, M4.3 (types; client passed in) | None |
-| M3.8 | M3.1, M4.3, M4.4 (types only) | None |
+| M3.8 | M3.1, M3.9, M3.13, M3.15, M4.3, M4.4 (types only) | None |
+| M3.13 | M3.3 (one constant), generated types | None |
+| M3.14 | M3.13, M4.3 (types; client passed in) | None |
+| M3.15 | M3.3 (one constant), M3.4, M3.5, M3.13, M3.14, M4.3 (types; client passed in) | None |
 | M4.1 | M4.3; Next.js `cookies` and `redirect` | None |
 | M4.2, M4.3, M4.4, M4.5 | External libraries and services | None |
 | M5 Scheduler | M2.7 (HTTP) | None |
@@ -1549,7 +1606,7 @@ flowchart TB
 | Bridge | From and to | Where | Justification |
 |--------|-------------|-------|---------------|
 | B-1 | L1 to L4 (data access) | Read queries in every page and in the dashboard shell | React Server Components are designed to fetch their own data. A pass-through query layer would add code without adding rules, and reads have no side effects (except B-2). Authorization precedes every read: the page calls `requireRole()` or `getCurrentUser()` (B-3) before it queries, and the query is scoped to the caller or to the caller's dining hall, so a server-side read never widens what the caller may see |
-| B-2 | L1 to L3 (domain services and pure rules) | Pages call `settleUnavailableOrders()` (lazy settlement, AA-6) and `getImpactReport()` (M1.1 and M1.6). The overview and the payment page use the access scopes of M3.9. The staff dashboard calls the same pure routing functions as the action, so the preview equals the result, and reads the pricing cap constant | Correctness (no stale states) and a single source of truth for rules. **Consequence:** page renders perform writes. The only write is lazy settlement, which is idempotent and changes nothing when nothing is due, so a repeated render applies no second transition; removing it would require settlement to run only from the scheduler, which is deferred until scheduler timing is measured (REQ-NFR-04) |
+| B-2 | L1 to L3 (domain services and pure rules) | Pages call `settleUnavailableOrders()` (lazy settlement, AA-6) and `getImpactReport()` (M1.1 and M1.6). The overview and the payment page use the access scopes of M3.9, and the authentication pages its home page of each role. The staff dashboard calls the same pure routing functions as the action, so the preview equals the result, and reads the pricing cap constant. The forecast pages (M1.9) and the staff dashboard's banner read the surplus dashboards through M3.15, whose hall scope the page takes from M3.9; M3.15 is read-only | Correctness (no stale states) and a single source of truth for rules. **Consequence:** page renders perform writes. The only write is lazy settlement, which is idempotent and changes nothing when nothing is due, so a repeated render applies no second transition; removing it would require settlement to run only from the scheduler, which is deferred until scheduler timing is measured (REQ-NFR-04) |
 | B-3 | L1 to L4 (sessions) | Pages call `requireRole()` or `getCurrentUser()` before rendering | Defense in depth: pages enforce the same rule as the actions they host |
 
 **Interfaces.**
@@ -1562,12 +1619,12 @@ flowchart TB
 **Constraints.**
 
 - **LC-1.** No upward use: no module in L2 to L4 imports from L1, and no module in L3 or L4 imports from L2. The generated Prisma client is physically located under `app/` but logically belongs to L4 (M4.3), so `lib/` may import it.
-- **LC-2.** The pure modules M3.3, M3.5, and M3.9 import nothing but type definitions.
+- **LC-2.** The pure modules M3.3, M3.5, M3.9, and M3.13 import nothing but type definitions and constants of other pure modules (M3.13 takes the default meal weight from M3.3).
 - **LC-3.** State changes requested by users enter only through L2. The only other writes are the idempotent settlement calls of bridge B-2.
 - **LC-4.** Client components (M1.8) reach the server only through L2, by server-action RPC or `fetch`. They never import L3 or L4, because that would ship server code to the browser.
 - **LC-5.** All access to Ollama goes through an L4 adapter. Module M2.6 still violates this rule: it takes its time budget from M4.4 but sends its two requests itself (D-14, open).
 
-These rules can be checked mechanically. An ESLint `no-restricted-imports` rule (for example, forbidding `@/lib/prisma` in `lib/rescue-routing.ts` and `lib/estimator.ts`, and `@/app/*` in `lib/`) would enforce LC-1 and LC-2 in CI.
+These rules can be checked mechanically. An ESLint `no-restricted-imports` rule (for example, forbidding `@/lib/prisma` in `lib/rescue-routing.ts`, `lib/estimator.ts`, and `lib/surplus-forecast.ts`, and `@/app/*` in `lib/`) would enforce LC-1 and LC-2 in CI.
 
 ###### 3.2.5.1.3 Context Diagram
 
@@ -1579,7 +1636,7 @@ None.
 
 ###### 3.2.5.1.5 Architecture Background
 
-The main risk of relaxed layering is that business logic creeps into pages. It has started to happen in reporting: the term metrics are computed in M1.5, the seven-day chart in M1.6, and the sales statistics in M1.1. Until version 1.3, M1.6 also computed CO₂ with its own heuristic, so two pages reported different figures (D-6); both now read the impact report of M3.6. Moving the remaining calculations into an L3 reporting module, next to M3.6, would give one definition per metric and make the metrics testable.
+The main risk of relaxed layering is that business logic creeps into pages. It has started to happen in reporting: the term metrics are computed in M1.5, the seven-day chart in M1.6, and the sales statistics in M1.1. Until version 1.3, M1.6 also computed CO₂ with its own heuristic, so two pages reported different figures (D-6); both now read the impact report of M3.6. Moving the remaining calculations into an L3 reporting module, next to M3.6, would give one definition per metric and make the metrics testable. The surplus dashboards follow this pattern from the start: M1.9 only renders, and every figure it shows is computed by M3.15 from the pure functions of M3.13.
 
 ###### 3.2.5.1.6 Related View Packets
 
@@ -1591,7 +1648,7 @@ The main risk of relaxed layering is that business logic creeps into pages. It h
 
 #### 3.3.1 View Description
 
-This view conforms to the Data Model viewpoint (Section 1.5.3). It describes the 22 persistent entities and 10 enumerations defined in `prisma/schema.prisma`, which is the authoritative definition: their attributes, associations, integrity rules, lifecycles, and runtime status. Every entity is stored as a PostgreSQL table with a string identifier generated as a cuid.
+This view conforms to the Data Model viewpoint (Section 1.5.3). It describes the 22 persistent entities and 11 enumerations defined in `prisma/schema.prisma`, which is the authoritative definition: their attributes, associations, integrity rules, lifecycles, and runtime status. Every entity is stored as a PostgreSQL table with a string identifier generated as a cuid.
 
 #### 3.3.2 View Packet Overview
 
@@ -1604,7 +1661,7 @@ This view has been divided into the following view packets for convenience of pr
 | 3.3-A Core marketplace | `DiningHall`, `User`, `AuthSession`, `Food`, `Listing`, `Order`, `Notification` (7) | In use |
 | 3.3-B Rescue routing and audit | `RescueDestination`, `RescueDispatch`, `ListingEvent` (3) | In use |
 | 3.3-C Impact measurement | `EmissionFactor`, `ImpactRecord` (2) | In use |
-| 3.3-D Forward-provisioned entities | `ListingDraft`, `MediaAsset`, `PricingPolicy`, `PriceChange`, `ModelVersion`, `DailyProduction`, `WeatherObservation`, `CampaignEvent`, `SurplusForecast`, `SimulationScenario` (10) | Seeded only; no runtime reader or writer |
+| 3.3-D Surplus forecasting and forward-provisioned entities | `DailyProduction`, `SurplusForecast`, `ModelVersion`, `WeatherObservation`, `CampaignEvent` (5 live); `ListingDraft`, `MediaAsset`, `PricingPolicy`, `PriceChange`, `SimulationScenario` (5 reserved) | Live entities in use since version 1.5 (weather and events read only); reserved entities seeded only, with no runtime reader or writer |
 
 The set is complete: 7 + 3 + 2 + 10 = 22 entities, the whole schema. It is non-duplicative: each entity's attributes are detailed in exactly one packet, and the other packets show it only as context.
 
@@ -1614,8 +1671,9 @@ The set is complete: 7 + 3 + 2 + 10 = 22 entities, the whole schema. It is non-d
 - **Food catalog.** Food descriptions and allergens were moved from `Listing` into a shared `Food` catalog (migration `add_food_model`, 2026-10-17), so that allergen data is the same in every dining hall (REQ-FUNC-008 AC4). This catalog is also what the image and voice assistants match against.
 - **Deliberate denormalization.** `Order` copies the price and pickup-window fields of its listing (AA-12).
 - **PostgreSQL enumerations and arrays.** Statuses and categories are PostgreSQL enums. `Food.allergens` is an enum array, filtered with the `hasSome` and `isEmpty` operators.
-- **JSON columns.** JSON is used only where the structure varies by record: the metadata of `ListingEvent`, the inputs and outputs of `SimulationScenario`, and the per-metric notes of `ImpactRecord`.
-- **Role name.** The staff role is stored as `SUPERVISOR` for historical reasons; the documentation calls it *Staff Member* (SRS §1.3).
+- **JSON columns.** JSON is used only where the structure varies by record: the metadata of `ListingEvent`, the inputs and outputs of `SimulationScenario`, the per-metric notes of `ImpactRecord`, and the inputs of `SurplusForecast` (the history and parameters a forecast used, which differ by method).
+- **Role names.** The staff role is stored as `SUPERVISOR` for historical reasons; the documentation calls it *Staff Member* (SRS §1.3). The campus administrator is stored as `ADMIN` (version 1.5).
+- **Day keys.** `DailyProduction.producedOn` and `SurplusForecast.forecastDate` hold a campus calendar date (Asia/Shanghai) stored as 00:00 UTC, so that a day means the same thing whatever the server's time zone (M3.13).
 
 #### 3.3.4 Variability Mechanisms
 
@@ -1624,16 +1682,25 @@ Some behavior is configured through data rather than code:
 - `RescueDestination` records (type, daily capacity, active flag) configure rescue routing.
 - `EmissionFactor` records (one per category, versioned by `validFrom`) configure the impact estimate.
 - `Food.category` and `Food.unitWeightKg` decide whether weight and environmental metrics can be estimated for a food.
+- `DiningHall.surplusForecastEnabled` turns surplus forecasting on or off for one hall (off by default).
 
-Separately, `ImpactRecord.methodVersion` lets a new calculation method be introduced without overwriting the records produced by an earlier one, because each record is unique for its pair of order and method version.
+Separately, `ImpactRecord.methodVersion` lets a new calculation method be introduced without overwriting the records produced by an earlier one, because each record is unique for its pair of order and method version. `SurplusForecast.modelVersionId` does the same for forecasts: a new forecasting model writes its own rows next to those of the baseline, so the two can be compared.
 
-**Reference data and their stewards.** The reference data above decide which routes are safe and which figures are reported, so each data set has a steward: the business owner who is accountable for its accuracy and approves every change. There is no administration interface in this phase (SRS §4.3). A steward sends each change to the development team, which applies it through the seed and records it in the Git history.
+**Reference data and their stewards.** The reference data above decide which routes are safe and which figures are reported, so each data set has a steward: the business owner who is accountable for its accuracy and approves every change. There is no administration interface in this phase (SRS §4.3); the campus dashboard of version 1.5 is read-only. A steward sends each change to the development team, which applies it through the seed and records it in the Git history.
 
 - **Dining halls (`DiningHall`):** campus operations (dining services).
 - **Food catalog (`Food`: name, description, category, portion weight):** the dining-hall operators. Category and portion weight decide whether impact can be estimated (Section 3.3.5.3).
 - **Allergen data (`Food.allergens`):** the dining-hall operators, who own the food-safety and allergen rules (SRS §3.4). The routing rule that keeps allergen-flagged food away from pantries and shelters depends on this data.
 - **Rescue destinations (`RescueDestination`: type, daily capacity, active flag):** campus operations, in agreement with each rescue partner. A partner reports changes in its capacity or receiving hours to campus operations, which updates the record (Section 3.4.5.5).
 - **Emission factors (`EmissionFactor`):** campus operations, sustainability role. Every factor must cite a documented source (for example WRAP, FAO, or EPA) before any figure is reported outside the project; the seeded factors are illustrative (Section 3.3.5.3).
+
+The forecasting data of packet 3.3-D (version 1.5) are operational records rather than reference data, but each also has an owner and a source. Only the production log and the opt-in flag are entered in the application at this baseline; the seeded production history, weather, and events are synthetic.
+
+- **Production log (`DailyProduction`):** each hall's staff. After every service they enter the prepared meals (from the kitchen's production sheet), the meals sold at regular price (from the till's end-of-service report), and the leftover count and, optionally, weight, on `/forecast` (M2.8). Corrections overwrite the row and record who made them.
+- **Forecasting opt-in (`DiningHall.surplusForecastEnabled`):** each hall's staff, on `/forecast`. A campus administrator cannot change it.
+- **Campus events (`CampaignEvent`):** campus operations, from the academic and events calendar. Seeded at this baseline; an administrator form or a calendar (iCal) import is planned.
+- **Weather (`WeatherObservation`):** a weather service that the scheduler would query; seeded at this baseline.
+- **Model versions (`ModelVersion`):** the development team, through M3.14, which creates the row of the method it implements.
 
 #### 3.3.5 View Packets
 
@@ -1658,13 +1725,14 @@ erDiagram
         string address
         float latitude
         float longitude
+        boolean surplusForecastEnabled "forecasting opt-in, default false"
     }
     User {
         string id PK
         string email UK
         string password "scrypt hash"
         string name
-        Role role
+        Role role "STUDENT, SUPERVISOR, or ADMIN"
         string diningHallId FK "staff scope"
     }
     AuthSession {
@@ -1739,8 +1807,8 @@ erDiagram
 
 | Entity | Purpose | Written by | Read by |
 |--------|---------|------------|---------|
-| `DiningHall` | A campus food-service location; the scope of its staff members, listings, and reports | M6 seed only, on behalf of campus operations (there is no administration interface; Section 3.3.4) | M1, M2.1, M2.4, M3.1, M3.8, M3.10 (row lock) |
-| `User` | An account with a role (`STUDENT` or `SUPERVISOR`) and, for staff, an assigned dining hall | M2.2 (signup), M6 (seed, password migration) | M4.1, M1, M2, M3.1 |
+| `DiningHall` | A campus food-service location; the scope of its staff members, listings, and reports; its surplus-forecasting opt-in flag | M6 seed, on behalf of campus operations (there is no administration interface; Section 3.3.4); M2.8 writes only the opt-in flag of the caller's own hall | M1, M2.1, M2.4, M2.8, M3.1, M3.8, M3.10 (row lock), M3.14, M3.15 |
+| `User` | An account with a role (`STUDENT`, `SUPERVISOR`, or `ADMIN`) and, for staff, an assigned dining hall | M2.2 (signup), M6 (seed, password migration) | M4.1, M1, M2, M3.1 |
 | `AuthSession` | A server-side login session: the hash of the token and its expiry | M4.1; expired sessions are deleted by M4.1 and M3.12 | M4.1 |
 | `Food` | A catalog entry: name, description, allergens, category, and portion weight | M6 seed only, on behalf of the dining-hall operators (Section 3.3.4) | M1, M2.1, M2.5, M2.6, M3.1, M3.6, M3.8, M3.11 |
 | `Listing` | A closing-bag offer: food, prices, discount, quantity, pickup window, status, automatic-pricing state | M2.1, M3.1, M3.2, M3.10 | M1, M2, M3 |
@@ -1749,7 +1817,7 @@ erDiagram
 
 Enumerations used by this packet:
 
-- `Role`: STUDENT, SUPERVISOR.
+- `Role`: STUDENT, SUPERVISOR, ADMIN. `ADMIN` (version 1.5) is the read-only campus administrator; it has no dining hall scope and no write action.
 - `ListingStatus`: ACTIVE, SOLD_OUT, EXPIRED, WITHDRAWN.
 - `OrderStatus`: PENDING_PAYMENT, RESERVED, PICKED_UP, CANCELLED, EXPIRED.
 - `Allergen`: GLUTEN, MILK, EGGS, FISH, SHELLFISH, TREE_NUTS, PEANUTS, WHEAT, SOY, SESAME.
@@ -1822,7 +1890,7 @@ stateDiagram-v2
 | I-11 | A staff member acts only within their `diningHallId`; a staff member with no dining hall cannot act | Application: every staff action filters by dining hall and returns early when it is null |
 | I-12 | `AuthSession.tokenHash` is unique; raw tokens are never stored | Database (unique) and application (M4.1) |
 
-**Personal data.** The table below classifies the personal data stored and gives its retention schedule, for PIPL review (SRS §3.4). The retention periods are requirements in SRS v1.7 §3.4. The *Status* column separates the rules that are implemented from those that are only planned.
+**Personal data.** The table below classifies the personal data stored and gives its retention schedule, for PIPL review (SRS §3.4). The retention periods are requirements in SRS v1.8 §3.4. The *Status* column separates the rules that are implemented from those that are only planned.
 
 *Table 30: Personal data stored.*
 
@@ -1834,6 +1902,7 @@ stateDiagram-v2
 | `Notification` | Messages that may contain food names and pickup codes | Service messages | Deleted 90 days after creation | Implemented (M3.12, every scheduler tick) | Deleted (cascade) |
 | `ListingEvent` | Rescue-route decision metadata: dispatch identifier, destination, units withdrawn, and the acting staff member | Audit trail of rescue routing (REQ-FUNC-024) | Kept with the listing's audit trail; no deletion period is enforced yet | Planned (release requirement) | The actor reference is anonymized together with the order rule (planned) |
 | `RescueDispatch` | Destination, weight, status, and the supervisor's free-text notes | Rescue operations and their audit | Kept with the dispatch history; `notes` may identify a person and must follow the same rule | Planned (release requirement) | Notes reviewed and anonymized (planned) |
+| `DailyProduction` | `recordedById`: the staff member who last saved the production-log entry | Accountability for the figures the forecast uses (REQ-FUNC-027) | Kept with the production history, which is operational data about a hall, not about a person | Implemented (the link is a nullable foreign key) | The link is cleared (`onDelete: SetNull`); the production figures are kept |
 
 Order anonymization needs a data-model change, either a nullable `Order.studentId` with `SetNull` or a placeholder account. The choice is left open until the account-deletion feature is designed. Two rescue audit records also carry text that may identify a person: the actor recorded in `ListingEvent.metadata` and the free text of `RescueDispatch.notes`. Neither has an enforced retention rule yet; they are listed in Table 30 so that the anonymization design covers them (raised in the week-12 peer review). The implemented rules are tested: expired sessions and notifications older than 90 days are deleted, and newer ones are kept (Table 10, `data-lifecycle`). The planned rules will need two more tests: an order older than one year loses its student link but keeps its prices and impact record; and deleting an account removes its sessions and notifications and anonymizes its orders.
 
@@ -1841,7 +1910,7 @@ Chat messages, meal images, voice recordings, and transcripts are not persisted.
 
 ###### 3.3.5.1.3 Context Diagram
 
-`Listing` is also referenced by `ListingEvent` (packet 3.3-B) and by the forward-provisioned `PriceChange` and `MediaAsset` (packet 3.3-D). `Order` is referenced by `ImpactRecord` (packet 3.3-C). `DiningHall` is referenced by most entities in packets 3.3-B to 3.3-D.
+`Listing` is also referenced by `ListingEvent` (packet 3.3-B) and by the forward-provisioned `PriceChange` and `MediaAsset` (packet 3.3-D). `User` is referenced by `DailyProduction.recordedBy` (packet 3.3-D). `Order` is referenced by `ImpactRecord` (packet 3.3-C). `DiningHall` is referenced by most entities in packets 3.3-B to 3.3-D.
 
 ###### 3.3.5.1.4 Variability Mechanisms
 
@@ -2053,7 +2122,7 @@ Derived records are persisted, rather than computed for each request, for two re
 - Sibling: 3.3-A.
 - In the decomposition view: 3.1-C (modules M3.5 and M3.6).
 
-##### 3.3.5.4 View Packet 3.3-D: Forward-Provisioned Entities
+##### 3.3.5.4 View Packet 3.3-D: Surplus Forecasting and Forward-Provisioned Entities
 
 ###### 3.3.5.4.1 Primary Presentation
 
@@ -2068,6 +2137,7 @@ erDiagram
     PricingPolicy |o--o{ PriceChange : motivates
     Listing ||--o{ PriceChange : "has price history"
     DiningHall ||--o{ DailyProduction : records
+    User |o--o{ DailyProduction : "logs (recordedBy)"
     DiningHall ||--o{ WeatherObservation : observes
     DiningHall |o--o{ CampaignEvent : hosts
     DiningHall ||--o{ SurplusForecast : "is forecast by"
@@ -2077,43 +2147,47 @@ erDiagram
     DiningHall |o--o{ SimulationScenario : simulates
 ```
 
-*Figure 11: Forward-provisioned entities and their associations (attributes omitted; see `prisma/schema.prisma`).*
+*Figure 11: Surplus-forecasting and forward-provisioned entities and their associations (attributes omitted; see `prisma/schema.prisma`).*
 
 ###### 3.3.5.4.2 Element Catalog
 
 **Elements.**
 
-*Table 32: Forward-provisioned entities.*
+*Table 32: Surplus-forecasting and forward-provisioned entities.*
 
-| Entity | Key attributes | Intended capability |
-|--------|----------------|---------------------|
-| `ListingDraft` | Optional food, prices, quantity, window; status (DRAFT, PUBLISHED, ARCHIVED); notes | Expanded multimodal listing drafts (REQ-FUNC-020 extensions) |
-| `MediaAsset` | Kind (IMAGE, AUDIO, VIDEO); URL; filename; listing or draft | Media attached to listings or drafts |
-| `PricingPolicy` | Default, minimum, and maximum discount; `autoApply`; validity period | Configurable pricing policies for the dynamic pricing agent (REQ-FUNC-023) |
-| `PriceChange` | Old and new price; reason; policy; time applied | Price history (would resolve D-13 for REQ-FUNC-026) |
-| `ModelVersion` | Name, model family, version label, publication date | Tracking which forecasting model produced which output (REQ-FUNC-021) |
-| `DailyProduction` | Prepared, sold, and leftover meals and kilograms per dining hall, day, and category (unique) | Training and evaluation data for surplus forecasting (REQ-FUNC-021) |
-| `WeatherObservation` | Temperature, precipitation, humidity, condition, source | Contextual input to forecasting (REQ-FUNC-021) |
-| `CampaignEvent` | Name, period, expected attendance, category | Campus events as forecasting input (REQ-FUNC-021) |
-| `SurplusForecast` | Predicted surplus in meals and kilograms; confidence; model version; weather and event inputs | Output of the predictive surplus engine (REQ-FUNC-021) |
-| `SimulationScenario` | Name, date, description, JSON inputs and outputs | Prep copilot and digital-twin scenarios (REQ-FUNC-022) |
+The packet holds ten entities. Since version 1.5, five of them are *live*: the surplus-forecasting modules M3.13 to M3.15 and M2.8 own them (REQ-FUNC-021, 027, 028). The other five are still *forward-provisioned* (reserved): only the seed writes them, and no runtime code reads them.
 
-None of these entities has a runtime reader or writer at this baseline; only the seed populates them.
+| Entity | Status | Key attributes | Capability and owner |
+|--------|--------|----------------|----------------------|
+| `DailyProduction` | Live | Prepared, sold, and leftover meals per dining hall, day key, meal service (`MealService`: LUNCH, DINNER), and category, unique on these four; optional prepared and leftover kilograms; `recordedById` (the staff member who logged the row; NULL for seeded or imported rows); `updatedAt` | The production log (REQ-FUNC-027): written by M3.14 `recordDailyProduction` on behalf of M2.8 `logDailyProduction`; read by M3.14 (forecast history) and M3.15 (dashboards, backtest) |
+| `SurplusForecast` | Live | Expected leftover meals with a lower and upper bound (the range), expected kilograms, recommended preparation reduction, risk carried in `inputs`, `inputs` JSON (history used, kg basis, method parameters), model version; optional weather and event links; unique on hall, day, category, service, and model version | Output of the predictive surplus engine (REQ-FUNC-021): written only by M3.14 `generateSurplusForecasts`; read by M3.15 and, through it, M1.5, M1.9, and the assistant (M3.8). `confidence` is kept NULL: the baseline publishes a range, not a probability |
+| `ModelVersion` | Live | Name (unique), model family, version label, notes | Which method produced each forecast: M3.14 creates the `surplus-baseline-v1` row on first use; M3.15 shows it on the dashboards |
+| `WeatherObservation` | Live (read only) | Temperature, precipitation, humidity, condition, source | Context shown next to a forecast and linked to it (M3.14). Written only by the seed until a weather feed exists (Section 3.3.4); the baseline method does not use it in the number |
+| `CampaignEvent` | Live (read only) | Name, period, expected attendance, category; optional dining hall (NULL means campus-wide) | Campus events shown on the dashboards and linked to forecasts (M3.14, M3.15). Written only by the seed until a calendar import or admin form exists (Section 3.3.4); not used in the number |
+| `ListingDraft` | Reserved | Optional food, prices, quantity, window; status (DRAFT, PUBLISHED, ARCHIVED); notes | Expanded multimodal listing drafts (REQ-FUNC-020 extensions) |
+| `MediaAsset` | Reserved | Kind (IMAGE, AUDIO, VIDEO); URL; filename; listing or draft | Media attached to listings or drafts |
+| `PricingPolicy` | Reserved | Default, minimum, and maximum discount; `autoApply`; validity period | Configurable pricing policies for the dynamic pricing agent (REQ-FUNC-023) |
+| `PriceChange` | Reserved | Old and new price; reason; policy; time applied | Price history (would resolve D-13 for REQ-FUNC-026) |
+| `SimulationScenario` | Reserved | Name, date, description, JSON inputs and outputs | Prep copilot and digital-twin scenarios (REQ-FUNC-022) |
 
-**Relations.** As shown in Figure 11. Most associations are optional, so the planned modules can be introduced gradually.
+The opt-in flag that gates the engine is not in this packet: it is `DiningHall.surplusForecastEnabled` (packet 3.3-A, Table 28), off by default.
 
-**Interfaces.** None yet. Each entity will be accessed through the domain module that adopts it.
+**Relations.** As shown in Figure 11. Most associations are optional, so the planned modules can be introduced gradually. `DailyProduction.recordedBy` is set to NULL when the user is deleted (`onDelete: SetNull`), so the production history outlives the account.
 
-**Behavior.** None yet. `ListingDraft` declares a status lifecycle (DRAFT, PUBLISHED, ARCHIVED) that no code implements.
+**Interfaces.** The live entities are reached only through M3.14 (writes and history reads) and M3.15 (dashboard reads); the interfaces are in Table 23. The reserved entities have none.
+
+**Behavior.** A forecast row is immutable: the engine never updates it, and a second generation for the same key is skipped (Table 36). A production-log row is upserted on its unique key, so a correction replaces the earlier figures and records who made it. `ListingDraft` declares a status lifecycle (DRAFT, PUBLISHED, ARCHIVED) that no code implements.
 
 **Constraints.**
 
-- No runtime feature may read or write these entities until a domain module owns them, and that ownership is documented in a revision of this SAD.
-- They are created by migration `20261130120000_add_rescue_and_roadmap_tables` (D-1 resolved).
+- No runtime feature may read or write a *reserved* entity until a domain module owns it, and that ownership is documented in a revision of this SAD (as version 1.5 does for the five live entities).
+- Only M3.14 writes `SurplusForecast`. Forecasts are suggestions: no module may change a listing, a price, or a preparation quantity from a forecast (REQ-FUNC-021 AC8).
+- `DailyProduction` values satisfy `soldMeals + leftoverMeals ≤ preparedMeals`, 1 to 5000 prepared meals, and at most 2 kg per leftover meal; M3.13 `parseProductionEntry` checks these rules before any write.
+- All ten entities are created by migration `20261130120000_add_rescue_and_roadmap_tables` (D-1 resolved). Migration `20261209120000_add_surplus_forecasting` adds the service, range, recommendation, `inputs`, `recordedById`, and opt-in columns and widens the unique keys. It is additive: existing rows get service DINNER, and every hall starts opted out.
 
 ###### 3.3.5.4.3 Context Diagram
 
-They attach to `DiningHall`, `Listing`, `Food`, and `User` (packet 3.3-A), so that future modules extend the core model without changing it (QAS-9).
+They attach to `DiningHall`, `Listing`, `Food`, and `User` (packet 3.3-A), so that future modules extend the core model without changing it (QAS-9). The surplus-forecasting slice confirmed this: it needed one new column on `DiningHall` and none on the marketplace entities (Section 2.2.2, QAS-9).
 
 ###### 3.3.5.4.4 Variability Mechanisms
 
@@ -2121,7 +2195,9 @@ None.
 
 ###### 3.3.5.4.5 Architecture Background
 
-See AA-11. These tables let the seed create realistic analytics and forecasting demonstration data, and let the roadmap modules start from an agreed data shape. The risk is that the shapes are speculative. Each one should be reviewed when its module is designed, rather than treated as fixed.
+See AA-11. These tables let the seed create realistic analytics and forecasting demonstration data, and let the roadmap modules start from an agreed data shape. The risk was that the shapes are speculative, and version 1.5 shows that it was real: the forecasting shapes lacked a meal service, a range, a preparation suggestion, the inputs used, who logged a row, a per-hall opt-in, and a unique key that makes generation idempotent. All were added without destructive changes. Each reserved entity should likewise be reviewed when its module is designed, rather than treated as fixed.
+
+The data in the live entities is synthetic at this baseline: the seed writes 56 days of production and weather history, and a set of campus events, for the demonstration halls. Section 3.3.4 names the real source and steward of each.
 
 ###### 3.3.5.4.6 Related View Packets
 
@@ -2145,7 +2221,7 @@ This view has been divided into the following view packets for convenience of pr
 |--------|---------|---------|
 | 3.4-A Runtime topology | All components and connectors; trust boundary | 3.4.5.1 |
 | 3.4-B Marketplace transactions | Reservation, payment, pickup, withdrawal, settlement; consistency mechanisms | 3.4.5.2 |
-| 3.4-C Scheduled background processing | The scheduler tick: settlement, automatic pricing, reminders | 3.4.5.3 |
+| 3.4-C Scheduled background processing | The scheduler tick: settlement, automatic pricing, reminders, impact records, retention, surplus forecasts | 3.4.5.3 |
 | 3.4-D Local AI services | Assistant, image matching, voice input; guardrails | 3.4.5.4 |
 | 3.4-E Rescue routing workflow | Preview, plan or dispatch, approve, complete, cancel | 3.4.5.5 |
 
@@ -2400,6 +2476,9 @@ sequenceDiagram
 | Create listing | M2.1 `createListing`, through M3.10 | Transaction: `SELECT … FOR UPDATE` on the dining hall's row, duplicate check, insert | At most one active listing of a food per hall, also for simultaneous submissions (I-4) |
 | Mark a notification as read | M2.3, through M3.7 | Conditional update on `id` and the caller's `userId` | Changes only the caller's own notification (D-3 resolved) |
 | Delete expired personal data | M3.12, called by M2.7 | Bulk deletes by expiry and age | Idempotent: running it again deletes nothing more |
+| Generate surplus forecasts | M3.14, called by M2.7 and by M2.8 `setSurplusForecasting` | Forecasts already written are skipped; the rest of one hall and day are inserted in one transaction together with the hall's high-risk alert; a unique key on hall, day, category, service, and model version rejects a concurrent duplicate, and the conflict (P2002) is treated as "already done" | Each forecast and each alert written once, also with overlapping ticks or an opt-in during a tick (QAS-2, REQ-FUNC-021 AC9). Forecast rows are never updated |
+| Log or correct production | M2.8 `logDailyProduction`, through M3.14 | Upsert on the unique hall, day, service, and category | One row per service and category; a correction replaces the figures and records who made it |
+| Turn forecasting on or off | M2.8 `setSurplusForecasting` | Single-row update of the caller's own hall | Last write wins; turning it off keeps the hall's logs and earlier forecasts |
 
 **Constraints.**
 
@@ -2440,6 +2519,7 @@ sequenceDiagram
     participant M as Reminders M3.11
     participant I as Impact sync M3.6
     participant T as Retention M3.12
+    participant F as Surplus engine M3.14
     participant DB as PostgreSQL
     loop every 60 s, skipped while the previous tick is pending
         C->>R: POST /api/scheduler/tick with x-cron-secret
@@ -2456,7 +2536,9 @@ sequenceDiagram
             I->>DB: upsert impact records
             R->>T: purgeExpiredPersonalData
             T->>DB: delete expired sessions and notifications older than 90 days
-            R-->>C: 200 with counts of reviews, markdowns, reminders, records and deletions
+            R->>F: generateSurplusForecasts, in its own try/catch
+            F->>DB: for each opted-in hall, today's and tomorrow's missing forecasts and tomorrow's high-risk alert, one transaction per hall and day
+            R-->>C: 200 with counts of reviews, markdowns, reminders, records, deletions, forecasts and alerts, and surplusForecastFailed
         end
     end
 ```
@@ -2465,7 +2547,7 @@ sequenceDiagram
 
 ###### 3.4.5.3.2 Element Catalog
 
-**Elements.** C3, C2.3 (M2.7), M3.1, M3.2, M3.6, M3.11, M3.12, and C4.
+**Elements.** C3, C2.3 (M2.7), M3.1, M3.2, M3.6, M3.11, M3.12, M3.14, and C4.
 
 **Relations.** C3 is attached to C2.3 by connector K7.
 
@@ -2493,6 +2575,7 @@ sequenceDiagram
    For each order, the sweep sets the flag with a conditional update and writes the notification in the same transaction, only if the update changed one row. A reminder is therefore sent exactly once, even when ticks overlap or a tick stops halfway.
 4. **Impact records** are added for picked-up orders that have none yet. Normally there are none, because `confirmPickup` records each pickup at once; this step covers a pickup whose own sync failed.
 5. **Retention** deletes expired sessions and notifications older than 90 days (Table 30).
+6. **Surplus forecasts** (version 1.5) run last and are isolated: a failure is caught, logged, and reported as `surplusForecastFailed: true`, and the earlier steps are already done. For each hall that opted in, M3.14 forecasts today and tomorrow (campus days) for every meal service and food category with enough history (Table 36). When tomorrow has a HIGH-risk series, the hall's staff receive one notification in the same transaction; it states that the forecast is a suggestion. Because forecasts are written once, a tick after the first one of the day finds nothing to do.
 
 **Constraints.**
 
@@ -2509,11 +2592,12 @@ See Figure 12. This packet uses connectors K7 and K4.
 
 - `CRON_SECRET` and `APP_BASE_URL`.
 - The interval, which is a constant in `cron.js`.
-- The pricing and reminder thresholds (Appendix A.2).
+- The pricing, reminder, and surplus-forecast thresholds (Appendix A.2).
+- Each hall's forecasting opt-in (`DiningHall.surplusForecastEnabled`).
 
 ###### 3.4.5.3.5 Architecture Background
 
-See AA-6 and AA-7. A one-minute tick, plus up to one minute of processing, keeps due work within the 2-minute target of REQ-NFR-04 while the scheduler runs. When it does not run, lazy settlement preserves correctness but not timeliness, and reminders and markdowns stop.
+See AA-6 and AA-7. A one-minute tick, plus up to one minute of processing, keeps due work within the 2-minute target of REQ-NFR-04 while the scheduler runs. When it does not run, lazy settlement preserves correctness but not timeliness, and reminders, markdowns, and forecasts stop. Forecasting runs last because it is advisory: nothing in a transaction depends on it, so it must never delay or block the steps that keep orders and personal data correct.
 
 ###### 3.4.5.3.6 Related View Packets
 
@@ -2539,7 +2623,7 @@ sequenceDiagram
     R->>R: getCurrentUser, otherwise 401
     R->>R: keep the last 12 messages, validate roles and lengths
     R->>DB: dining-hall name for staff users
-    R->>O: runChatWithTools with system prompt, messages, 4 tools and a 55 s budget
+    R->>O: runChatWithTools with system prompt, messages, the caller's tools (4 for students, 5 for staff and administrators) and a 55 s budget
     loop at most 5 rounds, ends when the model answers
         O->>M: POST /api/chat, non-streaming, with tools
         alt model requests tool calls
@@ -2632,9 +2716,9 @@ sequenceDiagram
 | Who may call | Any signed-in user | `SUPERVISOR` | `SUPERVISOR` |
 | Input limits | Last 12 messages, each at most 2000 characters | At most 10 MiB; JPEG, PNG, WebP, or GIF; file signature checked | WAV, mono, 16 kHz, 16-bit; at most 60 s and 16 MiB |
 | Model | `OLLAMA_MODEL` | `OLLAMA_VISION_MODEL` | `OLLAMA_ASR_MODEL`, then `OLLAMA_MODEL` |
-| Output constraint | Only 4 read-only tools; at most 5 rounds | JSON schema with a single field, `food_id` (a string or null); temperature 0; at most 16 tokens | JSON schema of 6 nullable fields; temperature 0 |
+| Output constraint | Only read-only tools: 4 for students, 5 for staff members and administrators (`chatToolsFor`); at most 5 rounds | JSON schema with a single field, `food_id` (a string or null); temperature 0; at most 16 tokens | JSON schema of 6 nullable fields; temperature 0 |
 | Time limit | 55 s for all rounds; cancelled when the client disconnects | Model call 45 s; the process is killed at 55 s or when the client disconnects | Speech recognition 30 s (`ASR_TIMEOUT_MS`); transcription and extraction then share the 55 s budget; a transcription timeout answers HTTP 504 with the time-limit message; cancelled when the client disconnects |
-| Server-side validation | Allergen names in tool arguments are validated; tool results are scoped to the caller; pickup codes are returned only for RESERVED orders | The ID must belong to the catalog that was sent, checked both in Python and in the route | Catalog ID membership; integer ranges; times must be in the future |
+| Server-side validation | Allergen names in tool arguments are validated; tool results are scoped to the caller; pickup codes are returned only for RESERVED orders; forecast results are limited to the halls of `forecastHallScope` (M3.9), a student's direct call is refused, and the system prompt tells the model to present forecasts as suggestions with their range | The ID must belong to the catalog that was sent, checked both in Python and in the route | Catalog ID membership; integer ranges; times must be in the future |
 | Prompt-injection posture | System-prompt rules; tools cannot write; data is scoped to the caller | The prompt says to ignore any text in the image | The prompt says the transcript is untrusted data, not instructions |
 | Persistence | None (the conversation is kept in the browser) | Temporary files deleted on every path | None (audio and transcript are kept only in memory) |
 | On failure | HTTP 503 (also when the time limit is reached) or 500; the interface says Ollama must be running | HTTP 503, 422, or 502; manual selection remains available | HTTP 503 or 422; the manual form remains available |
@@ -2990,7 +3074,7 @@ Each view in Section 3 gives a different perspective on the system, and each is 
 
 **Known inconsistencies.** The following inconsistencies are known, both among the views and between the views and other artifacts:
 
-1. **Unowned entities.** The forward-provisioned entities (packet 3.3-D) have no owning module in the decomposition view. This is intentional (AA-11) and must be resolved when their modules are added.
+1. **Unowned entities.** The five reserved entities of packet 3.3-D (`ListingDraft`, `MediaAsset`, `PricingPolicy`, `PriceChange`, `SimulationScenario`) have no owning module in the decomposition view. This is intentional (AA-11) and must be resolved when their modules are added. Version 1.5 resolved it for the five forecasting entities, which M3.14 and M3.15 now own.
 2. **Writes from the presentation layer.** Layer rule LC-3 says user-requested writes enter through L2, while the runtime view shows page renders (K1) performing settlement writes. The two views are reconciled by bridge B-2.
 3. **Location of the generated client.** It lives physically under `app/`, which corresponds to L1 and L2 in the decomposition view, but belongs logically to L4 (M4.3).
 4. **Voice route.** The voice route (M2.6) still sends its requests to C5 itself, outside the L4 adapter of the layered view, although it now takes its time budget from that adapter (D-14).
@@ -3006,11 +3090,11 @@ The inconsistency between the schema and the migrations, listed first in earlier
 
 | Module | Layer (Section 3.2) | Runtime component (Section 3.4) | Deployment node (Section 3.5) |
 |--------|---------------------|---------------------------------|-------------------------------|
-| M1.1 to M1.7 Pages and shell | L1 | C2.1 (rendered on the server; the HTML is shown in C1) | N2 (and N1) |
+| M1.1 to M1.7 and M1.9 Pages and shell | L1 | C2.1 (rendered on the server; the HTML is shown in C1) | N2 (and N1) |
 | M1.8 Client components | L1 | C1, after being rendered by C2.1 | N1 |
-| M2.1 to M2.3 Server actions | L2 | C2.2 | N2 |
+| M2.1 to M2.3 and M2.8 Server actions | L2 | C2.2 | N2 |
 | M2.4 to M2.7 Route handlers | L2 | C2.3 | N2 |
-| M3.1 to M3.12 Domain logic | L3 | Inside C2, wherever called from (C2.1, C2.2, C2.3) | N2 |
+| M3.1 to M3.15 Domain logic | L3 | Inside C2, wherever called from (C2.1, C2.2, C2.3) | N2 |
 | M4.1 to M4.4 Infrastructure | L4 | Inside C2 | N2 |
 | M4.5 Meal image classifier | L4 | C6 | N2 |
 | M5 Scheduler | Outside the layers | C3 | N2 |
@@ -3022,7 +3106,7 @@ The inconsistency between the schema and the migrations, listed first in earlier
 
 *Table 42: Access matrix (modules × entities).*
 
-| Module | DiningHall | User | AuthSession | Food | Listing | Order | Notification | RescueDestination | RescueDispatch | ListingEvent | EmissionFactor | ImpactRecord | Forward-provisioned (10) |
+| Module | DiningHall | User | AuthSession | Food | Listing | Order | Notification | RescueDestination | RescueDispatch | ListingEvent | EmissionFactor | ImpactRecord | Packet 3.3-D (5 live, 5 reserved) |
 |--------|------------|------|-------------|------|---------|-------|--------------|-------------------|----------------|--------------|----------------|--------------|---------------------------|
 | M1 Pages | R | R | – | R | R | R | – | – | R | – | – | – | – |
 | M2.1 Marketplace actions | R | R | – | R | RU | CRU | C | – | CRU | C | – | – | – |
@@ -3031,6 +3115,7 @@ The inconsistency between the schema and the migrations, listed first in earlier
 | M2.4 Assistant API | R | – | – | – | – | – | – | – | – | – | – | – | – |
 | M2.5 and M2.6 Image and voice APIs | – | – | – | R | – | – | – | – | – | – | – | – | – |
 | M2.7 Scheduler API | – | – | – | – | – | – | – | – | – | – | – | – | – |
+| M2.8 Forecast actions | U (own hall's opt-in flag) | – | – | – | – | – | – | – | – | – | – | – | – (through M3.14) |
 | M3.1 Settlement | R | R | – | R | RU | RU | C | – | – | – | – | – | – |
 | M3.2 Automatic pricing | – | – | – | – | RU | R | – | – | – | – | – | – | – |
 | M3.4 Dispatch store | – | – | – | – | – | – | – | R | R | R | – | – | – |
@@ -3040,16 +3125,19 @@ The inconsistency between the schema and the migrations, listed first in earlier
 | M3.10 Listing publication | R | – | – | – | CR | – | – | – | – | – | – | – | – |
 | M3.11 Pickup reminders | – | – | – | R | R | RU | C | – | – | – | – | – | – |
 | M3.12 Data retention | – | – | D | – | – | – | D | – | – | – | – | – | – |
+| M3.14 Surplus engine | R | R | – | – | – | – | C | – | – | – | – | – | `DailyProduction` CRU; `SurplusForecast` CR; `ModelVersion` CR; `WeatherObservation` R; `CampaignEvent` R |
+| M3.15 Surplus read model | R | – | – | – | R | R (picked-up quantities only) | – | – | – | – | R | – | `DailyProduction` R; `SurplusForecast` R; `ModelVersion` R; `CampaignEvent` R |
 | M4.1 Sessions | – | R | CRD | – | – | – | – | – | – | – | – | – | – |
-| M6 Seed | CD | CD | D | CD | CD | CD | CD | CD | CD | CD | CD | D (creation through M3.6) | CD |
+| M6 Seed | CD | CD | D | CD | CD | CD | CD | CD | CD | CD | CD | D (creation through M3.6) | CD (all 10) |
 | M6 Password migration | – | RU | – | – | – | – | – | – | – | – | – | – | – |
 
 Reading the matrix:
 
-- Every entity in use has at least one runtime writer, except `DiningHall`, `Food`, `RescueDestination`, and `EmissionFactor`. These are reference data with no administration interface (SRS §4.3), so the seed maintains them on behalf of their stewards (Section 3.3.4).
+- Every entity in use has at least one runtime writer, except `Food`, `RescueDestination`, `EmissionFactor`, `WeatherObservation`, and `CampaignEvent`, and except `DiningHall` apart from its opt-in flag (written by M2.8). These are reference or context data with no administration interface (SRS §4.3), so the seed maintains them on behalf of their stewards (Section 3.3.4).
 - `ImpactRecord` is written at runtime by M3.6, after each pickup (from M2.1) and on every scheduler tick (from M2.7); D-5 is resolved.
-- M2.7 accesses no entity itself: it orchestrates M3.1, M3.2, M3.6, M3.11, and M3.12. The pure module M3.9 accesses no entity either; it only builds the filters that M1.1, M1.4, and M3.7 apply.
-- The forward-provisioned entities are touched only by the seed.
+- M2.7 accesses no entity itself: it orchestrates M3.1, M3.2, M3.6, M3.11, M3.12, and M3.14. The pure modules M3.9 and M3.13 access no entity either; M3.9 only builds the filters and hall scopes that M1.1, M1.4, M1.9, M3.7, and M3.8 apply.
+- M3.15 reads rescue capacity through M3.4, so those reads are attributed to M3.4. It reads orders only to count picked-up units; no individual order or user leaves it (REQ-FUNC-028 AC6).
+- The reserved entities of packet 3.3-D are touched only by the seed. `SurplusForecast` is written only by M3.14.
 
 ## 5. Referenced Materials
 
@@ -3065,7 +3153,7 @@ Reading the matrix:
 | IEEE 1471 | ANSI/IEEE 1471-2000, *IEEE Recommended Practice for Architectural Description of Software-Intensive Systems*, 21 September 2000. Superseded by ISO/IEC/IEEE 42010; cited as the source of the terminology of the Views and Beyond template (Section 1.5). |
 | ISO 42010 | ISO/IEC/IEEE 42010:2022, *Software, systems and enterprise — Architecture description*. The current edition; it replaced ISO/IEC/IEEE 42010:2011, which replaced IEEE 1471-2000. This SAD does not claim formal conformance to it (Section 1.5). |
 | SEI 2006 | Software Engineering Institute. *"Views and Beyond" Architecture Documentation Template*, 05 February 2006. The template this SAD instantiates. |
-| SRS | The Debuggers. *Software Requirements Specification for SecondHelping*, version 1.6, 2026/11/30. `docs/SRS.md`. |
+| SRS | The Debuggers. *Software Requirements Specification for SecondHelping*, version 1.8, 2026/12/09. `docs/SRS.md`. |
 | Review #11 | Team E. *Software Architecture Document Review (SecondHelping SAD)*. GitHub issue `bhsei/26C#11`, 2026-11-27. The review that version 1.3 responds to. |
 | README | The Debuggers. *SecondHelping README*: setup, commands, and project structure. `README.md`. |
 | TEAM_LOG | The Debuggers. *Team Contributions Log*. `docs/TEAM_LOG.md`. |
@@ -3100,8 +3188,8 @@ The index lists the identifiers and names used for architectural elements, relat
 | L1 to L4 | Layer | 3.2.5.1 | 3.1.5.1, 4.1, 4.2 |
 | LC-1 to LC-5 | Layer constraint | 3.2.5.1 | 2.2.2, 4.1 |
 | M1 to M7 | Top-level module | 3.1.5.1 | 3.2, 3.4, 4.2 |
-| M1.1 to M1.8, M2.1 to M2.7 | Presentation and entry-point modules | 3.1.5.2 | 2.2.3, 3.2.5.1, 3.4, 4.2 |
-| M3.1 to M3.12, M4.1 to M4.5 | Domain and infrastructure modules | 3.1.5.3 | 2.2.3, 3.2.5.1, 3.4, 4.2 |
+| M1.1 to M1.9, M2.1 to M2.8 | Presentation and entry-point modules | 3.1.5.2 | 2.2.2, 2.2.3, 3.2.5.1, 3.4, 4.2 |
+| M3.1 to M3.15, M4.1 to M4.5 | Domain and infrastructure modules | 3.1.5.3 | 2.2.2, 2.2.3, 3.2.5.1, 3.4, 4.2 |
 | N1 to N4 | Environment element (local deployment) | 3.5.5.1 | 4.2 |
 | N5, N6 | Environment element (CI) | 3.5.5.2 | 4.2 |
 | P1 to P3 | Deployment profile | 3.5.4 | 2.2.2, 3.5.5.1 |
@@ -3109,7 +3197,8 @@ The index lists the identifiers and names used for architectural elements, relat
 | `DiningHall`, `User`, `AuthSession`, `Food`, `Listing`, `Order`, `Notification` | Data entity | 3.3.5.1 | 3.4.5.2, 4.2 |
 | `RescueDestination`, `RescueDispatch`, `ListingEvent` | Data entity | 3.3.5.2 | 3.4.5.5, 4.2 |
 | `EmissionFactor`, `ImpactRecord` | Data entity | 3.3.5.3 | 2.2.2, 4.2 |
-| `ListingDraft`, `MediaAsset`, `PricingPolicy`, `PriceChange`, `ModelVersion`, `DailyProduction`, `WeatherObservation`, `CampaignEvent`, `SurplusForecast`, `SimulationScenario` | Data entity (forward-provisioned) | 3.3.5.4 | 2.2.3, 4.1, 4.2 |
+| `DailyProduction`, `SurplusForecast`, `ModelVersion`, `WeatherObservation`, `CampaignEvent` | Data entity (surplus forecasting, live) | 3.3.5.4 | 2.2.1, 2.2.3, 3.3.4, 3.4.5.2, 3.4.5.3, 4.2 |
+| `ListingDraft`, `MediaAsset`, `PricingPolicy`, `PriceChange`, `SimulationScenario` | Data entity (forward-provisioned, reserved) | 3.3.5.4 | 2.2.3, 4.1, 4.2 |
 | Packets 3.1-A to 3.5-B | View packet | 3.1.2, 3.2.2, 3.3.2, 3.4.2, 3.5.2 | Section 3 |
 | *is-part-of* | Relation | 1.5.1, 3.1 | 3.1.5.1 |
 | *allowed-to-use*, *uses* | Relation | 1.5.2, 3.2 | 3.2.5.1, 4.1 |
@@ -3117,7 +3206,7 @@ The index lists the identifiers and names used for architectural elements, relat
 | *attachment* | Relation | 1.5.4, 3.4 | 3.4.5.1 |
 | *allocated-to*, *communicates-via* | Relation | 1.5.5, 3.5 | 3.5.5.1, 4.2 |
 | Purity | Module property | 1.5.1 | 3.1.5.3, 3.2.5.1 |
-| Runtime status (in use or forward-provisioned) | Entity property | 1.5.3 | 3.3.2, 3.3.5.4 |
+| Runtime status (in use, live, or reserved) | Entity property | 1.5.3 | 3.3.2, 3.3.5.4 |
 | Personal-data classification | Entity property | 1.5.3 | 3.3.5.1 |
 | Timeout, authentication, failure behavior | Connector properties | 1.5.4 | 3.4.5.1 |
 
@@ -3128,7 +3217,9 @@ The index lists the identifiers and names used for architectural elements, relat
 | Term | Definition |
 |------|------------|
 | Allowed-to-use relation | The relation between layers that states which layer's modules may use which other layer's modules. |
+| Baseline forecast | The surplus forecast of version 1.5 (`surplus-baseline-v1`): the mean leftovers of the same weekday over the previous four weeks, with the lowest and highest of those weeks as its range. A statistical method, not a trained model (M3.13). |
 | Bridge (layer bridge) | A documented use that skips a layer, for example a page that queries the database directly. |
+| Campus administrator | A user with the role `ADMIN`. Sees the read-only campus dashboard of every dining hall, and no individual orders; changes nothing. |
 | Closing bag | A discounted offer of surplus food published by a dining hall near closing time. |
 | Compare-and-set (conditional update) | A database update whose `WHERE` clause restates the expected current state. Success is judged from the number of rows affected, which makes concurrent and repeated transitions safe. |
 | Component | A runtime element: a process, service, or subprocess (Section 3.4). |
@@ -3138,13 +3229,14 @@ The index lists the identifiers and names used for architectural elements, relat
 | Element catalog | The part of a view packet that details its elements, relations, interfaces, behavior, and constraints. |
 | Emission factor | A per-kilogram conversion from diverted food to avoided CO₂e, saved water, and saved land, for one food category and validity date. |
 | Exactly-once delivery | A notification is created if and only if the state change that causes it happens, once. Achieved by writing the notification in the same database transaction as the change. |
-| Forward-provisioned entity | A table defined in the schema for a planned capability. It has no runtime reader or writer yet. |
-| Functional core | The pure rule modules (M3.3 and M3.5), which perform no I/O and can therefore be unit-tested deterministically. |
+| Forward-provisioned entity | A table defined in the schema for a planned capability. A *reserved* one has no runtime reader or writer yet; since version 1.5, five of them are *live* (packet 3.3-D). |
+| Functional core | The pure rule modules (M3.3, M3.5, M3.9, and M3.13), which perform no I/O and can therefore be unit-tested deterministically. |
 | Guest | An unauthenticated visitor who can browse the overview and the listings. |
 | Impact record | A derived row holding one picked-up order's impact metrics, their bases, and their assumptions, under one method version. |
 | Lazy settlement | Running the idempotent settlement routine at the start of page renders and actions, in addition to the periodic scheduler. |
 | Listing | A meal offer with prices, discount, quantity, pickup window, and status, referencing a catalog food. |
 | Listing event | An append-only audit record attached to a listing, used by rescue routing. |
+| Meal service | LUNCH or DINNER: the unit of service a production log entry and a forecast refer to (`MealService`). |
 | Metric basis | Whether an impact metric is MEASURED, ESTIMATED, or UNAVAILABLE. |
 | Module | A unit of implementation with an assigned responsibility (Section 3.1). |
 | Order | The reservation of one unit of a listing, with a price snapshot and payment, refund, pickup, and reminder state. |
@@ -3152,6 +3244,7 @@ The index lists the identifiers and names used for architectural elements, relat
 | Pickup code | A unique code in the format `XXXX-XXXX-XX`, issued when payment is confirmed and checked by staff at pickup. |
 | Pickup window | The period during which a listing's food can be collected. |
 | Price snapshot | The price, discount, fee, and pickup-window fields copied from a listing into an order at reservation time. |
+| Production log | One dining hall's record, per day, meal service, and food category, of the meals prepared, sold, and left over (`DailyProduction`), entered by its staff (REQ-FUNC-027). |
 | React Server Component (RSC) | A React component that renders on the server and can read data directly. |
 | Reference-data steward | The business owner who is accountable for the accuracy of a reference data set (food catalog, allergens, dining halls, rescue destinations, emission factors) and approves changes to it (Section 3.3.4). |
 | Rescue destination | A configured recovery or disposal pathway (pantry, shelter, staff kitchen, compost, or other) with a capacity. |
@@ -3163,8 +3256,9 @@ The index lists the identifiers and names used for architectural elements, relat
 | Server action | A Next.js server function invoked from a form as an RPC over HTTP POST. |
 | Settlement | Expiring listings and moving outstanding orders to EXPIRED or CANCELLED, with refunds and stock release as appropriate. |
 | Software architecture | The structure or structures of the system, which comprise software elements, the externally visible properties of those elements, and the relationships among them [Bass 2003]. |
-| Staff member | A user with the role `SUPERVISOR`, assigned to a dining hall. |
+| Staff member | A user with the role `SUPERVISOR`, assigned to a dining hall. Staff members also keep their hall's production log and decide whether it uses surplus forecasting. |
 | Student | A user with the role `STUDENT`, who reserves and collects meals. |
+| Surplus forecast | The expected leftover meals of one dining hall, day, meal service, and food category, with a range, kilograms, risk, and a suggested preparation reduction. Advisory: staff decide (REQ-FUNC-021). |
 | Time budget | The maximum time an AI request may take, 55 s, after which the server answers with a fallback (Section 3.4.5.4). Speech recognition is capped more tightly, at 30 s. |
 | Tool calling | The pattern in which the language model asks the server to run a bounded function and receives its result. |
 | View | A representation of a whole system from the perspective of a related set of concerns [IEEE 1471]. A view conforms to a viewpoint. |
@@ -3264,4 +3358,6 @@ This appendix lists the variability mechanisms referred to throughout Section 3.
 | Voice input | At most 16 MiB; WAV mono 16 kHz 16-bit, at most 60 s; speech recognition capped at 30 s and answering HTTP 504 with the time-limit message; transcription and extraction share the 55 s time budget; temperature 0; quantity at most 100 000; price at most 100 000 000 cents | `app/api/voice-listing-assistant/route.ts`, `app/components/VoiceListingAssistant.tsx` | REQ-FUNC-020; REQ-NFR-09 |
 | Scheduler and reminders | Tick every 60 s, skipped while the previous tick is pending; 5-minute request timeout; opening reminder 10 minutes before the window opens; closing reminder 30 minutes before it closes | `cron.js`, `lib/reminders.ts` | REQ-FUNC-018; REQ-NFR-04 |
 | Retention | Sessions: 7 days, deleted once expired; notifications: 90 days (`NOTIFICATION_RETENTION_DAYS`) | `lib/auth.ts`, `lib/retention.ts` | SRS §3.4 |
+| Surplus forecast | Model `surplus-baseline-v1`, label `v1.0`, method `seasonal-moving-average`; `HISTORY_WEEKS = 4`; `MIN_HISTORY_WEEKS = 2`; range = lowest to highest of the history; preparation suggestion = the lowest; risk HIGH when expected leftovers are ≥ 20% of expected prepared meals (`HIGH_RISK_SHARE = 0.2`) and ≥ 10 meals (`MIN_ALERT_MEALS = 10`), MEDIUM when ≥ 10% (`MEDIUM_RISK_SHARE = 0.1`), otherwise LOW; kilograms per meal from the weighed leftovers of the history, else `DEFAULT_UNIT_WEIGHT_KG = 0.45`; today and tomorrow generated on each tick; alerts only for tomorrow's HIGH-risk series; latest weather observation of the last 2 days linked as context; `CAMPUS_TIME_ZONE = "Asia/Shanghai"`; evaluation over the last `EVALUATION_DAYS = 28` days against the seasonal naive forecast (same weekday last week) | `lib/surplus-forecast.ts`, `lib/surplus-engine.ts`, `lib/surplus-dashboard.ts` | REQ-FUNC-021, 028 |
+| Production log | Entries for today or the 13 days before it (`PRODUCTION_LOG_WINDOW_DAYS = 14`); prepared meals 1 to 5000; sold meals at most prepared; leftovers blank (then prepared − sold) or with sold + leftovers ≤ prepared; leftover weight optional, 0 to 2 kg per leftover meal (and 0 when nothing is left over); meal service LUNCH or DINNER | `lib/surplus-forecast.ts` (`parseProductionEntry`) | REQ-FUNC-027 |
 | Reporting period | "This term" = from the first day of the month four months before the current month | `app/merchant/page.tsx` | REQ-FUNC-015 AC3 |

@@ -2,7 +2,8 @@
 require("dotenv").config();
 
 // Local scheduler sidecar: asks the application to run one scheduler tick
-// (settlement, automatic pricing, reminders, impact sync, retention) every minute.
+// (settlement, automatic pricing, reminders, impact sync, retention, surplus forecasts)
+// every minute.
 const TICK_INTERVAL_MS = 60_000;
 // Give up waiting after five minutes so a hung request cannot stop the scheduler.
 const TICK_TIMEOUT_MS = 5 * 60_000;

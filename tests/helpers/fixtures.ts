@@ -22,7 +22,7 @@ export async function createFixture(label: string) {
     return hall;
   }
 
-  async function createUser(name: string, role: "STUDENT" | "SUPERVISOR", diningHallId: string | null = null) {
+  async function createUser(name: string, role: "STUDENT" | "SUPERVISOR" | "ADMIN", diningHallId: string | null = null) {
     const user = await prisma.user.create({
       data: {
         email: `${name.toLowerCase().replace(/\s+/g, "-")}-${tag}@example.invalid`,
@@ -115,6 +115,12 @@ export async function createFixture(label: string) {
     // Deleting users also deletes their sessions and notifications (cascade).
     await prisma.user.deleteMany({ where: { id: { in: ids.users } } });
     await prisma.food.deleteMany({ where: { id: { in: ids.foods } } });
+    // Surplus forecast data of the fixture halls (forecasts first: they point at weather and events).
+    const hallFilter = { diningHallId: { in: ids.halls } };
+    await prisma.surplusForecast.deleteMany({ where: hallFilter });
+    await prisma.dailyProduction.deleteMany({ where: hallFilter });
+    await prisma.weatherObservation.deleteMany({ where: hallFilter });
+    await prisma.campaignEvent.deleteMany({ where: hallFilter });
     await prisma.diningHall.deleteMany({ where: { id: { in: ids.halls } } });
   }
 

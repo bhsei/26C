@@ -1,7 +1,10 @@
 import prisma from "@/lib/prisma";
 import { settleUnavailableOrders } from "@/lib/order-lifecycle";
 import type { ToolDefinition } from "@/lib/ollama";
-import type { Allergen, User } from "../app/generated/prisma/client";
+import { forecastHallScope } from "@/lib/access-scope";
+import { loadForecastDay } from "@/lib/surplus-dashboard";
+import { addDays, campusDay, categoryLabel, formatDay, serviceLabel } from "@/lib/surplus-forecast";
+import type { Allergen, Role, User } from "../app/generated/prisma/client";
 
 const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 const ALLERGENS = new Set(["GLUTEN", "MILK", "EGGS", "FISH", "SHELLFISH", "TREE_NUTS", "PEANUTS", "WHEAT", "SOY", "SESAME"]);
@@ -53,6 +56,28 @@ export const chatTools: ToolDefinition[] = [
     },
   },
 ];
+
+// Offered to staff and campus administrators only (REQ-FUNC-021, REQ-FUNC-028).
+const surplusForecastTool: ToolDefinition = {
+  type: "function",
+  function: {
+    name: "get_surplus_forecast",
+    description: "Get the surplus forecast: expected leftover meals by dining hall, service, and food for today or tomorrow, with the range and how many fewer meals could be prepared. Forecasts are suggestions from a statistical baseline.",
+    parameters: {
+      type: "object",
+      properties: {
+        day: { type: "string", enum: ["today", "tomorrow"], description: "Which day. Default: tomorrow." },
+        dining_hall: { type: "string", description: "Optional dining hall name (partial match). Staff always get their own hall." },
+      },
+      required: [],
+    },
+  },
+};
+
+/** The tools offered to a role: students do not get the surplus forecast. */
+export function chatToolsFor(role: Role): ToolDefinition[] {
+  return role === "STUDENT" ? chatTools : [...chatTools, surplusForecastTool];
+}
 
 export async function executeChatTool(name: string, args: Record<string, unknown>, user: User): Promise<string> {
   switch (name) {
@@ -146,6 +171,45 @@ export async function executeChatTool(name: string, args: Record<string, unknown
           pickedUpAt: order.pickedUpAt?.toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }),
         })),
       );
+    }
+
+    case "get_surplus_forecast": {
+      // The same scope as the forecast pages (D-2): staff see their own hall, administrators any hall.
+      if (user.role === "STUDENT") return "Surplus forecasts are only available to dining hall staff and campus administrators.";
+      const hallName = user.role === "ADMIN" && typeof args.dining_hall === "string" ? args.dining_hall.trim() : "";
+      let requestedHallId: string | null = null;
+      if (hallName) {
+        const hall = await prisma.diningHall.findFirst({ where: { name: { contains: hallName, mode: "insensitive" } }, select: { id: true } });
+        if (!hall) return `No dining hall matches "${hallName}".`;
+        requestedHallId = hall.id;
+      }
+      const scope = forecastHallScope(user, requestedHallId);
+      if (!scope) return "This account is not assigned to a dining hall, so there is no forecast to show.";
+      const today = campusDay(new Date());
+      const day = args.day === "today" ? today : addDays(today, 1);
+      const halls = await loadForecastDay(prisma, scope, day);
+      return JSON.stringify({
+        day: formatDay(day, { weekday: "long", month: "short", day: "numeric" }),
+        about: "Average leftovers of the same weekday in the last 4 weeks. A suggestion: staff decide how much to prepare.",
+        diningHalls: halls.map((hall) =>
+          !hall.enabled
+            ? { diningHall: hall.name, forecasting: "off (the hall has not turned forecasting on)" }
+            : {
+                diningHall: hall.name,
+                expectedLeftoverMeals: hall.items.reduce((total, item) => total + item.meals, 0),
+                items: hall.items.length
+                  ? hall.items.map((item) => ({
+                      service: serviceLabel[item.service],
+                      food: categoryLabel[item.category],
+                      expectedLeftoverMeals: item.meals,
+                      range: `${item.low}-${item.high}`,
+                      couldPrepareFewer: item.reduction,
+                      risk: item.risk.toLowerCase(),
+                    }))
+                  : "No forecast yet: fewer than 2 weeks of production logs.",
+              },
+        ),
+      });
     }
 
     default:

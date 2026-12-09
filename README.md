@@ -87,17 +87,20 @@ This is a prototype: payments and refunds are simulated, notifications are in-ap
    pnpm dev
    ```
 
-   Open [http://localhost:3000](http://localhost:3000). `pnpm dev` also starts the scheduler (`cron.js`), which every minute sends `POST /api/scheduler/tick` to `APP_BASE_URL` (default `http://localhost:3000`) with the `CRON_SECRET` header. The tick settles orders, reviews automatic discounts, sends pickup reminders, records the impact of new pickups, and deletes expired sessions and notifications older than 90 days.
+   Open [http://localhost:3000](http://localhost:3000). `pnpm dev` also starts the scheduler (`cron.js`), which every minute sends `POST /api/scheduler/tick` to `APP_BASE_URL` (default `http://localhost:3000`) with the `CRON_SECRET` header. The tick settles orders, reviews automatic discounts, sends pickup reminders, records the impact of new pickups, deletes expired sessions and notifications older than 90 days, and writes today's and tomorrow's surplus forecasts for the dining halls that opted in.
+
+   **Updating an existing local database.** After pulling a version that adds a migration (for example `20261209120000_add_surplus_forecasting`, which adds surplus forecasting and the campus administrator role), run `pnpm db:migrate` first and then `pnpm db:seed` to get the new demo data and accounts. The migration alone keeps your data: existing halls start with forecasting off, and no administrator account exists until you seed.
 
 ## Sign-in and demo accounts
 
-New accounts created at `/signup` are student accounts. Staff member accounts must be provisioned separately. After seeding, these local demo accounts are available:
+New accounts created at `/signup` are student accounts. Staff member and campus administrator accounts must be provisioned separately. After seeding, these local demo accounts are available:
 
 | Role | Email | Password |
 |---|---|---|
 | Student | `stu1@buaa.test` | `studentstudent` |
 | Main Dining Hall staff member | `sup1@buaa.test` | `adminadmin` |
 | 2nd Dining Hall staff member | `sup2@buaa.test` | `adminadmin` |
+| Campus administrator (read-only) | `admin@buaa.test` | `adminadmin` |
 
 These credentials are for local development only. Change or remove them before deploying the app. Login rejects accounts whose password has not been migrated to scrypt.
 
@@ -109,10 +112,18 @@ These credentials are for local development only. Change or remove them before d
 | `/signup` | Create a student account |
 | `/student` | Browse and filter closing bags, reserve meals, and view pickup codes |
 | `/merchant` | Dining hall staff dashboard: post bags and confirm pickups |
+| `/forecast` | Staff: the hall's surplus forecast, the forecasting on/off switch, and the daily production log |
+| `/admin` | Campus administrator: read-only campus dashboard of every dining hall, with a filter by hall (`?hall=`) |
+
+## Surplus forecasting
+
+Each dining hall can opt in on `/forecast` (off by default). Staff log every service after it ends: meals prepared (from the kitchen's production sheet), meals sold at regular price (from the till's end-of-service report), and the leftovers, optionally weighed. For the halls that opted in, the scheduler forecasts today's and tomorrow's leftovers per meal service and food category: the mean of the same weekday in the previous four weeks, with the lowest and highest of those weeks as the range. When tomorrow looks high-risk, the hall's staff get one notification. Forecasts are suggestions only; they never change listings, prices, or rescue routes.
+
+The method is a statistical baseline, not a trained model, and the dashboards compare it with the naive forecast "same weekday last week" over the last 28 days. The seeded production history, weather, and campus events are synthetic demo data, and the dashboards say so. See REQ-FUNC-021, 027, and 028 in `docs/SRS.md` and packet 3.3-D in `docs/SAD.md`.
 
 ## AI chatbot (Ollama)
 
-Signed-in users get a floating chat assistant (bottom-right ✳ bubble) that answers general questions and queries live app data — available meals, dining halls, the user's orders and pickup codes, and the current time — through local tool calls.
+Signed-in users get a floating chat assistant (bottom-right ✳ bubble) that answers general questions and queries live app data — available meals, dining halls, the user's orders and pickup codes, and the current time — through local tool calls. Staff members and campus administrators can also ask about the surplus forecast; staff only get their own hall.
 
 The assistant runs against a local [Ollama](https://ollama.com) server, so no API key is needed:
 
@@ -230,6 +241,10 @@ app/
   components/ChatWidget.tsx  Floating assistant chat bubble
   components/FoodImageMatcher.tsx  Meal photo upload and food selector
   merchant/page.tsx      Dining hall staff dashboard
+  forecast/page.tsx      Staff surplus forecast and production log
+  admin/page.tsx         Campus administrator dashboard (read-only)
+  forecast-actions.ts    Forecasting opt-in and production-log actions
+  components/SurplusDashboardView.tsx, SurplusChart.tsx  Shared forecast dashboard and chart
   notifications/actions/ Notifications engine
   signup/page.tsx        Student registration
   student/page.tsx       Student marketplace
@@ -246,8 +261,11 @@ lib/
   prisma.ts              Prisma client singleton
   reminders.ts           Pickup reminders, sent exactly once
   retention.ts           Deletion of expired sessions and old notifications
+  surplus-forecast.ts    Baseline surplus forecast, backtest, and production-log rules (pure)
+  surplus-engine.ts      Forecast generation and production-log storage
+  surplus-dashboard.ts   Read model of the forecast dashboards
 tests/
-  integration/           Database tests: access control, concurrency, data lifecycle
+  integration/           Database tests: access control, concurrency, data lifecycle, surplus forecast
   e2e/                   HTTP smoke tests against a running app
 prisma/
   migrations/            Database migration history

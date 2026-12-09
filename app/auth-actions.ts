@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import prisma from "@/lib/prisma";
 import { createSession, signOutCurrentUser } from "@/lib/auth";
+import { postLoginPath } from "@/lib/access-scope";
 import { hashPassword, verifyPassword } from "@/lib/password";
 
 // Handles the login process for existing users
@@ -16,10 +17,7 @@ export async function login(formData: FormData) {
   }
 
   await createSession(user.id);
-  const requested = String(formData.get("next") ?? "");
-  const allowed = requested.startsWith("/") && !requested.startsWith("//") &&
-    (user.role === "SUPERVISOR" || !["/merchant", "/impact"].includes(requested));
-  redirect(allowed ? requested : user.role === "SUPERVISOR" ? "/merchant" : "/orders");
+  redirect(postLoginPath(user.role, String(formData.get("next") ?? "")));
 }
 
 // Handles the signup process for new users
