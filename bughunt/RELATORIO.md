@@ -65,7 +65,7 @@ O dia é guardado como uma **chave de dia**: a data do calendário de Pequim às
 Uma **série** é a combinação de hall, serviço (almoço ou jantar) e categoria de comida. Para prever a sobra da série em um dia alvo:
 
 1. Pega os registros do **mesmo dia da semana** de 1, 2, 3 e 4 semanas antes. Se houver menos de 2, não há previsão.
-2. A **previsão** é a média dessas sobras, arredondada.
+2. A **previsão** é a **mediana** dessas sobras, arredondada. Até 2026-12-10 era a média (modelo v1); a mediana (modelo `surplus-baseline-v2`) não se deixa levar por um log digitado errado quando há 3 ou mais semanas. O preparado esperado, usado no risco, também é uma mediana.
 3. A **faixa** vai da menor à maior sobra.
 4. A **redução sugerida** é a menor sobra. Se o hall tivesse preparado essa quantidade a menos, não teria faltado comida em nenhuma dessas semanas, porque sobra ≤ preparado − vendido. Verifiquei essa propriedade em 5 mil casos aleatórios.
 5. O **kg por refeição** vem dos logs pesados. Quando não há pesagem, usa o padrão de 0,45 kg.
@@ -80,11 +80,11 @@ Uma **série** é a combinação de hall, serviço (almoço ou jantar) e categor
 |---|---|---|---|---|
 | Sobra | 20 | 26 | 14 | 24 |
 
-- **Previsão:** (20+26+14+24)/4 = 21 → **~21 refeições**
+- **Previsão:** ordenando, 14, 20, 24, 26; a mediana é (20+24)/2 = 22 → **~22 refeições** (a média daria 21)
 - **Faixa:** **14–26**
 - **Redução sugerida:** **14**, porque com 14 a menos ainda não teria faltado em nenhuma das 4 terças
-- **Risco:** 21/100 = 21%, que é ≥ 20%, e 21 ≥ 10 → **HIGH**
-- **Peso:** se esses logs foram pesados a 0,5 kg por refeição, o resultado é ≈ 10,5 kg
+- **Risco:** 22/100 = 22%, que é ≥ 20%, e 22 ≥ 10 → **HIGH**
+- **Peso:** se esses logs foram pesados a 0,5 kg por refeição, o resultado é ≈ 11 kg
 
 ### 1.5 Geração, idempotência e alertas
 

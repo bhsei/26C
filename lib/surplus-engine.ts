@@ -94,7 +94,7 @@ function forecastNote(result: SurplusForecastResult) {
   const weekday = formatDay(result.targetDay, { weekday: "long" });
   const values = result.history.map((entry) => entry.leftoverMeals).join(", ");
   const dates = result.history.map((entry) => entry.day).join(", ");
-  return `Average of ${result.history.length} previous ${weekday}s (${dates}): ${values} leftover meals. Weather and events are context only.`;
+  return `Median of ${result.history.length} previous ${weekday}s (${dates}): ${values} leftover meals. Weather and events are context only.`;
 }
 
 const alertPrefix = (targetDay: Date) =>

@@ -1,28 +1,29 @@
 import type { FoodCategory, MealService } from "@/app/generated/prisma/client";
 import { DEFAULT_UNIT_WEIGHT_KG } from "./rescue-routing";
 
-// Predictive surplus engine, baseline v1 (REQ-FUNC-021). Pure functions: no
+// Predictive surplus engine, baseline v2 (REQ-FUNC-021). Pure functions: no
 // database access, so the method can be unit-tested and replayed for evaluation.
 // The database layer is lib/surplus-engine.ts.
 //
-// Method ("seasonal moving average"): the expected surplus of one service (lunch
-// or dinner) of one food category at one dining hall on a day is the average
+// Method ("seasonal moving median"): the expected surplus of one service (lunch
+// or dinner) of one food category at one dining hall on a day is the median
 // leftover of the same service and category on the same weekday in the previous
-// four weeks. The range is the lowest and highest of those leftovers. The
+// four weeks. v2 uses the median instead of the mean of v1, so one mistyped log
+// (900 instead of 90) does not drag the forecast with it once 3 or more weeks exist. The range is the lowest and highest of those leftovers. The
 // advisory prep reduction is the lowest one: in each of those weeks at least that
 // many meals were left over. It is a statistical baseline, not a trained model.
 // It is evaluated against the "seasonal naive" forecast (same weekday last week).
 
-export const SURPLUS_MODEL_NAME = "surplus-baseline-v1";
+export const SURPLUS_MODEL_NAME = "surplus-baseline-v2";
 export const SURPLUS_MODEL_FAMILY = "surplus-forecast";
-export const SURPLUS_MODEL_LABEL = "v1.0";
-export const SURPLUS_METHOD = "seasonal-moving-average";
+export const SURPLUS_MODEL_LABEL = "v2.0";
+export const SURPLUS_METHOD = "seasonal-moving-median";
 export const SURPLUS_MODEL_NOTES =
-  "Seasonal moving average: mean leftover of the same service, food category, and weekday over the previous 4 weeks " +
+  "Seasonal moving median: median leftover of the same service, food category, and weekday over the previous 4 weeks " +
   "(at least 2 needed). Range = lowest to highest of those weeks; advisory prep reduction = the lowest. " +
   "Weather and campus events are shown as context only and do not change the number.";
 
-/** Weeks of same-weekday history the forecast averages. */
+/** Weeks of same-weekday history the forecast is based on. */
 export const HISTORY_WEEKS = 4;
 /** Fewer same-weekday records than this: no forecast ("not enough history"). */
 export const MIN_HISTORY_WEEKS = 2;
@@ -132,7 +133,7 @@ export type SurplusRisk = "HIGH" | "MEDIUM" | "LOW";
 
 export interface SurplusForecastResult {
   targetDay: Date;
-  /** Expected leftover meals (rounded mean of the history). */
+  /** Expected leftover meals (rounded median of the history). */
   predictedMeals: number;
   lowMeals: number;
   highMeals: number;
@@ -146,11 +147,19 @@ export interface SurplusForecastResult {
   /** predictedMeals / expectedPreparedMeals, 0 when nothing is prepared. */
   surplusShare: number;
   risk: SurplusRisk;
-  /** The data used: the same-weekday records the average is taken over, newest first. */
+  /** The data used: the same-weekday records the median is taken over, newest first. */
   history: Array<{ day: string; preparedMeals: number; leftoverMeals: number }>;
 }
 
 const round1 = (value: number) => Math.round(value * 10) / 10;
+
+/** The median: the middle value, or the mean of the two middle values of an even count. */
+export function median(values: readonly number[]): number {
+  if (values.length === 0) return NaN;
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+}
 
 export function surplusRisk(predictedMeals: number, expectedPreparedMeals: number): SurplusRisk {
   if (predictedMeals <= 0 || expectedPreparedMeals <= 0) return "LOW";
@@ -181,11 +190,10 @@ export function forecastSurplus(points: readonly ProductionPoint[], targetDay: D
   if (history.length < MIN_HISTORY_WEEKS) return null;
 
   const leftovers = history.map((point) => Math.max(0, point.leftoverMeals));
-  const mean = leftovers.reduce((sum, value) => sum + value, 0) / leftovers.length;
-  const predictedMeals = Math.round(mean);
+  const predictedMeals = Math.round(median(leftovers));
   const lowMeals = Math.min(...leftovers);
   const highMeals = Math.max(...leftovers);
-  const expectedPreparedMeals = Math.round(history.reduce((sum, point) => sum + point.preparedMeals, 0) / history.length);
+  const expectedPreparedMeals = Math.round(median(history.map((point) => point.preparedMeals)));
 
   const weighed = history.filter((point) => point.leftoverKg != null && point.leftoverKg > 0 && point.leftoverMeals > 0);
   const weighedMeals = weighed.reduce((sum, point) => sum + point.leftoverMeals, 0);

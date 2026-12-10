@@ -1,13 +1,13 @@
 # Software Requirements Specification
 ## For SecondHelping
 
-Version 1.8
+Version 1.9
 
 Prepared by Bianca Zavadisk, Geming Wu, Gabriel Silva, Marwen Jadlaoui and Zamo Rzgar
 
 Beihang University · Software Engineering · Team: The Debuggers
 
-2026/12/09
+2026/12/10
 
 ## Table of Contents
 * [1. Introduction](#1-introduction)
@@ -51,6 +51,7 @@ Beihang University · Software Engineering · Team: The Debuggers
 | Architecture review response | 2026/11/30 | Responded to the peer review of the SAD (issue #11) and to the fixes of deviations D-1 to D-11: added REQ-NFR-09 (voice-input time limit); stated the retention periods as requirements and marked which are enforced (§3.4); added the order-privacy, scheduler-endpoint, loopback-binding, and exactly-once notification rules (§3.3.2, §3.3.3); updated the status of REQ-FUNC-025, the verification results (§4.1, §4.2), the known limitations (§4.3), the routes, the data-model appendix, and the setup commands | 1.6 |
 | Voice time limit | 2026/12/08 | Added a 30 s limit to the speech-recognition step of REQ-FUNC-020 and REQ-NFR-09: when the recognition model does not answer within 30 seconds, the request ends with a message that the model could not return an answer within the preset time limit, and the manual form stays available. Traced to SAD v1.4 | 1.7 |
 | Predictive surplus engine baseline | 2026/12/09 | Implemented the predictive surplus engine as an opt-in statistical baseline (REQ-FUNC-021, now partially implemented: context inputs and evaluation on real data are pending); added the daily production log (REQ-FUNC-027) and the campus administrator role with a campus dashboard that can be filtered by dining hall (REQ-FUNC-028); extended REQ-FUNC-003 and REQ-FUNC-019 for the new role and the assistant's forecast tool; updated the scope, definitions, user classes, apportioning, interfaces, security, reliability, compliance, implementation units, AI/ML section, verification evidence, known limitations, routes, and data model. Traced to SAD v1.5 | 1.8 |
+| Surplus forecast: median and test fixes | 2026/12/10 | Changed the surplus baseline from the mean to the median of the same weekday in the previous four weeks (model `surplus-baseline-v2`), so one mistyped production log does not drag the forecast. Stated that forecasts never publish anything and staff review the numbers before acting (REQ-FUNC-021), that the history window is the last four weeks only, and that the dashboard's actual figures come from the production logs while its accuracy figures replay the method. Recorded the corrections from the module's test session: one high-risk alert per hall and day even when a series becomes forecastable later (AC9); a forecast written by an overlapping run no longer holds back the other forecasts of the hall and day; plain decimal leftover weights only, a weight of 0 kg not counted as weighed (REQ-FUNC-027 AC3); missing-log warnings only from a series' first log (AC7); and safe redirects after sign-in. Added the related known limitations. Traced to SAD v1.6 | 1.9 |
 
 ## 1. Introduction
 SecondHelping is a campus food-recovery and food-circulation application designed to reduce surplus food waste while helping students access low-cost meals before dining halls close. The current prototype is a reactive marketplace in which staff members post closing-bag listings and students reserve remaining meals. It includes a simulated payment and refund lifecycle, in-app notifications with timed pickup reminders, a conversational AI assistant that answers questions over live marketplace data, image- and voice-based listing assistance for staff members, optional rule-based automatic discounts, a rule-based rescue router for unsold food, and impact reporting with estimated environmental indicators. Dining halls can also opt in to a surplus forecast, a statistical baseline computed from their daily production logs, and campus administrators follow it on a read-only campus dashboard. The future product direction extends the system from a simple rescue marketplace into an autonomous campus food-circulation network that predicts surplus before it happens, prevents avoidable waste, routes remaining food to its next best use, and measures environmental and social impact.
@@ -68,7 +69,7 @@ The in-scope features for the near term are: student, staff member, and campus a
 | Term | Definition |
 |------|------------|
 | AI | Artificial intelligence used for decision support, the conversational assistant, and meal image recognition, and planned for model-based forecasting. |
-| Baseline Forecast | A forecast made by a simple, documented statistical rule instead of a trained model. The current surplus forecast is the average leftovers of the same weekday in the previous four weeks. A model-based forecast must beat it before it replaces it. |
+| Baseline Forecast | A forecast made by a simple, documented statistical rule instead of a trained model. The current surplus forecast is the median leftovers of the same weekday in the previous four weeks. A model-based forecast must beat it before it replaces it. |
 | Campus Administrator | A user role, stored as `ADMIN`, with read-only, campus-wide access to aggregate figures such as the campus dashboard. It sees no individual orders and cannot change marketplace data. |
 | Closing Bag | A discounted offer of surplus food published by a dining hall near closing time. |
 | Dining Hall | A campus food-service location that publishes meal listings and manages food recovery. |
@@ -955,7 +956,7 @@ Predicting surplus before food is prepared can help dining halls reduce overprod
 
 - The dining hall has turned forecasting on.
 - At least two weeks of production logs (REQ-FUNC-027) exist for the meal service and food category.
-- A forecasting model or baseline prediction method has been configured; currently the baseline `surplus-baseline-v1`.
+- A forecasting model or baseline prediction method has been configured; currently the baseline `surplus-baseline-v2`.
 
 **Acceptance Criteria:**
 
@@ -969,12 +970,14 @@ Predicting surplus before food is prepared can help dining halls reduce overprod
 8. Forecasts are advisory: they never change listings, prices, reservations, or rescue routes.
 9. When tomorrow's leftover risk is high for a hall, its staff members receive one in-app notification for that day, even when scheduler runs overlap.
 
-**Verification Method:** Automated tests of the method and its evaluation (`lib/surplus-forecast.test.ts`); integration tests of generation, opt-in, idempotence, and scope (`tests/integration/surplus-forecast.test.ts`); offline evaluation against the seasonal naive forecast; and operational analysis once real production logs exist.
+**Verification Method:** Automated tests of the method and its evaluation (`lib/surplus-forecast.test.ts`, `lib/surplus-regression.test.ts`); integration tests of generation, opt-in, idempotence, alerts, and scope (`tests/integration/surplus-forecast.test.ts`, `tests/integration/surplus-regression.test.ts`); offline evaluation against the seasonal naive forecast; and operational analysis once real production logs exist.
 
 **Current Implementation:**
 
-- **Method** (`lib/surplus-forecast.ts`, model `surplus-baseline-v1`, version v1.0):
-  - The expected leftovers of a meal service and food category on a day are the mean leftovers of the same weekday in the previous four weeks; at least two weeks are needed (AC1).
+- **Method** (`lib/surplus-forecast.ts`, model `surplus-baseline-v2`, version v2.0):
+  - The expected leftovers of a meal service and food category on a day are the median leftovers of the same weekday in the previous four weeks; at least two weeks are needed (AC1). The expected prepared meals, used for the risk, are also a median.
+  - The median replaced the mean of v1.0. With three or four weeks of history, one mistyped log (for example 900 instead of 90) no longer moves the forecast; with two weeks the median equals the mean. The range still shows the outlier, so staff can spot and correct it.
+  - The history is the last four weeks only. A dish that has not been logged for four weeks gets no forecast. Patterns over the year (terms, exam periods, holidays) need more history and are left to a future model.
   - The range is the lowest to the highest of those weeks (AC3). The prep suggestion is the lowest, so following it would not have caused a shortage in any of those weeks.
   - The weight uses the kilograms per meal of the weighed logs, or the 0.45 kg default meal weight.
   - Risk is high when the expected leftovers are at least 20% of the expected prepared meals and at least 10 meals, and medium from 10%.
@@ -982,16 +985,18 @@ Predicting surplus before food is prepared can help dining halls reduce overprod
 - **Generation** (`lib/surplus-engine.ts`):
   - When it runs: on every scheduler tick, and immediately when a hall turns forecasting on. It writes the forecasts of today and tomorrow for the halls that opted in.
   - What each forecast stores: its creation time, the model version, and the data it used, namely the weekly values, the kilograms per meal, and the risk (AC2).
-  - Idempotence (AC9): a unique key per hall, day, meal service, food category, and model version, and one transaction per hall and day that also writes the alert.
-  - Forecasts already written are never changed.
+  - Idempotence (AC9): a unique key per hall, day, meal service, food category, and model version. Each run writes the new forecasts of a hall and day in one transaction and skips any that an overlapping run wrote first. Only a run that wrote a forecast can alert, and a staff member who already has the high-risk alert for that day gets no second one, even when another meal service becomes forecastable later that day.
+  - Forecasts already written are never changed: they record what was predicted. A corrected log changes the forecasts of later days only.
 - **Evaluation** (`lib/surplus-dashboard.ts`, AC4, AC5):
-  - A walk-forward backtest over the last 28 days recomputes each day's forecast from the logs before it.
+  - The actual leftovers on the dashboards always come from the production logs, never from forecasts.
+  - A walk-forward backtest over the last 28 days recomputes each day's forecast from the logs before it. It evaluates the method on the current logs, so after a correction it can differ from the forecast that was shown that day.
   - It compares that forecast with the seasonal naive forecast, which is the same weekday last week.
   - It reports the mean absolute error in meals and the share of days inside the range, per hall, meal service, and food category.
 - **Context.** Weather readings and campus events are linked to each forecast and shown next to it. The baseline does not use them yet.
 - **Isolation** (AC6, AC8):
   - The engine is a separate module, run last in the scheduler tick inside its own error handling. A failure there does not affect settlement, pricing, reminders, or the marketplace.
   - It reads marketplace data and writes only forecasts and alerts.
+- **Staff decide.** A forecast never publishes anything and needs no approval step: nothing changes until a staff member acts. Staff review the numbers before they adjust preparation or publish a closing bag (REQ-FUNC-006). The alert for tomorrow is sent on the first scheduler run of the day, and acting on it is always a staff decision.
 - **Pending:**
   - context inputs;
   - evaluation on real production logs. The demo data are synthetic, so the reported error demonstrates the evaluation, not the accuracy of the method.
@@ -1246,8 +1251,9 @@ The current rule-based markdown policy (REQ-FUNC-026) and the current rescue rou
 AI acceptance targets for the current locally hosted features (not yet measured): the chat evaluation set shall contain 40 questions across live listings, own orders, pickup codes, allergens, time, small talk, prompt injection, cross-user data requests, and prohibited order changes; run each three times. Allergen filtering and privacy cases require 100% correct outcomes, and other answers require at least 90% correctness. The image matcher shall be measured on labeled images in `docs/sample_food_images/` plus 20 additional labeled images, with ≥80% top-1 accuracy and 100% invalid-file rejection. Re-evaluation is required when `OLLAMA_MODEL` or `OLLAMA_VISION_MODEL` changes. The additional 20-image set and recorded evaluation results are not yet present.
 
 1. Predictive Surplus Engine (REQ-FUNC-021; statistical baseline implemented)
-   - Current baseline: the average leftovers of the same weekday in the previous four weeks, from the production log, with the range of those weeks and a prep suggestion. It is evaluated against the same weekday last week.
+   - Current baseline: the median leftovers of the same weekday in the previous four weeks, from the production log, with the range of those weeks and a prep suggestion. It is evaluated against the same weekday last week.
    - Future model inputs: POS sales, menu data, recipes, weather, campus events, class schedules, historical waste, exam periods, and holidays.
+   - With several years of production logs, a model can learn when halls are closed (weekends, national holidays) and which dishes are seasonal, instead of the baseline's fixed four-week window.
    - Future outputs: expected leftovers with a calibrated prediction interval and the probability of surplus, in addition to the current range and prep suggestion.
    - A model-based forecast replaces the baseline only if it has a lower error on held-out real production logs.
 
@@ -1311,8 +1317,8 @@ Verification is performed at two levels: the current prototype and the future AI
 | REQ-FUNC-024 | Run routing rule scenarios; plan, approve, deliver, reject, and cancel routes on `/merchant` | Safety, allergen, capacity, deadline, and priority rules hold; approval enforced; no duplicate dispatch; disposition recorded | `lib/rescue-routing.test.ts`, `tests/integration/data-lifecycle.test.ts` | 2026-11-30 | Unit rules: 15/15 pass; dispatch-to-listing foreign key: 1/1 pass; the rescue tables now have a migration (SAD D-1 resolved); end-to-end verification on `/merchant` pending |
 | REQ-FUNC-025 | Run the calculation tests; compare impact records with picked-up orders; check missing-data cases | Correct metric bases; no double counting; unavailable metrics never shown as zero | `estimator.test.ts`, `tests/integration/data-lifecycle.test.ts` | 2026-11-30 | Unit calculations: 9/9 pass; runtime synchronization and report consistency: 2/2 pass (SAD D-5, D-6 resolved); end-to-end verification pending |
 | REQ-FUNC-026 | Run rule scenarios for weak/strong demand, inventory, urgency, cadence, cap, and price snapshots | Only opted-in listings receive monotone 5-point markdowns; cap 80%; existing orders unchanged | — | — | Verification pending |
-| REQ-FUNC-021 | Run the method and evaluation tests; generate forecasts twice and concurrently; compare the backtest with the seasonal naive forecast | One forecast per hall, day, meal service, food category, and model; stored inputs; one alert; none for halls that opted out; error and range coverage per series | `lib/surplus-forecast.test.ts`, `tests/integration/surplus-forecast.test.ts` | 2026-12-09 | Method and evaluation: unit 9/9 pass; opt-in, overlapping ticks, and stored inputs: integration 3/3 pass. On the synthetic seed data, the baseline's mean error was 2.6 meals against 3.0 for the naive forecast, with 65% of days inside the range. This demonstrates the evaluation; it is not evidence of accuracy. Evaluation on real logs pending |
-| REQ-FUNC-027 | Save valid and invalid entries; save the same service twice; open `/forecast` as each role | Rules enforced with a message; one row per hall, day, meal service, and food category, corrected in place with the last author; staff members only | `lib/surplus-forecast.test.ts`, `tests/integration/surplus-forecast.test.ts`, `tests/e2e/smoke.test.ts` | 2026-12-09 | Entry rules: unit 2/2 pass; correction without duplicates: integration 1/1 pass; page access by role: HTTP 1/1 pass; manual browser check of the form (valid entry, invalid entry, opt-out, opt-in): pass |
+| REQ-FUNC-021 | Run the method and evaluation tests; generate forecasts twice and concurrently; compare the backtest with the seasonal naive forecast | One forecast per hall, day, meal service, food category, and model; stored inputs; one alert; none for halls that opted out; error and range coverage per series | `lib/surplus-forecast.test.ts`, `lib/surplus-regression.test.ts`, `tests/integration/surplus-forecast.test.ts`, `tests/integration/surplus-regression.test.ts` | 2026-12-10 | Method (median, robust to one mistyped week) and evaluation: unit 12/12 pass; opt-in, overlapping ticks, and stored inputs: integration 3/3 pass; one alert per hall and day across meal services, a partial overlap that still writes the other forecasts, and alert text naming the dates: integration 3/3 pass. On the synthetic seed data, the baseline's mean absolute error was 2.6 meals against 3.0 for the naive forecast, with 65% of days inside the range, the same as with the mean of v1.0. This demonstrates the evaluation; it is not evidence of accuracy. Evaluation on real logs pending |
+| REQ-FUNC-027 | Save valid and invalid entries; save the same service twice; open `/forecast` as each role | Rules enforced with a message; one row per hall, day, meal service, and food category, corrected in place with the last author; staff members only | `lib/surplus-forecast.test.ts`, `lib/surplus-regression.test.ts`, `tests/integration/surplus-forecast.test.ts`, `tests/integration/surplus-regression.test.ts`, `tests/e2e/smoke.test.ts` | 2026-12-10 | Entry rules, including plain decimal weights and 0 kg not counted as weighed: unit 4/4 pass; correction without duplicates and missing-log warnings from a series' first log: integration 2/2 pass; page access by role and an unknown error code in the address: HTTP 2/2 pass; manual browser check of the form (valid entry, invalid entry, opt-out, opt-in): pass |
 | REQ-FUNC-028 | Open `/admin` as each role and while signed out; filter by a hall and by an unknown hall; open `/` as an administrator; load the read model for one hall | Administrators only; the filter works; an unknown hall returns the full view; no individual orders; only the halls in scope | `tests/e2e/smoke.test.ts`, `lib/access-scope.test.ts`, `tests/integration/surplus-forecast.test.ts` | 2026-12-09 | Access, filter, and the administrator's overview: HTTP 3/3 pass; scope rules (no orders, forecast scopes): unit 4/4 pass; read model limited to the halls in scope: integration 1/1 pass; dashboard demonstration pending |
 
 ### 4.2 Non-Functional Verification
@@ -1350,6 +1356,8 @@ The following limitations are known and accepted for this phase; they are docume
   - Weather and events are shown as context but not used by the baseline.
   - There is no interface for entering campus events and no weather service; both come from seed data.
   - Forecast ranges are the spread of recent weeks, not calibrated intervals.
+  - A forecast already written is not updated when a log it used is corrected; the median limits the effect of one wrong log when there are three or more weeks of history.
+  - The missing-log warning does not know when a hall is closed, so a hall that never opens on a given weekday sees those days as missing.
   - The campus time zone (Asia/Shanghai) and the two meal services (lunch and dinner) are fixed.
 - An architecture conformance review (SAD §2.2.2, 2026-11-21) recorded deviations between the prototype and this specification. Deviations D-1 to D-11 were corrected on 2026-11-30, with test evidence in §4.1 and §4.2: the missing migration was added and CI now detects drift between the schema and the migrations, and the deviations affecting REQ-FUNC-005, REQ-FUNC-013, REQ-FUNC-017, REQ-FUNC-018, REQ-FUNC-025, REQ-NFR-02, and REQ-NFR-03 were fixed. D-12 to D-15 remain open as design debt or are accepted; SAD Table 12 gives the owner, target, and rationale of each.
 

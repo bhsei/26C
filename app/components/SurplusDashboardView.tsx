@@ -258,7 +258,8 @@ export default function SurplusDashboardView({ dashboard, scope }: { dashboard: 
         <article className="panel">
           <div className="panel-heading"><div><h2>How the forecast works</h2><p>{dashboard.model ? `${dashboard.model.name} ${dashboard.model.versionLabel}` : "Baseline model"}: a statistical baseline, not a trained AI model.</p></div></div>
           <ul className="method-list">
-            <li>Expected leftovers = the average leftover of the same service and food on the same weekday in the previous {HISTORY_WEEKS} weeks (at least {MIN_HISTORY_WEEKS} needed).</li>
+            <li>Expected leftovers = the median leftover of the same service and food on the same weekday in the previous {HISTORY_WEEKS} weeks (at least {MIN_HISTORY_WEEKS} needed).</li>
+            <li>The median, not the average, so one mistyped log does not move the forecast much once there are 3 or more weeks.</li>
             <li>The range is the lowest to the highest of those weeks; the prep suggestion is the lowest.</li>
             <li>Inputs: the daily production logs that staff enter after each service. Weather and events are shown, not used.</li>
             <li>Evaluated on held-out days against the same weekday last week (error in meals and range hit rate).</li>

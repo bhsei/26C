@@ -195,7 +195,7 @@ export async function executeChatTool(name: string, args: Record<string, unknown
       const halls = await loadForecastDay(prisma, scope, day);
       return JSON.stringify({
         day: formatDay(day, { weekday: "long", month: "short", day: "numeric" }),
-        about: "Average leftovers of the same weekday in the last 4 weeks. A suggestion: staff decide how much to prepare.",
+        about: "Median leftovers of the same weekday in the last 4 weeks. A suggestion: staff decide how much to prepare.",
         diningHalls: halls.map((hall) =>
           !hall.enabled
             ? { diningHall: hall.name, forecasting: "off (the hall has not turned forecasting on)" }
