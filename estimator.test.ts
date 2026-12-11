@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   ImpactEstimator,
   aggregateImpacts,
+  displayTotal,
   isCountableOrder,
   type EmissionFactorInput,
   type OrderImpactInput,
@@ -120,4 +121,14 @@ test("aggregate: coverage, basis and group totals reconcile", () => {
     const sum = Object.entries(agg).filter(([k]) => k !== "ALL").reduce((s, [, g]) => s + g[m].total, 0);
     assert.ok(Math.abs(sum - agg.ALL[m].total) < 1e-9);
   }
+});
+
+test("displayTotal: unavailable metrics are never shown as zero (REQ-FUNC-025)", () => {
+  const base = { total: 0, measuredCount: 0, estimatedCount: 0, basis: "UNAVAILABLE" as const };
+  // Pickups exist, but none had an emission factor: show "Unavailable", not 0 kg.
+  assert.equal(displayTotal({ ...base, availableCount: 0, unavailableCount: 20, coverage: 0 }), null);
+  // No pickups at all: 0 is a real zero.
+  assert.equal(displayTotal({ ...base, availableCount: 0, unavailableCount: 0, coverage: null }), 0);
+  // Partly available: the computed total is shown (its coverage note explains the rest).
+  assert.equal(displayTotal({ ...base, total: 12.5, basis: "ESTIMATED", estimatedCount: 2, availableCount: 2, unavailableCount: 3, coverage: 0.4 }), 12.5);
 });

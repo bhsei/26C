@@ -319,6 +319,15 @@ export interface AggregateMetric {
 }
 export type AggregateGroup = Record<MetricName, AggregateMetric>;
 
+/**
+ * The total to display, or null when it must be shown as "Unavailable": there are
+ * records but none of them could be computed (for example, no emission factors).
+ * A total of 0 with no records at all is a real zero and is returned as 0.
+ */
+export function displayTotal(metric: AggregateMetric): number | null {
+  return metric.availableCount === 0 && metric.unavailableCount > 0 ? null : metric.total;
+}
+
 interface Acc {
   total: number;
   available: number;

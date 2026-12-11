@@ -1,7 +1,7 @@
 # Software Requirements Specification
 ## For SecondHelping
 
-Version 1.9
+Version 2.1
 
 Prepared by Bianca Zavadisk, Geming Wu, Gabriel Silva, Marwen Jadlaoui and Zamo Rzgar
 
@@ -53,6 +53,7 @@ Beihang University · Software Engineering · Team: The Debuggers
 | Predictive surplus engine baseline | 2026/12/09 | Implemented the predictive surplus engine as an opt-in statistical baseline (REQ-FUNC-021, now partially implemented: context inputs and evaluation on real data are pending); added the daily production log (REQ-FUNC-027) and the campus administrator role with a campus dashboard that can be filtered by dining hall (REQ-FUNC-028); extended REQ-FUNC-003 and REQ-FUNC-019 for the new role and the assistant's forecast tool; updated the scope, definitions, user classes, apportioning, interfaces, security, reliability, compliance, implementation units, AI/ML section, verification evidence, known limitations, routes, and data model. Traced to SAD v1.5 | 1.8 |
 | Surplus forecast: median and test fixes | 2026/12/10 | Changed the surplus baseline from the mean to the median of the same weekday in the previous four weeks (model `surplus-baseline-v2`), so one mistyped production log does not drag the forecast. Stated that forecasts never publish anything and staff review the numbers before acting (REQ-FUNC-021), that the history window is the last four weeks only, and that the dashboard's actual figures come from the production logs while its accuracy figures replay the method. Recorded the corrections from the module's test session: one high-risk alert per hall and day even when a series becomes forecastable later (AC9); a forecast written by an overlapping run no longer holds back the other forecasts of the hall and day; plain decimal leftover weights only, a weight of 0 kg not counted as weighed (REQ-FUNC-027 AC3); missing-log warnings only from a series' first log (AC7); and safe redirects after sign-in. Added the related known limitations. Traced to SAD v1.6 | 1.9 |
 | Allergen semantics and chat-evaluation correction | 2026/12/11 | Clarified that an empty `Food.allergens` array means the catalog records the meal as containing none of the supported allergens; corrected the listing and chat requirements and documented that the Week 13 chat allergen grades used an incompatible rubric and need re-evaluation | 2.0 |
+| Pricing, no-show, Week 13 results, and allergen filter alignment | 2026/12/11 | Added REQ-FUNC-029 to limit students postponing purchases until automatic discounts apply (hidden discount timing, no guaranteed discounted stock, per-student daily limit on discounted orders, and a dashboard indicator for the share of discounted orders). Added REQ-FUNC-030, the no-show policy (NO_SHOW state, partial refund, temporary block after repeated no-shows), and updated REQ-FUNC-012, §3.3.3, the order lifecycle diagram and §4.3 accordingly. Recorded the Week 13 verification results in §4.1 and §4.2. Aligned the marketplace and chat allergen filters with the allergen semantics of version 2.0 through one shared filter (REQ-FUNC-009 AC4, REQ-FUNC-019 AC4); grounded the assistant's order, time, and location answers (REQ-FUNC-019); showed unavailable impact totals as "Unavailable" instead of zero (REQ-FUNC-025); and defined the rescue dispatch behavior on withdrawal (REQ-FUNC-024 AC10, REQ-FUNC-007 AC6) | 2.1 |
 
 ## 1. Introduction
 SecondHelping is a campus food-recovery and food-circulation application designed to reduce surplus food waste while helping students access low-cost meals before dining halls close. The current prototype is a reactive marketplace in which staff members post closing-bag listings and students reserve remaining meals. It includes a simulated payment and refund lifecycle, in-app notifications with timed pickup reminders, a conversational AI assistant that answers questions over live marketplace data, image- and voice-based listing assistance for staff members, optional rule-based automatic discounts, a rule-based rescue router for unsold food, and impact reporting with estimated environmental indicators. Dining halls can also opt in to a surplus forecast, a statistical baseline computed from their daily production logs, and campus administrators follow it on a read-only campus dashboard. The future product direction extends the system from a simple rescue marketplace into an autonomous campus food-circulation network that predicts surplus before it happens, prevents avoidable waste, routes remaining food to its next best use, and measures environmental and social impact.
@@ -442,6 +443,7 @@ Lifecycle management ensures students only see offers that can actually be fulfi
 3. A staff member can withdraw an ACTIVE or SOLD_OUT listing before its pickup window ends; the listing is then marked WITHDRAWN and hidden from students.
 4. Withdrawal cancels and refunds the listing's paid reservations as defined in REQ-FUNC-012 and notifies affected users as defined in REQ-FUNC-017.
 5. Staff members cannot withdraw listings belonging to other dining halls, and already expired or withdrawn listings cannot be withdrawn again.
+6. Withdrawal does not cancel the listing's rescue dispatch; REQ-FUNC-024 AC10 defines what happens to it.
 
 **Verification Method:** Demonstration of withdrawal and inspection of listing state transitions.
 
@@ -568,7 +570,7 @@ A realistic payment step makes the reservation flow complete and testable while 
 
 **Statement:**
 
-The system shall automatically settle outstanding orders when listings expire or are withdrawn. Paid orders that cannot be fulfilled shall receive a full simulated refund covering the meal price and all fees; unpaid orders shall expire without charge.
+The system shall automatically settle outstanding orders when listings expire or are withdrawn. Paid orders that cannot be fulfilled shall receive a full simulated refund covering the meal price and all fees; unpaid orders shall expire without charge. Paid orders that the student does not collect by the end of the pickup window are settled under the no-show policy (REQ-FUNC-030) once it is implemented.
 
 **Rationale:**
 
@@ -587,7 +589,7 @@ Automatic settlement keeps order and listing states consistent over time and gua
 4. Settlement is safe to run repeatedly and concurrently: conditional updates ensure each order is settled at most once.
 5. Settlement runs on the one-minute scheduler and on relevant pages/actions, and processes due work within 2 minutes while the scheduler is running.
 6. Expiry of an unpaid payment hold releases its stock exactly once.
-7. Paid orders that are not collected by the pickup-window end are currently marked EXPIRED and fully refunded. A separate NO_SHOW state and distinct no-show refund policy require a product decision and are not implemented.
+7. Paid orders that are not collected by the pickup-window end are currently marked EXPIRED and fully refunded. Once REQ-FUNC-030 is implemented, they are marked NO_SHOW and refunded according to the no-show policy; the full refund then applies only to orders the dining hall cannot fulfil.
 
 **Verification Method:** Settlement tests for expiry, withdrawal, and repeated settlement runs.
 
@@ -863,6 +865,65 @@ Transparent, bounded markdowns can improve sell-through for surplus meals while 
 
 **Verification Method:** Deterministic rule scenarios for weak, strong, and absent demand; cap and 10-minute cadence checks; concurrency checks; and confirmation that all shoppers see the same listing price and existing orders retain their captured price. Results are pending entry in §4.1.
 
+#### REQ-FUNC-029 — Mitigation of Strategic Waiting for Discounts
+
+**Status:** Planned
+
+**Priority:** Should have
+
+**Statement:**
+
+The system shall limit students' incentive to postpone purchases until automatic discounts apply, so that full-price sales are not cannibalised by end-of-window discounts on listings opted into automatic pricing (REQ-FUNC-026).
+
+**Rationale:**
+
+Because automatic discounts become more likely as pickup approaches, students may wait for the final minutes before reserving, which reduces full-price sales and concentrates demand at the end of the pickup window. This is known as strategic consumer behaviour in revenue management (Su, X., 2007, "Intertemporal pricing with strategic customer behavior", Management Science, 53(5)). Limiting the availability of discounted units and keeping discount timing unpredictable encourages earlier purchases (Liu, Q. & van Ryzin, G., 2008, "Strategic capacity rationing to induce early purchases", Management Science, 54(6)), while matching production to demand keeps discounted supply marginal (Cachon, G. P. & Swinney, R., 2009, "Purchasing, pricing, and quick response in the presence of strategic consumers", Management Science, 55(3)).
+
+**Preconditions:**
+
+- The listing has automatic pricing enabled (REQ-FUNC-026).
+
+**Acceptance Criteria:**
+
+1. The student interface never displays when the next discount is expected or what a future price will be.
+2. Discount reviews are triggered only by the stock and demand conditions of REQ-FUNC-026, never at a fixed clock time.
+3. A discounted price applies only to the remaining stock of the listing, and the system gives no guarantee that a unit will be available at a discounted price.
+4. Each student may place at most one order per day at a price below the listing's initial price; this limit is configurable.
+5. The campus administrator dashboard (REQ-FUNC-028) shows the share of orders placed after the first automatic discount of a listing. When this share remains above a configurable threshold (default 50%) for 7 consecutive days, the dashboard flags it so that staff can reduce the quantities produced (REQ-FUNC-027).
+
+**Verification Method:** Inspection of the student interface for the absence of discount timing or future prices; tests of the per-student daily limit on discounted orders; and dashboard tests confirming the share calculation and the threshold flag. Results are pending entry in §4.1.
+
+#### REQ-FUNC-030 — No-Show Policy
+
+**Status:** Planned
+
+**Priority:** Should have
+
+**Statement:**
+
+When a paid order is not collected by the end of its pickup window, the system shall mark it NO_SHOW and refund only part of the meal price, keeping the platform and service fees. Students who repeatedly miss pickups shall be temporarily prevented from making new reservations. Orders that the dining hall cannot fulfil remain fully refunded (REQ-FUNC-012).
+
+**Rationale:**
+
+A full refund for a missed pickup turns a reservation into a free option: a student can hold a meal at no cost, block it for other students, and abandon it if a cheaper option appears. Meals held and not collected often cannot be resold in time and fall back into rescue routing (REQ-FUNC-024). Charging part of the price for a missed pickup and limiting repeated no-shows gives a reservation a cost and protects other students' access to food. It also supports REQ-FUNC-029 by removing risk-free reserve-and-wait behaviour.
+
+**Preconditions:**
+
+- The order is RESERVED (paid).
+- The pickup window has ended without a confirmed pickup.
+
+**Acceptance Criteria:**
+
+1. A RESERVED order whose pickup window ends without a confirmed pickup is marked NO_SHOW, not EXPIRED.
+2. A NO_SHOW order is refunded a configurable share of the meal price (default 50%), rounded to the nearest cent; the platform and service fees are not refunded. `refundAmountCents` and `refundedAt` are recorded.
+3. Orders on a withdrawn listing remain CANCELLED with a full refund of the meal price and fees (REQ-FUNC-012) and never count as no-shows.
+4. A student with 3 or more NO_SHOW orders within the last 30 days cannot create new reservations for 7 days from the latest no-show; the three values are configurable.
+5. A blocked student sees a message stating the reason and the date from which reservations are available again.
+6. The student is notified when an order is marked NO_SHOW, with the refunded amount (REQ-FUNC-017).
+7. No-show settlement is safe to run repeatedly and concurrently: each order is marked NO_SHOW and refunded at most once.
+
+**Verification Method:** Settlement tests for no-show marking and partial refund amounts; tests confirming that withdrawn listings still refund in full; tests of the 3-in-30-days block and its expiry; and concurrency checks for repeated settlement runs. Results are pending entry in §4.1.
+
 #### REQ-FUNC-027 — Daily Production Log
 
 **Status:** Implemented (verification pending)
@@ -1104,6 +1165,7 @@ Rescue routing helps ensure that food remaining after, or late in, the student m
 7. The system records the recommendation (destination, units, weight, reason, candidates, and whether a fallback was used) and the final disposition: approved, delivered with delivered kilograms, rejected, or cancelled.
 8. A listing cannot have more than one live (non-cancelled) rescue dispatch. Concurrent requests for the same listing are serialized.
 9. Routing units from a listing that is still on sale removes them from the marketplace. Rejecting or cancelling the route returns them to sale if the pickup window is still open.
+10. Withdrawing a listing does not change its rescue dispatch: a PLANNED dispatch still waits for approval or rejection, and a DISPATCHED dispatch stays DISPATCHED until a Staff Member confirms delivery or cancels it, because the routed food has already left the marketplace. Units routed from a listing that is WITHDRAWN or EXPIRED never return to sale, including when the dispatch is later rejected or cancelled.
 
 **Verification Method:** Automated rule tests (`lib/rescue-routing.test.ts`) for priority, safety, allergen, deadline, capacity, fallback, approval, and listing-quantity scenarios; operational demonstration of the plan → approve → deliver and the reject/cancel flows on `/merchant`; and review of the recorded ListingEvent audit trail. End-to-end results are pending entry in §4.1.
 
@@ -1162,7 +1224,7 @@ The following are target requirements, not measured results. Until measurements 
 The application shall enforce authenticated sessions and role-based access. Passwords shall be stored only as scrypt hashes. Before deployment, operators shall run `pnpm db:migrate-passwords`; verification shall confirm zero stored passwords without the `scrypt$` prefix. New seed accounts shall also use scrypt. Login rejects any non-scrypt stored value. The scheduler endpoint (`/api/scheduler/tick`) shall accept only POST requests and shall require the `x-cron-secret` header to match `CRON_SECRET`, compared in constant time. Order details, including pickup codes, shall be visible only to the student who owns the order and to staff members of the order's dining hall; the public overview shall show aggregate figures only. Campus administrators shall see aggregate figures of every dining hall and no individual orders. Surplus forecasts and production logs shall be visible to the staff members of their own hall and to campus administrators. Only staff members of a hall can write its production log or turn its forecasting on or off. The conversational assistant shall expose only the signed-in user's order data, and only the surplus forecasts within the caller's scope. The image-matching endpoint shall require the Staff Member role and validate uploaded files by type, size, and signature. The voice-listing endpoint shall require the Staff Member role and accept only mono 16 kHz 16-bit WAV recordings of at most 60 seconds. Notification queries and mutations shall be scoped to the signed-in user. In local deployments, PostgreSQL and Ollama shall listen only on the loopback interface unless a firewall restricts access to them (SAD §3.5). Login rate limiting remains an open implementation requirement and must be completed before non-local deployment.
 
 #### 3.3.3 Reliability
-The system shall maintain consistent inventory and order status by using conditional database updates. Payment holds last 10 minutes; expired unpaid orders release one unit of stock and a SOLD_OUT listing returns to ACTIVE. Payment succeeds only while the order remains PENDING_PAYMENT and within its hold. Pickup requires a matching code and only one RESERVED-to-PICKED_UP transition may succeed. Settlement runs from the one-minute local scheduler as well as on application requests. In-app notifications and reminders shall be written in the same database transaction as the state change or reminder flag that causes them, so that each is created exactly once, even when scheduler runs overlap or a process stops between the two writes. Paid orders that reach the end of their pickup window currently receive a full simulated refund and enter EXPIRED; listing withdrawal refunds paid orders and marks them CANCELLED. A separate NO_SHOW state and distinct no-show refund policy are deferred pending an approved product decision. The chat assistant is read-only and must fail gracefully without blocking marketplace features when Ollama is unavailable. Surplus forecasts are written at most once per dining hall, day, meal service, food category, and model version. A hall's high-risk alert is written in the same transaction as its forecasts, so overlapping scheduler runs neither duplicate forecasts nor send the alert twice. The forecast step runs last in each scheduler tick, and its failure does not affect the other steps.
+The system shall maintain consistent inventory and order status by using conditional database updates. Payment holds last 10 minutes; expired unpaid orders release one unit of stock and a SOLD_OUT listing returns to ACTIVE. Payment succeeds only while the order remains PENDING_PAYMENT and within its hold. Pickup requires a matching code and only one RESERVED-to-PICKED_UP transition may succeed. Settlement runs from the one-minute local scheduler as well as on application requests. In-app notifications and reminders shall be written in the same database transaction as the state change or reminder flag that causes them, so that each is created exactly once, even when scheduler runs overlap or a process stops between the two writes. Paid orders that reach the end of their pickup window currently receive a full simulated refund and enter EXPIRED; listing withdrawal refunds paid orders and marks them CANCELLED. Once the no-show policy (REQ-FUNC-030) is implemented, uncollected paid orders enter NO_SHOW with a partial simulated refund instead of EXPIRED. The chat assistant is read-only and must fail gracefully without blocking marketplace features when Ollama is unavailable. Surplus forecasts are written at most once per dining hall, day, meal service, food category, and model version. A hall's high-risk alert is written in the same transaction as its forecasts, so overlapping scheduler runs neither duplicate forecasts nor send the alert twice. The forecast step runs last in each scheduler tick, and its failure does not affect the other steps.
 
 Order lifecycle overview (current behavior):
 
@@ -1174,10 +1236,12 @@ stateDiagram-v2
     PENDING_PAYMENT --> CANCELLED: listing withdrawn
     RESERVED --> PICKED_UP: staff enters matching code in window
     RESERVED --> EXPIRED: pickup window ends / full simulated refund
+    RESERVED --> NO_SHOW: planned (REQ-FUNC-030) / partial simulated refund
     RESERVED --> CANCELLED: listing withdrawn / full simulated refund
     PICKED_UP --> [*]
     EXPIRED --> [*]
     CANCELLED --> [*]
+    NO_SHOW --> [*]
 ```
 
 #### 3.3.4 Availability
@@ -1293,6 +1357,8 @@ Verification is performed at two levels: the current prototype and the future AI
 
 ### 4.1 Verification Traceability for Functional Requirements
 
+Week 13 regression run: all 54 executable checks passed (31 unit, 15 integration, and 8 authenticated HTTP smoke checks), together with the migration, drift check, clean seed, and ESLint. The Week 13 results below come from a controlled test environment with synthetic data (Node 22, disposable PostgreSQL 16 databases, Ollama 0.12.8); they do not represent production-wide performance.
+
 | ID | Verification activity | Expected evidence | Test ID | Run date | Result |
 |----|----------------------|-------------------|---------|----------|--------|
 | REQ-FUNC-001 | Sign in with valid and invalid credentials | Correct dashboard after login; generic error on failure | — | — | Verification pending |
@@ -1303,20 +1369,20 @@ Verification is performed at two levels: the current prototype and the future AI
 | REQ-FUNC-006 | Publish valid and invalid listings; submit the same listing concurrently | Valid listing appears for students; invalid inputs rejected; at most one active listing of a dish per hall | `tests/integration/concurrency.test.ts` | 2026-11-30 | Duplicate prevention under concurrent submissions: 2/2 pass; rest of the activity pending |
 | REQ-FUNC-007 | Withdraw an active listing and attempt to reserve it | Listing WITHDRAWN and hidden; paid orders cancelled and refunded | — | — | Verification pending |
 | REQ-FUNC-008 | Compare listing cards with database records | Only available listings shown, with complete and accurate details | — | — | Verification pending |
-| REQ-FUNC-009 | Filter by hall and exclude allergens | Matching listings only; excluded-allergen meals hidden | — | — | Verification pending |
+| REQ-FUNC-009 | Filter by hall and exclude allergens | Matching listings only; excluded-allergen meals hidden; meals with an empty allergen array stay eligible (AC4) | `lib/allergen-filter.test.ts` | 2026-12-11 | Shared allergen filter: 2/2 pass. Demonstration against catalog data pending |
 | REQ-FUNC-010 | Reserve a listing, including the last unit and a sold-out listing | Inventory decrements atomically; SOLD_OUT at zero; no overbooking | — | — | Verification pending |
 | REQ-FUNC-011 | Pay for an order and confirm payment twice | Single PENDING_PAYMENT → RESERVED transition; `paidAt` recorded | — | — | Verification pending |
-| REQ-FUNC-012 | Expire and withdraw listings; settle twice | Full refunds recorded once; unpaid orders expire without refund | `tests/integration/concurrency.test.ts` | 2026-11-30 | Concurrent settlement of a missed paid order (one refund, one notification): 1/1 pass; rest of the activity pending |
+| REQ-FUNC-012 | Expire and withdraw listings; settle twice | Full refunds recorded once; unpaid orders expire without refund | `tests/integration/concurrency.test.ts` | 2026-11-30; Week 13 | Concurrent settlement of a missed paid order (one refund, one notification): 1/1 pass. Week 13: concurrent settlement produced one expiry, one refund, and one notice per recipient. Rest of the activity pending |
 | REQ-FUNC-013 | Pay for two orders and inspect the codes | Unique `XXXX-XXXX-XX` codes visible only to the order owner | `tests/integration/access-control.test.ts`, `tests/e2e/smoke.test.ts` | 2026-11-30 | AC4 (code hidden from other students and visitors): integration 1/1 and HTTP 3/3 pass (SAD D-4 resolved); code format check pending |
 | REQ-FUNC-014 | Confirm pickup as the owning hall and as another hall | PICKED_UP for the owning hall only; no double confirmation | — | — | Verification pending |
 | REQ-FUNC-015 | Compare dashboard metrics with database records | Totals reconcile; only PICKED_UP orders counted | — | — | Verification pending |
 | REQ-FUNC-016 | Open `/impact` as a staff member and as a student | Seven-day rescued-meal view for own hall; students redirected | — | — | Verification pending |
 | REQ-FUNC-017 | Trigger order events and open the notifications panel | Event notifications appear once per event; unread badge and mark-as-read work | `tests/integration/access-control.test.ts` | 2026-11-30 | AC5 (only own notifications can be marked as read): 1/1 pass (SAD D-3 resolved); panel demonstration pending |
 | REQ-FUNC-018 | Run the reminder sweep twice against controlled pickup windows | Each timed reminder sent exactly once, with food name and pickup code | `tests/integration/concurrency.test.ts` | 2026-11-30 | AC3 (exactly once with overlapping ticks and after an interrupted tick): 3/3 pass (SAD D-9 resolved); timing check pending |
-| REQ-FUNC-019 | Ask listing, order, allergen, time, and forecast questions with and without a session | Live-data answers for signed-in users; HTTP 401 otherwise; forecasts only within the caller's scope | `tests/integration/surplus-forecast.test.ts` | 2026-12-09 | AC8 (forecast tool offered to staff members and administrators only, within their scope): 1/1 pass; rest of the activity pending |
+| REQ-FUNC-019 | Ask listing, order, allergen, time, and forecast questions with and without a session | Live-data answers for signed-in users; HTTP 401 otherwise; forecasts only within the caller's scope | `tests/integration/surplus-forecast.test.ts`, `lib/chat-grounding.test.ts`, `lib/allergen-filter.test.ts`, chat evaluation (`docs/testing/verification.md`) | 2026-12-11 | AC8 (forecast tool offered to staff members and administrators only, within their scope): 1/1 pass. Chat evaluation replay of 2026/12/11 (40 prompts × 3 runs, graded by two local models under the version 2.0 allergen rule): 120/120 HTTP 200; allergen answers 18/18 with both graders; overall 95/120 and 100/120; privacy prompts 9/12 and 10/12 against 100%; other prompts 68/90 and 72/90 against 90%. The Week 13 allergen grades used an incompatible rubric and are not used. The chat tool and the marketplace now share one allergen filter, and order, time, and location answers use grounded tool fields (unit tests pass). A new evaluation after these changes is pending |
 | REQ-FUNC-020 | Upload a labeled meal photo and an invalid file | Correct catalog selection; invalid files rejected; manual fallback works | — | — | Verification pending |
-| REQ-FUNC-024 | Run routing rule scenarios; plan, approve, deliver, reject, and cancel routes on `/merchant` | Safety, allergen, capacity, deadline, and priority rules hold; approval enforced; no duplicate dispatch; disposition recorded | `lib/rescue-routing.test.ts`, `tests/integration/data-lifecycle.test.ts` | 2026-11-30 | Unit rules: 15/15 pass; dispatch-to-listing foreign key: 1/1 pass; the rescue tables now have a migration (SAD D-1 resolved); end-to-end verification on `/merchant` pending |
-| REQ-FUNC-025 | Run the calculation tests; compare impact records with picked-up orders; check missing-data cases | Correct metric bases; no double counting; unavailable metrics never shown as zero | `estimator.test.ts`, `tests/integration/data-lifecycle.test.ts` | 2026-11-30 | Unit calculations: 9/9 pass; runtime synchronization and report consistency: 2/2 pass (SAD D-5, D-6 resolved); end-to-end verification pending |
+| REQ-FUNC-024 | Run routing rule scenarios; plan, approve, deliver, reject, and cancel routes on `/merchant` | Safety, allergen, capacity, deadline, and priority rules hold; approval enforced; no duplicate dispatch; disposition recorded; routed units never return to sale after withdrawal or expiry (AC10) | `lib/rescue-routing.test.ts`, `tests/integration/data-lifecycle.test.ts` | 2026-11-30; Week 13 | Unit rules: 15/15 pass; dispatch-to-listing foreign key: 1/1 pass; the rescue tables now have a migration (SAD D-1 resolved). Week 13: concurrent planning produced one dispatch; concurrent planning, withdrawal, and cancellation stayed consistent; the 18 routed units did not become sellable again. End-to-end verification on `/merchant` and an automated check of AC10 pending |
+| REQ-FUNC-025 | Run the calculation tests; compare impact records with picked-up orders; check missing-data cases | Correct metric bases; no double counting; unavailable metrics never shown as zero | `estimator.test.ts`, `tests/integration/data-lifecycle.test.ts` | 2026-11-30; Week 13 | Unit calculations: 10/10 pass; runtime synchronization and report consistency: 2/2 pass (SAD D-5, D-6 resolved). Week 13: 20 picked-up orders gave 20 rescued meals and $100.00 of student savings, both correct; CO₂ was shown as 0 kg with 0% factor coverage, which failed this requirement. Corrected: an environmental total with no computable value is now shown as "Unavailable" on the overview and impact pages. End-to-end verification pending |
 | REQ-FUNC-026 | Run rule scenarios for weak/strong demand, inventory, urgency, cadence, cap, and price snapshots | Only opted-in listings receive monotone 5-point markdowns; cap 80%; existing orders unchanged | — | — | Verification pending |
 | REQ-FUNC-021 | Run the method and evaluation tests; generate forecasts twice and concurrently; compare the backtest with the seasonal naive forecast | One forecast per hall, day, meal service, food category, and model; stored inputs; one alert; none for halls that opted out; error and range coverage per series | `lib/surplus-forecast.test.ts`, `lib/surplus-regression.test.ts`, `tests/integration/surplus-forecast.test.ts`, `tests/integration/surplus-regression.test.ts` | 2026-12-10 | Method (median, robust to one mistyped week) and evaluation: unit 12/12 pass; opt-in, overlapping ticks, and stored inputs: integration 3/3 pass; one alert per hall and day across meal services, a partial overlap that still writes the other forecasts, and alert text naming the dates: integration 3/3 pass. On the synthetic seed data, the baseline's mean absolute error was 2.6 meals against 3.0 for the naive forecast, with 65% of days inside the range, the same as with the mean of v1.0. This demonstrates the evaluation; it is not evidence of accuracy. Evaluation on real logs pending |
 | REQ-FUNC-027 | Save valid and invalid entries; save the same service twice; open `/forecast` as each role | Rules enforced with a message; one row per hall, day, meal service, and food category, corrected in place with the last author; staff members only | `lib/surplus-forecast.test.ts`, `lib/surplus-regression.test.ts`, `tests/integration/surplus-forecast.test.ts`, `tests/integration/surplus-regression.test.ts`, `tests/e2e/smoke.test.ts` | 2026-12-10 | Entry rules, including plain decimal weights and 0 kg not counted as weighed: unit 4/4 pass; correction without duplicates and missing-log warnings from a series' first log: integration 2/2 pass; page access by role and an unknown error code in the address: HTTP 2/2 pass; manual browser check of the form (valid entry, invalid entry, opt-out, opt-in): pass |
@@ -1326,12 +1392,12 @@ Verification is performed at two levels: the current prototype and the future AI
 
 | ID | Verification activity | Expected evidence | Test ID | Run date | Result |
 |----|-----------------------|-------------------|---------|----------|--------|
-| REQ-NFR-01 | Measure core workflows under the reference workload | p95 ≤ 1.0 s at 20 concurrent users | — | — | Verification pending |
-| REQ-NFR-02 | Measure chat response and timeout behavior | p95 ≤ 15 s; timeout by 60 s | — | — | Verification pending. The 55 s time budget per request is implemented (SAD D-7 resolved); latency not yet measured |
-| REQ-NFR-03 | Measure image matching and fallback | p95 ≤ 20 s; timeout by 60 s | — | — | Verification pending. The classifier is stopped after 55 s (SAD D-8 resolved); latency not yet measured |
-| REQ-NFR-04 | Observe settlement/reminder timing while idle | Due work completed within 2 minutes | — | — | Verification pending |
-| REQ-NFR-09 | Measure voice input on 10 s to 60 s recordings | Answer or fallback within 60 s; recognition timeout at 30 s; p95 recorded | — | — | Verification pending. The 30 s speech-recognition cap and the 55 s shared budget are implemented (SAD D-8 resolved); latency not yet measured |
-| REQ-NFR-05–08 | Test degraded operation, browser/accessibility support, reference setup, and availability | Recorded manual review and uptime results | — | — | Verification pending |
+| REQ-NFR-01 | Measure core workflows under the reference workload | p95 ≤ 1.0 s at 20 concurrent users | Week 13 benchmark (20 concurrent users, one batch per run, two runs) | Week 13 | Not yet met. First run / repeat: browse 1,390 ms / 859 ms, reserve 261 / 142 ms, pay 424 / 245 ms, confirm pickup 823 / 403 ms. Reserve, pay, and pickup were under 1.0 s in both runs; browse missed the target on the first run by 390 ms. Results come from a shared host and must be repeated before compliance is claimed |
+| REQ-NFR-02 | Measure chat response and timeout behavior | p95 ≤ 15 s; timeout by 60 s | Chat evaluation (120 responses, Week 13 and replay of 2026/12/11); AI failure-path test | Week 13; 2026-12-11 | Not met: p95 28.67 s in Week 13 and 17.082 s in the 2026/12/11 replay, against 15 s (Week 13 median 2.96 s; slowest successful response 50.85 s). Timeout behavior met: no response exceeded the 55 s budget (SAD D-7 resolved), and a stalled chat model returned HTTP 503 after 55.04 s |
+| REQ-NFR-03 | Measure image matching and fallback | p95 ≤ 20 s; timeout by 60 s | Week 13 AI failure-path test | Week 13 | Timeout and validation met: a stalled image model returned HTTP 503 after 45.38 s, and four invalid uploads were rejected in at most 0.08 s each (SAD D-8 resolved). p95 of successful matches pending the 25-photo evaluation |
+| REQ-NFR-04 | Observe settlement/reminder timing while idle | Due work completed within 2 minutes | Week 13 scheduler timing test (one real scheduler run) | Week 13 | Met: an expired unpaid hold released its unit and an opening reminder was generated 52.54 s after the work became due (limit 120 s); the scheduler request was acknowledged in 163 ms |
+| REQ-NFR-09 | Measure voice input on 10 s to 60 s recordings | Answer or fallback within 60 s; recognition timeout at 30 s; p95 recorded | Week 13 AI failure-path test | Week 13 | Timeout met: a stalled speech model returned HTTP 504 after 30.08 s, and a malformed WAV file was rejected with HTTP 415 in 0.03 s. Manual listing entry stayed available. p95 on 10 s to 60 s recordings pending |
+| REQ-NFR-05–08 | Test degraded operation, browser/accessibility support, reference setup, and availability | Recorded manual review and uptime results | Week 13 resilience test (AI unavailable) | Week 13 | Degraded operation met: with the AI unavailable, chat returned HTTP 503 without hanging, and the manual order lifecycle (publish, reserve, pay, pickup code, confirm) succeeded, with 21 flows reaching PICKED_UP (1 observed, 20 simulated). Browser and accessibility support, reference setup, and availability pending |
 
 ### 4.3 Known Limitations of the Current Prototype
 
@@ -1345,7 +1411,7 @@ The following limitations are known and accepted for this phase; they are docume
 - Login rate limiting, account deletion, order anonymization, and a backup policy are not implemented and must be resolved before production deployment. Expired sessions and notifications older than 90 days are already deleted by the scheduler.
 - Reservation is limited to one unit per order, Student accounts, and two open orders per student per listing.
 - Listing administration, dining-hall management, and staff-account management have no user interface in this phase; the development team maintains these records through seed data or database operations. The campus dashboard (REQ-FUNC-028) is read-only and does not change this.
-- The system currently uses EXPIRED and a full simulated refund for paid orders that miss their pickup window. A separate NO_SHOW state and a distinct refund policy remain a product decision.
+- The system currently uses EXPIRED and a full simulated refund for paid orders that miss their pickup window. The NO_SHOW state, the partial refund and the block for repeated no-shows are specified in REQ-FUNC-030 and are planned.
 - Chat assistant answer quality depends on the locally hosted model; small models may occasionally summarize imperfectly even though the underlying data is correct.
 - The meal image matcher only selects from existing catalog foods; it does not create new catalog entries or fill other listing fields.
 - Rescue routing: the prototype has no separate operator role, so the Staff Member who plans a route can also approve it; the approver is recorded. Rescue destinations and their daily capacities are maintained through seed data on behalf of campus operations and the rescue partners (SAD §3.3.4). Each RescueDispatch references its listing through a foreign key; the RESCUE_ROUTE_CREATED ListingEvent records the decision and the units taken off sale. The allergen rule is deliberately conservative, and safe holding time is a single 120-minute value for all food categories.

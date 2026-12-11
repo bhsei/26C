@@ -3,7 +3,9 @@ import { settleUnavailableOrders } from "@/lib/order-lifecycle";
 import type { ToolDefinition } from "@/lib/ollama";
 import { forecastHallScope } from "@/lib/access-scope";
 import { loadForecastDay } from "@/lib/surplus-dashboard";
-import { addDays, campusDay, categoryLabel, formatDay, serviceLabel } from "@/lib/surplus-forecast";
+import { addDays, campusDay, categoryLabel, formatDay, serviceLabel, CAMPUS_TIME_ZONE } from "@/lib/surplus-forecast";
+import { campusTime, describeAllergens, formatPickupWindow, ORDER_STATUS_MEANING, pickupWindowState } from "@/lib/chat-grounding";
+import { allergenExclusionWhere } from "@/lib/allergen-filter";
 import type { Allergen, Role, User } from "../app/generated/prisma/client";
 
 const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
@@ -16,7 +18,7 @@ export const chatTools: ToolDefinition[] = [
     type: "function",
     function: {
       name: "get_current_time",
-      description: "Get the current date and time on the server. Use for any question about the time, today's date, or how long is left before a deadline.",
+      description: "Get the current date and time on the campus clock (Asia/Shanghai). Use for any question about the time, today's date, or how long is left before a deadline.",
       parameters: { type: "object", properties: {}, required: [] },
     },
   },
@@ -32,7 +34,7 @@ export const chatTools: ToolDefinition[] = [
     type: "function",
     function: {
       name: "get_available_listings",
-      description: "Get meals currently available for reservation: food name, description, allergens, price, discount, remaining quantity, pickup window, and dining hall. Only call this once per question and reason over the results.",
+      description: "Get meals currently available for reservation: food name, description, allergens, price, discount, remaining quantity, pickup window, and dining hall with its address. When allergens are excluded, meals listing any of them are left out, as in the marketplace filter. Only call this once per question and reason over the results.",
       parameters: {
         type: "object",
         properties: {
@@ -51,7 +53,7 @@ export const chatTools: ToolDefinition[] = [
     type: "function",
     function: {
       name: "get_my_orders",
-      description: "Get the current user's recent orders: meal, dining hall, status, pickup code (only when reserved), pickup window, and price.",
+      description: "Get the signed-in user's own recent orders: meal, dining hall and its address (the pickup location), status and what it means, pickup code (only when reserved), pickup window and whether it is open now, price, and any refund. Only the signed-in user's orders are available.",
       parameters: { type: "object", properties: {}, required: [] },
     },
   },
@@ -85,8 +87,8 @@ export async function executeChatTool(name: string, args: Record<string, unknown
       const now = new Date();
       return JSON.stringify({
         iso: now.toISOString(),
-        local: now.toLocaleString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" }),
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        campusTime: campusTime(now, { weekday: "long", year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" }),
+        timezone: CAMPUS_TIME_ZONE,
       });
     }
 
@@ -128,49 +130,56 @@ export async function executeChatTool(name: string, args: Record<string, unknown
           quantityRemaining: { gt: 0 },
           pickupWindowEnd: { gt: now },
           ...(hallFilter ? { diningHall: { name: { contains: hallFilter, mode: "insensitive" } } } : {}),
-          ...(excluded.length ? { food: { NOT: { allergens: { hasSome: excluded } } } } : {}),
+          ...allergenExclusionWhere(excluded),
         },
-        include: { food: true, diningHall: { select: { name: true } } },
+        include: { food: true, diningHall: { select: { name: true, address: true } } },
         orderBy: { pickupWindowEnd: "asc" },
         take: 12,
       });
 
       if (!listings.length) return "No meals match those criteria right now.";
-      return JSON.stringify(
-        listings.map((listing) => ({
-          meal: listing.food.name,
-          description: listing.food.description,
-          allergens: listing.food.allergens,
-          allergenInformationProvided: listing.food.allergens.length > 0,
-          diningHall: listing.diningHall.name,
-          price: money(listing.priceCents),
-          regularPrice: money(listing.originalPriceCents),
-          discount: `${listing.discountRate}% off`,
-          remaining: listing.quantityRemaining,
-          pickupWindow: `${listing.pickupWindowStart.toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })} – ${listing.pickupWindowEnd.toLocaleString("en-US", { hour: "2-digit", minute: "2-digit" })}`,
-        })),
-      );
+      const meals = listings.map((listing) => ({
+        meal: listing.food.name,
+        description: listing.food.description,
+        allergens: describeAllergens(listing.food.allergens),
+        diningHall: listing.diningHall.name,
+        address: listing.diningHall.address,
+        price: money(listing.priceCents),
+        regularPrice: money(listing.originalPriceCents),
+        discount: `${listing.discountRate}% off`,
+        remaining: listing.quantityRemaining,
+        pickupWindow: formatPickupWindow(listing.pickupWindowStart, listing.pickupWindowEnd),
+        pickupWindowNow: pickupWindowState(listing.pickupWindowStart, listing.pickupWindowEnd, now),
+      }));
+      return JSON.stringify(meals);
     }
 
     case "get_my_orders": {
+      await settleUnavailableOrders();
+      const now = new Date();
       const orders = await prisma.order.findMany({
         where: { studentId: user.id },
-        include: { listing: { include: { food: { select: { name: true } }, diningHall: { select: { name: true } } } } },
+        include: { listing: { include: { food: { select: { name: true } }, diningHall: { select: { name: true, address: true } } } } },
         orderBy: { createdAt: "desc" },
         take: 8,
       });
-      if (!orders.length) return "This user has no orders yet.";
-      return JSON.stringify(
-        orders.map((order) => ({
+      if (!orders.length) return "The signed-in user has no orders yet.";
+      return JSON.stringify({
+        campusTimeNow: campusTime(now),
+        orders: orders.map((order) => ({
           meal: order.listing.food.name,
           diningHall: order.listing.diningHall.name,
+          pickupLocation: order.listing.diningHall.address,
           status: order.status,
+          statusMeaning: ORDER_STATUS_MEANING[order.status],
           price: money(order.finalPriceCents * order.quantity + order.platformFeeCents + order.serviceFeeCents),
           pickupCode: order.status === "RESERVED" ? order.pickupCode : undefined,
-          pickupWindow: `${order.pickupWindowStart.toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })} – ${order.pickupWindowEnd.toLocaleString("en-US", { hour: "2-digit", minute: "2-digit" })}`,
-          pickedUpAt: order.pickedUpAt?.toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }),
+          pickupWindow: formatPickupWindow(order.pickupWindowStart, order.pickupWindowEnd),
+          pickupWindowNow: order.status === "RESERVED" || order.status === "PENDING_PAYMENT" ? pickupWindowState(order.pickupWindowStart, order.pickupWindowEnd, now) : undefined,
+          pickedUpAt: order.pickedUpAt ? campusTime(order.pickedUpAt) : undefined,
+          refund: order.refundedAt ? money(order.refundAmountCents ?? 0) : undefined,
         })),
-      );
+      });
     }
 
     case "get_surplus_forecast": {
