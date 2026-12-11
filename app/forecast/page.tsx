@@ -52,16 +52,21 @@ export default async function ForecastPage({ searchParams }: { searchParams: Sea
     }
   }
 
-  const error = params.error && params.error in productionEntryErrors ? productionEntryErrors[params.error as ProductionEntryError] : null;
+  const error = params.error && Object.hasOwn(productionEntryErrors, params.error) ? productionEntryErrors[params.error as ProductionEntryError] : null;
   const logged = params.logged ? parseDayKey(params.logged) : null;
   const campusHour = Number(new Intl.DateTimeFormat("en-US", { timeZone: CAMPUS_TIME_ZONE, hour: "numeric", hourCycle: "h23" }).format(now));
   const defaultService = campusHour < 15 ? "LUNCH" : "DINNER";
 
   // Services the hall logged in the last four weeks that have no log on one of the last seven days.
   const seriesSeen = new Map(logs.flatMap((log) => (log.category ? [[`${log.service}|${log.category}`, { service: log.service, category: log.category }] as const] : [])));
+  const firstLogged = new Map<string, string>();
+  for (const log of logs) {
+    const key = `${log.service}|${log.category}`;
+    if (!firstLogged.has(key) || dayKey(log.day) < firstLogged.get(key)!) firstLogged.set(key, dayKey(log.day));
+  }
   const loggedKeys = new Set(logs.map((log) => `${dayKey(log.day)}|${log.service}|${log.category}`));
   const missing = Array.from({ length: 7 }, (_, index) => addDays(today, -(index + 1))).flatMap((day) =>
-    [...seriesSeen.values()].filter(({ service, category }) => !loggedKeys.has(`${dayKey(day)}|${service}|${category}`)).map((series) => ({ day, ...series })),
+    [...seriesSeen.values()].filter(({ service, category }) => dayKey(day) > (firstLogged.get(`${service}|${category}`) ?? "") && !loggedKeys.has(`${dayKey(day)}|${service}|${category}`)).map((series) => ({ day, ...series })),
   );
   const lastWeekLogs = logs.filter((log) => log.day >= addDays(today, -6));
 

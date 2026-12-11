@@ -255,7 +255,9 @@ export async function loadSurplusDashboard(db: PrismaClient, options: { hallIds:
       const loggedRecently = points.some((point) => point.day >= addDays(today, -28));
       if (!loggedRecently) continue;
       const logged = new Set(points.map((point) => dayKey(point.day)));
-      missing += recentDays.filter((key) => !logged.has(key)).length;
+      const first = dayKey(points.reduce((min, point) => (point.day < min ? point.day : min), points[0].day));
+      // Only days after the series started count as missing.
+      missing += recentDays.filter((key) => key > first && !logged.has(key)).length;
     }
     return missing;
   };

@@ -8,6 +8,7 @@ import {
   campusDayStart,
   dayKey,
   forecastSurplus,
+  median,
   parseDayKey,
   parseProductionEntry,
   seasonalNaive,
@@ -43,7 +44,7 @@ test("day keys round-trip and reject impossible dates", () => {
   assert.equal(dayKey(addDays(day("2026-12-31"), 1)), "2027-01-01");
 });
 
-test("the forecast is the mean of the same weekday in the previous four weeks, with its range", () => {
+test("the forecast is the median of the same weekday in the previous four weeks, with its range", () => {
   const points = [
     point("2026-12-01", 20),
     point("2026-11-24", 26),
@@ -54,11 +55,27 @@ test("the forecast is the mean of the same weekday in the previous four weeks, w
     point("2026-11-03", 90),
   ];
   const forecast = forecastSurplus(points, TARGET)!;
-  assert.equal(forecast.predictedMeals, 21);
+  assert.equal(forecast.predictedMeals, 22, "median of 14, 20, 24, 26 = (20 + 24) / 2");
   assert.equal(forecast.lowMeals, 14);
   assert.equal(forecast.highMeals, 26);
   assert.equal(forecast.recommendedPrepReduction, 14, "the reduction is the lowest leftover in the history");
   assert.deepEqual(forecast.history.map((entry) => entry.day), ["2026-12-01", "2026-11-24", "2026-11-17", "2026-11-10"]);
+});
+
+test("one mistyped week does not drag the forecast (median, not mean)", () => {
+  // 450 leftover of 900 prepared was a typo for 45 of 90; the mean would be 157 and HIGH risk.
+  const forecast = forecastSurplus([point("2026-12-01", 450, 900), point("2026-11-24", 10), point("2026-11-17", 10)], TARGET)!;
+  assert.equal(forecast.predictedMeals, 10);
+  assert.equal(forecast.expectedPreparedMeals, 100);
+  assert.equal(forecast.risk, "MEDIUM");
+  assert.equal(forecast.highMeals, 450, "the range still shows the outlier, so staff can spot it");
+});
+
+test("median of odd and even counts", () => {
+  assert.equal(median([3]), 3);
+  assert.equal(median([9, 1, 5]), 5);
+  assert.equal(median([1, 2, 3, 10]), 2.5);
+  assert.ok(Number.isNaN(median([])));
 });
 
 test("no forecast with fewer than two same-weekday records", () => {
