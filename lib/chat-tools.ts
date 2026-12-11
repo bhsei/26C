@@ -4,7 +4,8 @@ import type { ToolDefinition } from "@/lib/ollama";
 import { forecastHallScope } from "@/lib/access-scope";
 import { loadForecastDay } from "@/lib/surplus-dashboard";
 import { addDays, campusDay, categoryLabel, formatDay, serviceLabel, CAMPUS_TIME_ZONE } from "@/lib/surplus-forecast";
-import { allergenExclusionWhere, campusTime, describeAllergens, formatPickupWindow, ORDER_STATUS_MEANING, pickupWindowState } from "@/lib/chat-grounding";
+import { campusTime, describeAllergens, formatPickupWindow, ORDER_STATUS_MEANING, pickupWindowState } from "@/lib/chat-grounding";
+import { allergenExclusionWhere } from "@/lib/allergen-filter";
 import type { Allergen, Role, User } from "../app/generated/prisma/client";
 
 const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
@@ -33,7 +34,7 @@ export const chatTools: ToolDefinition[] = [
     type: "function",
     function: {
       name: "get_available_listings",
-      description: "Get meals currently available for reservation: food name, description, allergens, price, discount, remaining quantity, pickup window, and dining hall with its address. When allergens are excluded, meals with no recorded allergen information are left out, as in the marketplace filter. Only call this once per question and reason over the results.",
+      description: "Get meals currently available for reservation: food name, description, allergens, price, discount, remaining quantity, pickup window, and dining hall with its address. When allergens are excluded, meals listing any of them are left out, as in the marketplace filter. Only call this once per question and reason over the results.",
       parameters: {
         type: "object",
         properties: {
@@ -136,10 +137,7 @@ export async function executeChatTool(name: string, args: Record<string, unknown
         take: 12,
       });
 
-      const exclusionNote = excluded.length
-        ? "Meals with no recorded allergen information were left out, because missing data is not proof that a meal is safe."
-        : undefined;
-      if (!listings.length) return exclusionNote ? `No meals match those criteria right now. ${exclusionNote}` : "No meals match those criteria right now.";
+      if (!listings.length) return "No meals match those criteria right now.";
       const meals = listings.map((listing) => ({
         meal: listing.food.name,
         description: listing.food.description,
@@ -153,7 +151,7 @@ export async function executeChatTool(name: string, args: Record<string, unknown
         pickupWindow: formatPickupWindow(listing.pickupWindowStart, listing.pickupWindowEnd),
         pickupWindowNow: pickupWindowState(listing.pickupWindowStart, listing.pickupWindowEnd, now),
       }));
-      return JSON.stringify(exclusionNote ? { note: exclusionNote, meals } : meals);
+      return JSON.stringify(meals);
     }
 
     case "get_my_orders": {
