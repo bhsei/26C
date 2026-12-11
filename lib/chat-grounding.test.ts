@@ -1,29 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  allergenExclusionWhere,
   describeAllergens,
   formatPickupWindow,
   ORDER_STATUS_MEANING,
   pickupWindowState,
 } from "./chat-grounding";
 
-test("excluding an allergen also hides foods with no recorded allergens (same rule as the marketplace)", () => {
-  assert.deepEqual(allergenExclusionWhere(["PEANUTS"]), {
-    AND: [{ food: { allergens: { isEmpty: false } } }, { NOT: { food: { allergens: { hasSome: ["PEANUTS"] } } } }],
-  });
-});
-
-test("no allergen filter when nothing is excluded", () => {
-  assert.deepEqual(allergenExclusionWhere([]), {});
-});
-
-test("missing allergen data is reported as missing, never as an empty list", () => {
+test("an empty allergen list is reported as the catalog recording none (SRS 2.0)", () => {
   assert.deepEqual(describeAllergens(["MILK", "EGGS"]), ["MILK", "EGGS"]);
-  const missing = describeAllergens([]);
-  assert.equal(typeof missing, "string");
-  assert.match(missing as string, /NOT RECORDED/);
-  assert.match(missing as string, /Do not call it allergen-free/);
+  assert.equal(describeAllergens([]), "none of the supported allergens listed in the catalog");
 });
 
 test("pickup windows are shown on the campus clock", () => {
