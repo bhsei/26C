@@ -966,7 +966,7 @@ The table maps each requirement to the architectural elements that address it. E
 | REQ-FUNC-006 Listing publication | M2.1 `createListing`, M3.10, M1.5; entities `Listing` and `Food` | 3.1, 3.3 | Invariants I-1 to I-4; I-4 under a lock on the dining hall |
 | REQ-FUNC-007 Withdrawal and lifecycle | M2.1 `withdrawListing`, M3.1 | 3.3, 3.4 | Listing state machine (Figure 6) |
 | REQ-FUNC-008 Listing browsing | M1.3 (filters on status, quantity, and pickup window) | 3.1 | Shared food catalog (Section 3.3.3) |
-| REQ-FUNC-009 Listing filtering | M1.3 (URL query parameters translated into Prisma filters) | 3.1 | Listings with no allergen data are hidden when any exclusion is active |
+| REQ-FUNC-009 Listing filtering | M1.3 (URL query parameters translated into Prisma filters) | 3.1 | An empty `Food.allergens` array means the catalog records no supported allergens; those listings remain eligible under allergen exclusions |
 | REQ-FUNC-010 Reservation | M2.1 `claimListing` | 3.4 | AA-5; QAS-1 |
 | REQ-FUNC-011 Simulated payment | M1.4, M2.1 `confirmPayment`, M1.8 `FakeQR` | 3.4 | QAS-2 (D-4 resolved) |
 | REQ-FUNC-012 Settlement and refunds | M3.1, triggered by M1, M2.1, M2.7, and M3.8 | 3.4 | AA-6; Order state machine (Figure 7) |
@@ -1683,7 +1683,7 @@ The set is complete: 7 + 3 + 2 + 10 = 22 entities, the whole schema. It is non-d
 - **Relational model.** The data is relational because the domain is transactional: inventory, orders, payments, and refunds require foreign keys, unique constraints, and transactions.
 - **Food catalog.** Food descriptions and allergens were moved from `Listing` into a shared `Food` catalog (migration `add_food_model`, 2026-10-17), so that allergen data is the same in every dining hall (REQ-FUNC-008 AC4). This catalog is also what the image and voice assistants match against.
 - **Deliberate denormalization.** `Order` copies the price and pickup-window fields of its listing (AA-12).
-- **PostgreSQL enumerations and arrays.** Statuses and categories are PostgreSQL enums. `Food.allergens` is an enum array, filtered with the `hasSome` and `isEmpty` operators.
+- **PostgreSQL enumerations and arrays.** Statuses and categories are PostgreSQL enums. `Food.allergens` is an enum array; an empty array means the catalog records no supported allergens for that food. Queries use `hasSome` to exclude foods containing a selected allergen.
 - **JSON columns.** JSON is used only where the structure varies by record: the metadata of `ListingEvent`, the inputs and outputs of `SimulationScenario`, the per-metric notes of `ImpactRecord`, and the inputs of `SurplusForecast` (the history and parameters a forecast used, which differ by method).
 - **Role names.** The staff role is stored as `SUPERVISOR` for historical reasons; the documentation calls it *Staff Member* (SRS §1.3). The campus administrator is stored as `ADMIN` (version 1.5).
 - **Day keys.** `DailyProduction.producedOn` and `SurplusForecast.forecastDate` hold a campus calendar date (Asia/Shanghai) stored as 00:00 UTC, so that a day means the same thing whatever the server's time zone (M3.13).
