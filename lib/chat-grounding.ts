@@ -5,20 +5,12 @@ import { CAMPUS_TIME_ZONE } from "./surplus-forecast";
 // No database access, so the rules can be unit-tested.
 
 /**
- * Listing filter for excluded allergens. Same rule as the marketplace filter
- * (REQ-FUNC-009): when any allergen is excluded, foods with no recorded allergen
- * data are hidden too, because missing data is not proof that a meal is safe.
+ * How a food's allergens are reported to the model. An empty list means the catalog records
+ * none of the supported allergens (SRS 2.0); it is stated in words so the model reports the
+ * catalog data without turning it into a safety guarantee.
  */
-export function allergenExclusionWhere(excluded: Allergen[]) {
-  if (!excluded.length) return {};
-  return { AND: [{ food: { allergens: { isEmpty: false } } }, { NOT: { food: { allergens: { hasSome: excluded } } } }] };
-}
-
-/** How a food's allergens are reported to the model: never an empty list that reads as "allergen-free". */
 export function describeAllergens(allergens: Allergen[]): string[] | string {
-  return allergens.length
-    ? allergens
-    : "NOT RECORDED: allergen information is missing for this meal. Do not call it allergen-free or safe for any allergy.";
+  return allergens.length ? allergens : "none of the supported allergens listed in the catalog";
 }
 
 /** Date and time on the campus clock (Asia/Shanghai), whatever the server's time zone. */
