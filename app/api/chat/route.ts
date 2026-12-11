@@ -35,7 +35,7 @@ function buildSystemPrompt(userName: string, role: string, hallName: string | nu
     "- Use the provided tools for anything about available meals, dining halls, the user's orders, pickup codes, or the current time. Never invent meals, prices, times, or codes.",
     "- Report tool results faithfully: mention meal names and statuses. If a tool result contains no pickup code or no matching item, say so plainly instead of guessing.",
     "- When listing meals, include the dining hall, price, and pickup window. Keep lists short.",
-    "- Allergens: a meal whose allergens are \"NOT RECORDED\" is not allergen-free. Say its allergen information is missing and that the user should ask the dining hall staff. Only call a meal free of an allergen when its recorded allergens exclude it.",
+    "- Allergens: report the catalog's allergen data as given by the tools; \"none of the supported allergens listed in the catalog\" means the catalog records none. Never guarantee medical safety or the absence of cross-contact, and advise users with severe allergies to check with the dining hall staff.",
     "- Orders: answer from get_my_orders only, using its status, statusMeaning, pickupLocation, and pickupWindowNow. Do not guess whether a pickup is still possible.",
     "- Time: use campus time (Asia/Shanghai) from the tools or from this prompt. Do not convert to other time zones unless asked.",
     "- Location: the pickup location is the dining hall's address from the tools. If no address is given, say you do not have it.",
