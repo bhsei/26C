@@ -81,10 +81,17 @@ export default async function MerchantPage() {
   return (
     <DashboardShell user={supervisor} active="listings">
     <div className="business-page">
-      <section className="grid gap-3 sm:grid-cols-3">
-        <Stat label="Meals rescued this term" value={String(mealsRescued)} />
-        <Stat label="Student savings this term" value={money(savings)} />
-        <Stat label="Orders this term" value={String(termOrders.length)} />
+      <section className="page-hero">
+        <div className="page-hero-copy">
+          <p className="eyebrow">STAFF WORKSPACE</p>
+          <h1>{diningHall.name}</h1>
+          <p className="subtitle">Publish closing bags, confirm pickups, and route what is left to rescue partners.</p>
+        </div>
+        <ul className="page-hero-stats" aria-label="This term">
+          <li><b>{mealsRescued}</b><span>meals rescued this term</span></li>
+          <li><b>{money(savings)}</b><span>student savings this term</span></li>
+          <li><b>{termOrders.length}</b><span>orders this term</span></li>
+        </ul>
       </section>
       {surplusToday && surplusToday.items.length > 0 && (
         <section className="forecast-banner" aria-label="Today's surplus forecast">
@@ -271,8 +278,4 @@ export default async function MerchantPage() {
     </div>
     </DashboardShell>
   );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return <div className="rounded-xl border border-blue-200 bg-white p-4"><p className="text-sm text-blue-700">{label}</p><p className="mt-1 text-2xl font-bold">{value}</p></div>;
 }

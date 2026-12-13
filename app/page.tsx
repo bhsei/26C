@@ -7,6 +7,7 @@ import { getImpactReport } from "@/lib/sync";
 import { displayTotal } from "@/lib/estimator";
 import { recentOrdersScope } from "@/lib/access-scope";
 import type { OrderStatus } from "./generated/prisma/client";
+import { CAMPUS_TIME_ZONE } from "@/lib/surplus-forecast";
 
 export const dynamic = "force-dynamic";
 const money = (cents: number) => `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -73,8 +74,17 @@ export default async function DashboardPage() {
     : carbonAvoided === null
       ? `Impact Estimator ${impactReport.methodVersion}: emission factors are missing for these pickups, so CO₂e is unavailable.`
       : `Impact Estimator ${impactReport.methodVersion}: CO₂e estimated for ${Math.round(co2Coverage * 100)}% of pickups.`;
+  const campusHour = Number(now.toLocaleString("en-US", { hour: "numeric", hourCycle: "h23", timeZone: CAMPUS_TIME_ZONE }));
+  const greeting = campusHour < 12 ? "Good morning" : campusHour < 18 ? "Good afternoon" : "Good evening";
   return <DashboardShell user={user} active="overview">
-    <div className="welcome-row"><div><p className="eyebrow">{now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" }).toUpperCase()}</p><h1>Good Morning, Beihang People <span>✳</span></h1><p className="subtitle">Here’s what’s happening across the surplus food marketplace.</p></div>{user?.role === "SUPERVISOR" && <Link className="primary-button" href="/merchant">＋ &nbsp; Publish listing</Link>}{user?.role === "ADMIN" && <Link className="primary-button" href="/admin">Open campus dashboard</Link>}{!user && <Link className="primary-button" href="/login">Sign in to manage</Link>}</div>
+    <section className="page-hero">
+      <div className="page-hero-copy">
+        <p className="eyebrow">{now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: CAMPUS_TIME_ZONE }).toUpperCase()}</p>
+        <h1>{greeting}, Beihang</h1>
+        <p className="subtitle">Here&rsquo;s what&rsquo;s happening across the surplus food marketplace today.</p>
+      </div>
+      <div className="page-hero-actions">{user?.role === "SUPERVISOR" && <Link className="hero-button" href="/merchant">＋ Publish listing</Link>}{user?.role === "ADMIN" && <Link className="hero-button" href="/admin">Open campus dashboard</Link>}{user?.role === "STUDENT" && <Link className="hero-button" href="/orders">Browse tonight&rsquo;s meals</Link>}{!user && <Link className="hero-button" href="/login">Sign in to manage</Link>}</div>
+    </section>
     <section className="stats-grid"><article className="stat-card featured"><div className="stat-head"><span>Meal sales</span><span className="stat-icon">＄</span></div><strong>{money(revenue)}</strong><div className="stat-foot"><span>Paid meal sales; excludes refunded orders</span></div><div className="sparkline"><svg viewBox="0 0 220 42" preserveAspectRatio="none"><path d="M0 34 C20 33 20 21 41 25 S66 37 83 20 S109 28 126 17 S151 22 168 10 S194 18 220 2"/></svg></div></article>
     <article className="stat-card"><div className="stat-head"><span>Meals rescued</span><span className="stat-icon orange">✳</span></div><strong>{mealsSaved.toLocaleString()}</strong><div className="stat-foot"><span>Confirmed pickups</span></div><div className="stat-caption">Counts only after staff pickup confirmation.</div></article>
     <article className="stat-card"><div className="stat-head"><span>Paid orders</span><span className="stat-icon purple">▤</span></div><strong>{orderCount.toLocaleString()}</strong><div className="stat-foot"><span>{orders.length} order records</span></div><div className="stat-caption">Reserved and picked up; excludes refunds.</div></article>
