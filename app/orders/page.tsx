@@ -39,13 +39,13 @@ export default async function OrdersPage({ searchParams }: { searchParams: Searc
   ]);
   const maxDiscount = Math.max(0, ...listings.map((listing) => listing.discountRate));
   return <DashboardShell user={user} active="orders">
-    <section className="orders-hero">
-      <div className="orders-hero-copy">
+    <section className="page-hero">
+      <div className="page-hero-copy">
         <p className="eyebrow">GOOD FOOD, GREAT VALUE</p>
         <h1>Tonight&rsquo;s second helpings</h1>
         <p className="subtitle">Fresh meals from campus dining halls, at a fraction of the price, before they go to waste.</p>
       </div>
-      <ul className="orders-hero-stats" aria-label="Today at a glance">
+      <ul className="page-hero-stats" aria-label="Today at a glance">
         <li><b>{listings.length}</b><span>meals available</span></li>
         <li><b>{halls.length}</b><span>dining halls</span></li>
         <li><b>{maxDiscount}%</b><span>best discount</span></li>
