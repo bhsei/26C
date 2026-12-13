@@ -316,20 +316,20 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 /* ---------------------------------------------------------------
    Reserve Orders page: hero, meal finder, meal cards.
    --------------------------------------------------------------- */
-.orders-hero { position:relative; overflow:hidden; display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:24px;
+.page-hero { position:relative; overflow:hidden; display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:24px;
   margin-bottom:20px; padding:36px 36px 32px; border-radius:28px; color:#fff;
   background:radial-gradient(120% 140% at 0% 0%, #1f7aec 0%, #0a66d8 38%, #0b3f8f 100%); box-shadow:0 18px 50px rgba(10,102,216,.25); }
-.orders-hero::after { content:""; position:absolute; right:-80px; top:-120px; width:360px; height:360px; border-radius:50%;
+.page-hero::after { content:""; position:absolute; right:-80px; top:-120px; width:360px; height:360px; border-radius:50%;
   background:radial-gradient(circle, rgba(255,255,255,.22), rgba(255,255,255,0) 70%); pointer-events:none; }
-.orders-hero-copy { position:relative; max-width:620px; }
-.orders-hero .eyebrow, .dashboard-shell .orders-hero .eyebrow { color:rgba(255,255,255,.75); }
-.orders-hero h1 { margin:6px 0 10px; font-size:40px; line-height:1.08; font-weight:700; letter-spacing:-.03em; color:#fff; }
-.orders-hero .subtitle { margin:0; color:rgba(255,255,255,.85); font-size:17px; }
-.orders-hero-stats { position:relative; display:flex; gap:10px; margin:0; padding:0; list-style:none; }
-.orders-hero-stats li { min-width:112px; padding:14px 16px; border-radius:18px; background:rgba(255,255,255,.14);
+.page-hero-copy { position:relative; max-width:620px; }
+.page-hero .eyebrow, .dashboard-shell .page-hero .eyebrow { color:rgba(255,255,255,.75); }
+.page-hero h1 { margin:6px 0 10px; font-size:40px; line-height:1.08; font-weight:700; letter-spacing:-.03em; color:#fff; }
+.page-hero .subtitle { margin:0; color:rgba(255,255,255,.85); font-size:17px; }
+.page-hero-stats { position:relative; display:flex; gap:10px; margin:0; padding:0; list-style:none; }
+.page-hero-stats li { min-width:112px; padding:14px 16px; border-radius:18px; background:rgba(255,255,255,.14);
   backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,.18); }
-.orders-hero-stats b { display:block; font-size:28px; font-weight:700; letter-spacing:-.02em; line-height:1.1; }
-.orders-hero-stats span { font-size:13px; color:rgba(255,255,255,.8); }
+.page-hero-stats b { display:block; font-size:28px; font-weight:700; letter-spacing:-.02em; line-height:1.1; }
+.page-hero-stats span { font-size:13px; color:rgba(255,255,255,.8); }
 
 .meal-finder { display:grid; gap:18px; margin:0 0 28px; padding:22px 24px; border-radius:22px; background:#fff; box-shadow:var(--shadow-card); }
 .finder-group { min-width:0; margin:0; padding:0; border:0; }
@@ -391,14 +391,64 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .listing-footer .reserve-button { display:flex; width:100% !important; margin:0 !important; min-height:48px; font-size:16px; }
 
 @media(max-width:760px) {
-  .orders-hero { padding:26px 22px; border-radius:22px; }
-  .orders-hero h1 { font-size:30px; }
-  .orders-hero-stats { width:100%; }
-  .orders-hero-stats li { flex:1; min-width:0; padding:12px; }
-  .orders-hero-stats b { font-size:22px; }
+  .page-hero { padding:26px 22px; border-radius:22px; }
+  .page-hero h1 { font-size:30px; }
+  .page-hero-stats { width:100%; }
+  .page-hero-stats li { flex:1; min-width:0; padding:12px; }
+  .page-hero-stats b { font-size:22px; }
   .meal-finder { padding:18px; }
   .chip-row { flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; scrollbar-width:none; }
   .chip-row::-webkit-scrollbar { display:none; }
   .chip span { white-space:nowrap; }
   .section-title { display:block; }
 }
+
+/* ---------------------------------------------------------------
+   Shared page hero (overview, staff workspace, impact report).
+   --------------------------------------------------------------- */
+.page-hero-actions { position:relative; display:flex; flex-wrap:wrap; gap:10px; }
+.hero-button { display:inline-flex; align-items:center; justify-content:center; min-height:46px; padding:0 22px; border-radius:980px;
+  background:#fff; color:#0a4fa8; font-size:15px; font-weight:600; text-decoration:none; box-shadow:0 6px 18px rgba(0,0,0,.14); transition:transform .15s ease; }
+.hero-button:hover { transform:translateY(-1px); }
+.page-hero-green { background:radial-gradient(120% 140% at 0% 0%, #34b26a 0%, #1f8a4c 45%, #135c34 100%); box-shadow:0 18px 50px rgba(31,138,76,.25); }
+
+/* ---------------------------------------------------------------
+   Staff workspace: the page is written with utility classes, so the
+   theme is applied here, scoped to .business-page.
+   --------------------------------------------------------------- */
+.business-page { display:grid; gap:24px; }
+.business-page .rounded-xl.border { border:0 !important; border-radius:var(--radius-card) !important; background:#fff; box-shadow:var(--shadow-card) !important; }
+.business-page .rounded-xl.border.p-5, .business-page .rounded-xl.border.p-4 { padding:22px 24px !important; }
+.business-page h2 { font-size:22px !important; font-weight:700 !important; letter-spacing:-.02em; color:#1d1d1f !important; }
+.business-page h3 { font-size:17px !important; font-weight:650 !important; letter-spacing:-.015em; color:#1d1d1f !important; }
+.business-page h4 { color:#1d1d1f !important; }
+.business-page .text-blue-900, .business-page .text-blue-950, .business-page .text-blue-800 { color:#1d1d1f !important; }
+.business-page .text-blue-700, .business-page .text-blue-600, .business-page .text-slate-500, .business-page .text-slate-600 { color:#6e6e73 !important; }
+.business-page .border-blue-200, .business-page .border-blue-100 { border-color:#e5e5ea !important; }
+.business-page .bg-blue-50 { background:#f5f5f7 !important; }
+.business-page label { font-size:14px; font-weight:500; color:#1d1d1f; }
+.business-page input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]), .business-page select, .business-page textarea {
+  min-height:44px; padding:0 12px !important; border:1px solid #d2d2d7 !important; border-radius:var(--radius-control) !important; background:#fff !important; color:#1d1d1f !important; font-size:15px; }
+.business-page textarea { padding:10px 12px !important; }
+.business-page input:focus, .business-page select:focus, .business-page textarea:focus { border-color:var(--accent) !important; box-shadow:0 0 0 4px rgba(10,102,216,.15); outline:0; }
+.business-page input[type=checkbox] { width:18px; height:18px; accent-color:var(--accent); }
+.business-page button.bg-blue-600, .business-page a.bg-blue-600, .business-page button.bg-green-600 {
+  min-height:44px; padding:0 20px !important; border-radius:980px !important; font-size:15px; font-weight:600; border:0; cursor:pointer; transition:background .15s ease; }
+.business-page .bg-blue-600 { background:var(--accent) !important; }
+.business-page .bg-blue-600:hover { background:var(--accent-hover) !important; }
+.business-page .bg-green-600 { background:#1f8a4c !important; }
+.business-page .bg-green-600:hover { background:#176c3b !important; }
+.business-page .rounded-lg.border:not(input):not(select):not(textarea) { border-color:#e5e5ea !important; border-radius:14px !important; }
+.business-page code, .business-page .font-mono { font-family:ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+.business-page .forecast-banner { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:18px 22px; border:0;
+  border-radius:var(--radius-card); background:linear-gradient(135deg, #fff8eb, #ffefd2); color:#5c3b00; box-shadow:var(--shadow-card); font-size:15px; }
+.business-page .forecast-banner b { color:#3d2700; }
+.business-page .forecast-banner a { flex:none; padding:10px 16px; border-radius:980px; background:#fff; color:#8a4b00; font-weight:600; text-decoration:none; box-shadow:0 2px 6px rgba(0,0,0,.06); }
+.business-page .listing-status { border-radius:980px; font-size:12px; font-weight:600; padding:5px 10px; }
+
+/* Impact report: value labels sit above each bar instead of over it. */
+.impact-chart .bar-value { position:static; order:0; color:#1d1d1f; font-weight:600; }
+.impact-chart .bar { max-height:calc(100% - 44px); }
+.impact-chart { height:190px; }
+.report-explainer h2 { font-size:19px; font-weight:650; letter-spacing:-.015em; margin-bottom:8px; }
+.report-explainer p { color:#424245; font-size:15px; }
