@@ -50,7 +50,7 @@ Last updated: 2026-12-15
 |2026-10-22| Corrected notification logic and created an interval to verify order status and sent user reminders | `acbc3e8/2354190` | 2 |
 |2026-10-22| Increase range of notifications sent according to changes in order and listing status | `43c6ca6` | 1 |
 |2026-10-28| Corrected design of Gantt Diagram and made a second version after feedback | - | 1 |
-|from 2026-12-13 to 2026-12-15| Add Software Maintenance Plan | `72750b9` | 5 |
+|from 2026-12-13 to 2026-12-15| Add Software Maintenance Plan | `72750b9` | 4 |
 
 ## Marwen
 | Date | Task | Commit / PR | Hours |
