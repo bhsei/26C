@@ -1,6 +1,6 @@
 # Team Contributions Log
 
-Last updated: 2026-12-15
+Last updated: 2026-12-16
 
 ## How to use this file
 - Add an entry every time you complete a meaningful task.
@@ -27,10 +27,17 @@ Last updated: 2026-12-15
 |------|------|-------------|-------|
 | from 2026-10-3 to 2026-10-12 | Built First Draft of the Entity Relationship Diagram | `e4d7087` | 6 |
 | 2026-10-15 | Built Second Draft of the Entity Relationship Diagram | `0d5a7f8` | 4 |
+| 2026-10-16 | Drafted a new Prisma schema and seed script based on the second Entity Relationship Diagram | `803c908`, `fcb2549` | 2 |
 | 2026-10-19 | Expanded SRS functional requirements (v0.3) | `155c11f`, `4b2992e` | 3 |
 | 2026-11-10 | Implemented Impact Estimator | `29470eb` | 3 |
-| 2026-11-10 | Second Helping Logo Hand-made from Sigma | `761c28`, `ca00865` | 2 |
-| 2026-12-09 to 2026-12-10 | Implemented the predictive surplus engine with production logs, hall forecasting controls, staff and campus-admin dashboards, scheduler generation, chat access, migration, seed data, and unit/integration/HTTP tests; fixed defects and updated the SRS and SAD | `a065121`, `cb0f25c`, `cbc3f29` | — |
+| 2026-11-10 | Second Helping Logo Hand-made from Sigma | `761c28c`, `ca00865` | 2 |
+| 2026-11-10 to 2026-11-11 | Refined the logo (v2) and added it to the website | `2d205e0`, `e754d15` | 1 |
+| 2026-11-17 | Extended the Impact Estimator to infer missing portion weights from dining-hall production data, and added the roadmap tables and their seed data to the Prisma schema | `23ab735` | 5 |
+| 2026-11-18 to 2026-11-21 | Implemented the rule-based Rescue Router for unsold food: routing rules, staff approval, dispatch records, dining-hall dashboard panel, and unit tests; specified it in the SRS (REQ-FUNC-024) | `dfe73da`, `9bf5f5b` | 2 |
+| 2026-11-21 to 2026-11-22 | Wrote the Software Architecture Document (v1.0), including an architecture conformance review of the prototype, and aligned the SRS with it (v1.5) | `b6dac2f` | 1 |
+| 2026-11-23 to 2026-11-25 | Added the new Second Helping logo and made editorial changes to the SAD (v1.2) | `352c890`, `f19e2fd` | 1 |
+| 2026-11-30 | Answered the 17 findings of Team E's SAD peer review and implemented the resulting fixes: missing database migration, order and notification access control, exactly-once reminders, AI time limits, and integration/HTTP tests in CI; updated the SAD (v1.3) and SRS (v1.6) | `1b59d6c`, issue `#11` | 2 |
+| 2026-12-09 to 2026-12-10 | Implemented the predictive surplus engine with production logs, hall forecasting controls, staff and campus-admin dashboards, scheduler generation, chat access, migration, seed data, and unit/integration/HTTP tests; fixed defects and updated the SRS and SAD | `a065121`, `cb0f25c`, `cbc3f29` | 3 |
 
 ## Zamo
 | Date | Task | Commit / PR | Hours |
